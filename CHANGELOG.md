@@ -487,6 +487,16 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    and the one after it 8. **Upgrade note:** none - documentation. A file that uses a YAML 1.1 form reads as
    before in a Java application; rewrite it by the table when the Rust engine or a language pack must read it too.
 
+10. **The agent tools page says what bounds a tool and how a URL and a setting are read (the twin of mercury-python
+    #92 and mercury-nodejs #153).** The packs' loose-ends round changes three things a reader of the page meets. A
+    `file.search` by regular expression runs outside the pack's own loop and is ended at the new
+    `tools.file.search.timeout.ms` (10 s) with a 408, and a list or a search looks at 20,000 entries of the workspace
+    at most. A URL is read by the tools' own rules, the same in both packs, written back in one form and refused by
+    name otherwise, with `robots.txt` read by the tools' own RFC 9309 reader. And a `tools.*` setting that is no whole
+    number or no switch stops the pack's start by the key's name. The configuration table gains the key. **Upgrade
+    note:** none here - the packs' CHANGELOG entries carry it. The page describes the packs once those two pull
+    requests are merged.
+
 ---
 ## Version 4.12.30, 11/5/2026
 
