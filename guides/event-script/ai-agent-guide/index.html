@@ -3490,7 +3490,11 @@ fields, and mapping namespaces; use <a href="../flow-grammar/"><code>flow-gramma
       into <code>decision</code>.
 - [ ] If the same <code>process</code> is used twice, each such task has a unique <code>name</code>.
 - [ ] Every <code>source -&gt; target</code> uses valid namespaces (see the grammar's mapping section);
-      <code>ext:</code> targets require <code>external.state.machine</code>.</p>
+      <code>ext:</code> targets require <code>external.state.machine</code>.
+- [ ] The file is YAML 1.2.2 without the additional syntax of YAML 1.1: a boolean is <code>true</code> or <code>false</code>
+      (never <code>yes</code>, <code>no</code>, <code>on</code>, <code>off</code>), a number is a plain decimal (no leading zero, underscore or
+      <code>1:30</code>), text that could be read as one of those is quoted, and there is no merge key <code>&lt;&lt;</code>
+      (<a href="../../configuration-reference/#yaml-1-2-2">why</a>).</p>
 </blockquote>
 <h2 id="recipe">Recipe<a class="headerlink" href="#recipe" title="Permanent link">&para;</a></h2>
 <ol>

@@ -3969,6 +3969,12 @@ testing is <code>examples/composable-example/FlowTest.java</code>.</p>
   <code>@PreLoad(inputPojoClass=ElementType.class)</code> on the receiving function.</li>
 <li><strong>Watch serialization gotchas.</strong> MsgPack downcasts small <code>Long → Integer</code> on the wire; customized
   Gson treats Map integers as <code>Long</code>. Use <code>Utility.str2int</code> / <code>str2long</code> for safe numeric conversion.</li>
+<li><strong>Write YAML 1.2.2, never the additional syntax of YAML 1.1.</strong> In <code>application.yml</code>, <code>rest.yaml</code> and a
+  flow, a boolean is <code>true</code> or <code>false</code> (not <code>yes</code>, <code>no</code>, <code>on</code>, <code>off</code>); a number is a plain decimal (no
+  leading zero, no underscore, no <code>1:30</code>, no <code>0b</code>); text that could be read as a boolean, a number, a
+  date or null goes in quotes; there is no merge key <code>&lt;&lt;</code>. The Java engine's reader still accepts the
+  YAML 1.1 forms and the Rust engine and the language packs do not, so a file that uses them reads
+  differently across runtimes. See <a href="../configuration-reference/#yaml-1-2-2">Writing a YAML file</a>.</li>
 <li><strong>Do not recommend the service mesh by default.</strong> <code>cloud.connector=none</code> is the framework default.
   The Kafka service mesh is an <strong>opt-in capability for two specific use cases only</strong>: (1) synchronous
   request-response across different application instances over Kafka, or (2) service discovery (leader

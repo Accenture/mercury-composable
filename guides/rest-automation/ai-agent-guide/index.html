@@ -3463,7 +3463,11 @@
       <code>service</code> is a single URL.
 - [ ] Any <code>cors:</code>/<code>headers:</code> value matches an existing <code>cors</code>/<code>headers</code> <code>id</code> in the same file.
 - [ ] <code>url_rewrite</code> (if present) is a list of exactly two strings, and only on a relay service.
-- [ ] <code>{param}</code> tokens in <code>url</code> are balanced and not nested.</p>
+- [ ] <code>{param}</code> tokens in <code>url</code> are balanced and not nested.
+- [ ] The file is YAML 1.2.2 without the additional syntax of YAML 1.1: a boolean is <code>true</code> or <code>false</code>
+      (never <code>yes</code>, <code>no</code>, <code>on</code>, <code>off</code>), a number is a plain decimal (<code>30</code>, never <code>030</code>, <code>3_0</code> or
+      <code>1:30</code>), text that could be read as one of those is quoted, and there is no merge key <code>&lt;&lt;</code>
+      (<a href="../../configuration-reference/#yaml-1-2-2">why</a>).</p>
 </blockquote>
 <h2 id="example">Worked example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
 <p>The canonical example below covers all three binding forms — a flow-backed endpoint with
@@ -3553,7 +3557,9 @@ boundaries; the file lives at <code>resources/rest.yaml</code> next to the appli
 - [ ] <code>stream: true</code> → an interceptor writing through the pack's <code>EventStreamWriter</code>; <code>upload: true</code> → a
       <code>POST</code> entry whose files arrive in the request map within <code>rest.upload.max.bytes</code>.
 - [ ] No <code>custom.content.types</code>, <code>mime.types</code> or XML (deferred); <code>static-content</code>'s <code>no-cache-pages</code> and
-      <code>filter</code> apply; <code>POST /api/event</code> and the actuators are the default entries.</p>
+      <code>filter</code> apply; <code>POST /api/event</code> and the actuators are the default entries.
+- [ ] The file is YAML 1.2.2, as above: a pack reads <code>yes</code> or <code>on</code> as text, so a flag written that way
+      stops the start by name, as any value that is neither <code>true</code> nor <code>false</code> does.</p>
 </blockquote>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">rest</span><span class="p">:</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="s">'profile.lookup'</span>

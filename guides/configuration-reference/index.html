@@ -2449,6 +2449,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#yaml-1-2-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing a YAML file: YAML 1.2.2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#application-identity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5646,6 +5657,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#yaml-1-2-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing a YAML file: YAML 1.2.2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#application-identity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8039,6 +8061,67 @@ For example, <code>rest.server.port=8100</code> becomes:
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8100</span>
 </code></pre></div></p>
 </blockquote>
+<h2 id="yaml-1-2-2">Writing a YAML file: YAML 1.2.2<a class="headerlink" href="#yaml-1-2-2" title="Permanent link">&para;</a></h2>
+<p>Write every YAML file of an application - <code>application.yml</code>, <code>rest.yaml</code>, <code>flows.yaml</code>, a flow, and any
+other file a <code>yaml.*</code> key names - to the <a href="https://yaml.org/spec/1.2.2/">YAML 1.2.2 specification</a>, and
+do not use the additional syntax of YAML 1.1. This is the recommendation for developers and for the AI
+assistants that write configuration with them.</p>
+<p>YAML 1.2 dropped the forms of YAML 1.1 that let a value mean something other than what it shows, to be
+compatible with JSON. The Rust engine reads YAML 1.2, and the Python and Node.js language packs do from
+their next release. The Java engine's reader (SnakeYAML) is a YAML 1.1 reader and still accepts the older
+forms, so a file that uses them reads one way in a Java application and another way in the other
+runtimes. Its library does not change for the moment; following the recommendation is how one file means
+the same everywhere.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Write</th>
+<th style="text-align: left;">Do not write</th>
+<th style="text-align: left;">Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>true</code>, <code>false</code></td>
+<td style="text-align: left;"><code>yes</code>, <code>no</code>, <code>on</code>, <code>off</code></td>
+<td style="text-align: left;">Booleans in YAML 1.1 only: the Java engine reads <code>yes</code> as <code>true</code>, the other runtimes read the text <code>yes</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>10</code></td>
+<td style="text-align: left;"><code>010</code>, <code>0o10</code></td>
+<td style="text-align: left;">A leading zero is octal in YAML 1.1, so the Java engine reads <code>010</code> as 8; YAML 1.2 writes octal as <code>0o10</code>, which the Java engine reads as text</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>16000</code></td>
+<td style="text-align: left;"><code>16_000</code></td>
+<td style="text-align: left;">An underscore in a number is YAML 1.1 only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>90</code> or <code>'1:30'</code></td>
+<td style="text-align: left;"><code>1:30</code></td>
+<td style="text-align: left;">Base 60 is YAML 1.1 only: the Java engine reads <code>1:30</code> as 90</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>5</code></td>
+<td style="text-align: left;"><code>0b101</code></td>
+<td style="text-align: left;">Binary is YAML 1.1 only</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>'2026-11-30'</code></td>
+<td style="text-align: left;"><code>2026-11-30</code></td>
+<td style="text-align: left;">An unquoted date is a date in YAML 1.1 only: the Java engine makes a moment of it and writes it in the time zone of its JVM</td>
+</tr>
+<tr>
+<td style="text-align: left;">each key written out</td>
+<td style="text-align: left;">the merge key <code>&lt;&lt;</code></td>
+<td style="text-align: left;">Not part of YAML 1.2</td>
+</tr>
+</tbody>
+</table>
+<p>Put quotes around any text that could be read as something else: <code>'yes'</code>, <code>'on'</code>, <code>'NO'</code>, <code>'010'</code>,
+<code>'1:30'</code>, <code>'null'</code>, <code>'~'</code>, and <code>'1.0'</code> when it is a version. A number in hexadecimal (<code>0x1F</code>), with a
+fraction (<code>1.5</code>) or with an exponent (<code>1e3</code>), and <code>null</code> or <code>~</code> for no value, read the same in every
+runtime.</p>
 <hr />
 <h2 id="application-identity">Application Identity<a class="headerlink" href="#application-identity" title="Permanent link">&para;</a></h2>
 <h3 id="applicationname"><code>application.name</code><a class="headerlink" href="#applicationname" title="Permanent link">&para;</a></h3>
