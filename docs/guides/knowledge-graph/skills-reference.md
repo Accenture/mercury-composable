@@ -277,9 +277,8 @@ graph states them by using these plugins:
 
 The months and the years are a whole number read as the days are, and the same arguments are refused by name.
 
-Pinned by the shared `date-plugin-vectors.json` and the graph fixtures `unit-test-date-arithmetic-1` (days) and
-`unit-test-date-arithmetic-2` (months and years). The month and year plugins are in the Java engine for now; the Rust
-engine's twin follows on the same vectors. The full rules are in the
+Pinned on both engines by the shared `date-plugin-vectors.json` and the graph fixtures `unit-test-date-arithmetic-1`
+(days) and `unit-test-date-arithmetic-2` (months and years). The full rules are in the
 [Event Script syntax page](../event-script/syntax.md#simple-plugins) (*Date arithmetic plugins*).
 
 ## graph.math {#math}
