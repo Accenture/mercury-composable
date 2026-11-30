@@ -18,18 +18,18 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
     </parent>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>21</java.version>
         <junit-jupiter.version>6.1.3</junit-jupiter.version>
-        <netty.version>4.2.19.Final</netty.version>
+        <netty.version>4.2.21.Final</netty.version>
         <caffeine.version>3.3.1</caffeine.version>
         <gson.version>2.15.0</gson.version>
-        <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
-        <jackson-bom.version>3.2.4</jackson-bom.version>
+        <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
+        <jackson-bom.version>3.3.0</jackson-bom.version>
         <log4j2.version>2.26.1</log4j2.version>
         <!-- Pin the Kafka client to the same version as the embedded broker used in tests
              (kafka_2.13) to avoid client/broker protocol skew. -->
@@ -48,7 +48,7 @@
             <dependency>
                 <groupId>io.projectreactor</groupId>
                 <artifactId>reactor-bom</artifactId>
-                <version>2025.0.8</version>
+                <version>2026.0.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -125,12 +125,13 @@
         </dependency>
 
         <!-- CVE-2026-87823 (CWE-190 integer overflow, CVSS 8.8): kafka-clients before 4.4.0 ships
-             zstd-jni 1.5.6-10. kafka-clients 4.4.0 ships the fixed 1.5.7-17, but Spring Boot 4.1.2
-             manages kafka-clients 4.2.2, which an application whose parent is spring-boot-starter-parent
-             gets unless it sets kafka.version, so zstd-jni stays pinned DIRECTLY (runtime, like the
-             transitive it replaces) at kafka-clients 4.4.0's version. Nearest-wins resolution makes
-             this pin effective for every downstream consumer of this module too. Remove when Spring
-             Boot manages a kafka-clients that ships zstd-jni >= 1.5.7-14. -->
+             zstd-jni 1.5.6-10; kafka-clients 4.4.0 ships the fixed 1.5.7-17. Spring Boot 4.2.0 manages
+             kafka-clients 4.4.0, but an application whose parent is an earlier spring-boot-starter-parent
+             (4.1.x manages kafka-clients 4.2.2) gets the old one unless it sets kafka.version, so
+             zstd-jni stays pinned DIRECTLY (runtime, like the transitive it replaces) at kafka-clients
+             4.4.0's version. Nearest-wins resolution makes this pin effective for every downstream
+             consumer of this module too. Remove when applications no longer build on a Spring Boot
+             that manages a kafka-clients shipping zstd-jni below 1.5.7-14. -->
         <dependency>
             <groupId>com.github.luben</groupId>
             <artifactId>zstd-jni</artifactId>
