@@ -12,6 +12,7 @@
         Reusable distributed.trace.forwarder that maps Mercury's W3C-propagated trace metrics to
         OpenTelemetry spans and exports them over OTLP/HTTP. Drop the jar on the classpath to wire it up.
     </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -20,6 +21,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

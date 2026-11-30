@@ -8,6 +8,13 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Mercury platform-core module</name>
+    <description>
+        The foundation of Mercury Composable: an in-memory event bus on Eclipse Vert.x where self-contained
+        functions, registered by route name, exchange event envelopes; the PostOffice API for asynchronous
+        calls, RPC and event streams on Java virtual threads; REST automation from a YAML file; configuration
+        management; MsgPack serialization and distributed tracing. It has no Spring dependency.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -16,6 +23,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

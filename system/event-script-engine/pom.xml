@@ -8,6 +8,13 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Event Script engine</name>
+    <description>
+        The Event Script engine: it compiles YAML event flows and runs them. Each task calls a composable
+        function by route name, with data mapping between the flow's state machine and the function's input and
+        output, flow control - sequential, parallel, fork-and-join, pipeline and decision tasks - and exception
+        handlers. Orchestration is configuration, on top of platform-core.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -16,6 +23,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
