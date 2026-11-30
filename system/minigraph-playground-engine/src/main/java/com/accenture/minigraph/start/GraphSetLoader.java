@@ -62,7 +62,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * manifest, and a later graph owns a duplicate id. A duplicate that involves a set is logged as an error.
  * <p>
  * The pieces a set's deployment is made of - the SHA-256 of its bytes, the readable path of a file in a location,
- * the gate over the unpacked files - are shared with {@link HotDeployment}, which deploys a set at run time
+ * the gate over the unpacked files - are shared with {@link HotDeployment}. HotDeployment deploys a set at run time
  * (RFC-0017) through the same strict read, the same gate and the same all-or-none rule.
  */
 final class GraphSetLoader {

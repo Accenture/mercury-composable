@@ -38,10 +38,7 @@ import org.platformlambda.cloud.ConnectorConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Properties;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -87,7 +84,7 @@ public class KafkaConnector implements CloudSetup {
                     System.exit(-1);
                 }
                 if (brokers.size() > 1) {
-                    Collections.sort(brokers);
+                    brokers.sort(Comparator.naturalOrder());
                 }
                 /*
                  * Ping Kafka cluster when the application starts up.

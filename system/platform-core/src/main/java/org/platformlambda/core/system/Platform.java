@@ -149,7 +149,7 @@ public class Platform {
      * <p>
      * Please do not use it at user application level to avoid blocking the event loop.
      * <p>
-     * @return vertx engine
+     * @return Vertx engine
      */
     public Vertx getVertx() {
         return vertx;

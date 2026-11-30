@@ -41,6 +41,7 @@ import java.util.Comparator;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -128,15 +129,38 @@ public final class HotDeployment {
     }
 
     /**
+     * The bytes of a file in the hot folder, compared by value: two are equal when their content is equal.
+     *
+     * @param bytes the file's content
+     */
+    private record FileContent(byte[] bytes) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof FileContent(byte[] otherBytes) && Arrays.equals(bytes, otherBytes);
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(bytes);
+        }
+
+        @Override
+        public String toString() {
+            return "FileContent[" + bytes.length + " bytes]";
+        }
+    }
+
+    /**
      * A set registered from the hot folder on this instance
      *
      * @param sha256 the package's digest, as the record vouches for it
      * @param version the set's version field
      * @param graphs the graph ids the set holds
-     * @param recordBytes the record as read when the set was registered, for the cheap "unchanged" check
+     * @param deployedAt the record's time
+     * @param recordContent the record as read when the set was registered, for the cheap "unchanged" check
      */
     private record Installed(String sha256, String version, List<String> graphs, String deployedAt,
-                             byte[] recordBytes) {
+                             FileContent recordContent) {
     }
 
     /**
@@ -147,7 +171,7 @@ public final class HotDeployment {
     }
 
     /**
-     * The answer of a deploy or an undeploy
+     * The answer to a request that deploys or undeploys a set
      *
      * @param set the set name, which is its main graph's id
      * @param version the set's version field, empty when the set has none
@@ -185,7 +209,7 @@ public final class HotDeployment {
     }
 
     /**
-     * A deploy or undeploy that was refused, with the HTTP status the REST entry answers and every reason.
+     * A refused request to deploy or undeploy a set, with the HTTP status the REST entry answers and every reason.
      */
     public static final class Refused extends Exception {
         private final int status;
@@ -329,7 +353,7 @@ public final class HotDeployment {
 
     /**
      * Whether a graph is a private subgraph of a hot-deployed set - any graph of such a set but its main graph.
-     * A private subgraph is reached from its own set through graph.extension and from nowhere else.
+     * A private subgraph is reached from its own set through {@code graph.extension} and from nowhere else.
      *
      * @param graphId the graph id
      * @return true for a private subgraph
@@ -371,7 +395,8 @@ public final class HotDeployment {
                 log.warn("Package {} in {} has no record and is ignored - a deployment goes through the deploy"
                         + " endpoint", stray, settings.location());
             }
-            log.info("Hot deployment folder {} - {} deployed", settings.location(), count(BY_SET.size()));
+            var deployed = count(BY_SET.size());
+            log.info("Hot deployment folder {} - {} deployed", settings.location(), deployed);
         } finally {
             LOCK.unlock();
         }
@@ -405,10 +430,13 @@ public final class HotDeployment {
             return;
         }
         var installed = BY_SET.get(set.name());
-        if (installed == null || !Arrays.equals(installed.recordBytes(), readBytes(recordPath(settings.folder(),
-                set.name())))) {
+        if (installed == null || !recordUnchanged(installed, recordPath(settings.folder(), set.name()))) {
             reconcileUnderLock(set.name());
         }
+    }
+
+    private static boolean recordUnchanged(Installed installed, Path recordFile) {
+        return readContent(recordFile).filter(installed.recordContent()::equals).isPresent();
     }
 
     private static boolean throttled(Settings settings, String setName) {
@@ -446,8 +474,8 @@ public final class HotDeployment {
     private static void reconcile(String setName) {
         var settings = CONFIG.get();
         var recordFile = recordPath(settings.folder(), setName);
-        var recordBytes = readBytes(recordFile);
-        if (recordBytes == null) {
+        var onFile = readContent(recordFile);
+        if (onFile.isEmpty()) {
             if (BY_SET.containsKey(setName)) {
                 unregister(setName, settings);
                 log.info("Set {} undeployed elsewhere - its record is gone", setName);
@@ -455,22 +483,23 @@ public final class HotDeployment {
             REFUSALS.remove(setName);
             return;
         }
+        var recordContent = onFile.get();
         var installed = BY_SET.get(setName);
-        if (installed != null && Arrays.equals(installed.recordBytes(), recordBytes)) {
+        if (installed != null && installed.recordContent().equals(recordContent)) {
             return;
         }
-        var agreed = agreedRecord(settings, setName, recordFile, recordBytes);
+        var agreed = agreedRecord(settings, setName, recordFile, recordContent);
         if (agreed == null) {
             return;
         }
         if (installed != null && installed.sha256().equals(agreed.sha256())) {
             // the record was rewritten with the same digest - nothing to load
             BY_SET.put(setName, new Installed(installed.sha256(), installed.version(), installed.graphs(),
-                    agreed.deployRecord().deployedAt(), agreed.recordBytes()));
+                    agreed.deployRecord().deployedAt(), agreed.recordContent()));
             return;
         }
         try {
-            var contents = readSet(setName, agreed.packBytes());
+            var contents = readSet(setName, agreed.pack().bytes());
             checkOwnership(setName, contents, settings);
             install(setName, contents, agreed, settings);
         } catch (Refused e) {
@@ -481,14 +510,14 @@ public final class HotDeployment {
     /**
      * A record and a package that agree on the digest
      */
-    private record Agreed(DeployRecord deployRecord, byte[] recordBytes, byte[] packBytes, String sha256) {
+    private record Agreed(DeployRecord deployRecord, FileContent recordContent, FileContent pack, String sha256) {
     }
 
-    private static Agreed agreedRecord(Settings settings, String setName, Path recordFile, byte[] firstBytes) {
-        var attempt = agreement(settings, setName, firstBytes);
+    private static Agreed agreedRecord(Settings settings, String setName, Path recordFile, FileContent first) {
+        var attempt = agreement(settings, setName, first);
         if (attempt == null) {
-            // a deploy may have moved the package before its record: once more, from the file
-            attempt = agreement(settings, setName, readBytes(recordFile));
+            // a deployment may have moved the package before its record: once more, from the file
+            attempt = readContent(recordFile).map(again -> agreement(settings, setName, again)).orElse(null);
         }
         if (attempt == null) {
             if (BY_SET.containsKey(setName)) {
@@ -499,20 +528,18 @@ public final class HotDeployment {
         return attempt;
     }
 
-    private static Agreed agreement(Settings settings, String setName, byte[] recordBytes) {
-        if (recordBytes == null) {
-            return null;
-        }
+    private static Agreed agreement(Settings settings, String setName, FileContent recordContent) {
         var deployRecord = parseRecord(recordPath(settings.folder(), setName));
         if (deployRecord == null || !setName.equals(deployRecord.set()) || deployRecord.sha256() == null) {
             return null;
         }
-        var packBytes = readBytes(settings.folder().resolve(setName + GraphSet.EXTENSION));
-        if (packBytes == null) {
+        var pack = readContent(settings.folder().resolve(setName + GraphSet.EXTENSION));
+        if (pack.isEmpty()) {
             return null;
         }
-        var sha256 = GraphSetLoader.sha256(packBytes);
-        return sha256.equals(deployRecord.sha256())? new Agreed(deployRecord, recordBytes, packBytes, sha256) : null;
+        var sha256 = GraphSetLoader.sha256(pack.get().bytes());
+        return sha256.equals(deployRecord.sha256())
+                ? new Agreed(deployRecord, recordContent, pack.get(), sha256) : null;
     }
 
     private static void refuse(String setName, String reason) {
@@ -564,16 +591,16 @@ public final class HotDeployment {
             var files = new ArrayList<String>();
             files.add(setName + GraphSet.EXTENSION);
             ids.forEach(id -> files.add(id + JSON_EXT));
-            var recordText = recordText(new DeployRecord(setName, version, sha256, deployedAt, ids, files));
-            var recordBytes = recordText.getBytes(StandardCharsets.UTF_8);
-            var agreed = new Agreed(new DeployRecord(setName, version, sha256, deployedAt, ids, files), recordBytes,
-                    bytes, sha256);
+            var deployRecord = new DeployRecord(setName, version, sha256, deployedAt, ids, files);
+            var recordBytes = recordText(deployRecord).getBytes(StandardCharsets.UTF_8);
+            var agreed = new Agreed(deployRecord, new FileContent(recordBytes), new FileContent(bytes), sha256);
             var replaced = installed == null? null : new Replaced(installed.version(), installed.sha256());
             install(setName, contents, agreed, settings);
             writeAtomically(recordPath(settings.folder(), setName), recordBytes, settings.folder());
-            log.info("Deployed set {}{} - {} into {} (SHA-256 {})", setName,
-                    version.isEmpty()? "" : " (version " + version + ")", graphCount(ids.size()), settings.location(),
-                    sha256);
+            var versionNote = version.isEmpty()? "" : " (version " + version + ")";
+            var held = graphCount(ids.size());
+            log.info("Deployed set {}{} - {} into {} (SHA-256 {})", setName, versionNote, held,
+                    settings.location(), sha256);
             return new Deployment(setName, version, sha256, List.copyOf(ids), deployedAt, replaced, true);
         } catch (IOException e) {
             throw new Refused(500, CANNOT_WRITE + e.getMessage());
@@ -595,7 +622,7 @@ public final class HotDeployment {
         if (!settings.enabled() || !settings.undeploy()) {
             throw new Refused(503, "hot undeploy is off on this engine (" + UNDEPLOY_KEY + ")");
         }
-        if (graphId == null || !GraphModelGate.isValidGraphId(graphId)) {
+        if (!GraphModelGate.isValidGraphId(graphId)) {
             throw new Refused(400, "a set name uses letters, digits, '_' and '-' only");
         }
         LOCK.lock();
@@ -612,7 +639,8 @@ public final class HotDeployment {
             for (var name : deployRecord.files()) {
                 deleteOwnFile(settings.folder(), name);
             }
-            log.info("Undeployed set {} - {} from {}", graphId, graphCount(graphs.size()), settings.location());
+            var removed = graphCount(graphs.size());
+            log.info("Undeployed set {} - {} from {}", graphId, removed, settings.location());
             var ids = graphs.isEmpty()? deployRecord.graphs() : graphs;
             return new Deployment(graphId, deployRecord.version(), deployRecord.sha256(), List.copyOf(ids),
                     deployRecord.deployedAt(), null, true);
@@ -662,7 +690,7 @@ public final class HotDeployment {
             throw new Refused(400, "Not a graph set - " + e.getMessage());
         }
         var setName = contents.manifest().get(SET_FIELD);
-        if (setName == null || !GraphModelGate.isValidGraphId(setName)) {
+        if (!GraphModelGate.isValidGraphId(setName)) {
             throw new Refused(400, "manifest field '" + SET_FIELD + "' - a set name uses letters, digits, '_' and"
                     + " '-' only");
         }
@@ -707,7 +735,8 @@ public final class HotDeployment {
 
     /**
      * Stage the set's files in a folder of their own, gate them there, then move them into place and swap the
-     * registry - all or none. The record is the caller's to write (a deploy) or to leave alone (a reconcile).
+     * registry - all or none. The record is the caller's to write (a deployment) or to leave alone (a
+     * reconciliation).
      */
     private static void install(String setName, GraphSet.Contents contents, Agreed agreed, Settings settings)
             throws Refused {
@@ -716,7 +745,7 @@ public final class HotDeployment {
         Path staging = null;
         try {
             staging = Files.createTempDirectory(folder, STAGING_PREFIX);
-            Files.write(staging.resolve(setName + GraphSet.EXTENSION), agreed.packBytes());
+            Files.write(staging.resolve(setName + GraphSet.EXTENSION), agreed.pack().bytes());
             for (var graph : contents.graphs().entrySet()) {
                 Files.writeString(staging.resolve(graph.getKey() + JSON_EXT), GraphSet.toJson(graph.getValue()));
             }
@@ -741,7 +770,7 @@ public final class HotDeployment {
                 }
             }
             BY_SET.put(setName, new Installed(agreed.sha256(), version, List.copyOf(ids),
-                    agreed.deployRecord().deployedAt(), agreed.recordBytes()));
+                    agreed.deployRecord().deployedAt(), agreed.recordContent()));
             REFUSALS.remove(setName);
             LAST_CHECK.put(setName, System.currentTimeMillis());
         } catch (IOException e) {
@@ -767,36 +796,37 @@ public final class HotDeployment {
         }
     }
 
-    private static Set<String> recordedSets(Path folder) {
-        Set<String> result = new TreeSet<>();
+    private static List<Path> filesOf(Path folder) {
         try (Stream<Path> files = Files.list(folder)) {
-            for (var file : files.toList()) {
-                var name = file.getFileName().toString();
-                if (name.endsWith(RECORD_EXTENSION) && Files.isRegularFile(file)) {
-                    var setName = name.substring(0, name.length() - RECORD_EXTENSION.length());
-                    if (GraphModelGate.isValidGraphId(setName)) {
-                        result.add(setName);
-                    }
-                }
-            }
+            return files.toList();
         } catch (IOException e) {
             log.error("Unable to read the hot deployment folder {} - {}", folder, e.getMessage());
+            return List.of();
+        }
+    }
+
+    private static Set<String> recordedSets(Path folder) {
+        Set<String> result = new TreeSet<>();
+        for (var file : filesOf(folder)) {
+            var name = file.getFileName().toString();
+            if (name.endsWith(RECORD_EXTENSION) && Files.isRegularFile(file)) {
+                var setName = name.substring(0, name.length() - RECORD_EXTENSION.length());
+                if (GraphModelGate.isValidGraphId(setName)) {
+                    result.add(setName);
+                }
+            }
         }
         return result;
     }
 
     private static List<String> strayPackages(Path folder, Set<String> recorded) {
         List<String> result = new ArrayList<>();
-        try (Stream<Path> files = Files.list(folder)) {
-            for (var file : files.toList()) {
-                var name = file.getFileName().toString();
-                if (name.endsWith(GraphSet.EXTENSION)
-                        && !recorded.contains(name.substring(0, name.length() - GraphSet.EXTENSION.length()))) {
-                    result.add(name);
-                }
+        for (var file : filesOf(folder)) {
+            var name = file.getFileName().toString();
+            if (name.endsWith(GraphSet.EXTENSION)
+                    && !recorded.contains(name.substring(0, name.length() - GraphSet.EXTENSION.length()))) {
+                result.add(name);
             }
-        } catch (IOException e) {
-            log.error("Unable to read the hot deployment folder {} - {}", folder, e.getMessage());
         }
         return result;
     }
@@ -827,11 +857,14 @@ public final class HotDeployment {
         return folder.resolve(setName + RECORD_EXTENSION);
     }
 
-    private static byte[] readBytes(Path file) {
+    private static Optional<FileContent> readContent(Path file) {
+        if (!Files.isRegularFile(file)) {
+            return Optional.empty();
+        }
         try {
-            return Files.isRegularFile(file)? Files.readAllBytes(file) : null;
+            return Optional.of(new FileContent(Files.readAllBytes(file)));
         } catch (IOException e) {
-            return null;
+            return Optional.empty();
         }
     }
 
@@ -860,7 +893,7 @@ public final class HotDeployment {
     }
 
     /**
-     * A set's record as the file holds it, or null when there is none or it cannot be read
+     * A set's record as the file holds it, or null when the file is missing or cannot be read
      */
     private static DeployRecord parseRecord(Path file) {
         if (!Files.isRegularFile(file)) {

@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A value from the data is one value where it lands in a graph.math expression, never more expression.
+ * A value from the data is one value where it lands in a 'graph.math' expression, never more expression.
  */
 class ExpressionSourceTest {
     private static final String X = "input.body.x";

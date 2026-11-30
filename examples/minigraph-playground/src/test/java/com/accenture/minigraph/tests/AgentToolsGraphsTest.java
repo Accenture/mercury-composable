@@ -57,6 +57,9 @@ class AgentToolsGraphsTest {
     private static final String TURN = "turn";
     private static final String ANSWER = "answer";
     private static final String APPROVAL = "approval";
+    private static final String SITE_NOTES = "site-notes";
+    private static final Map<String, Object> NOTES_REQUEST =
+            Map.of("section", MockAgentTools.SECTION, "topic", "Configuration keys");
     private static String target;
 
     @BeforeAll
@@ -74,19 +77,18 @@ class AgentToolsGraphsTest {
 
     @Test
     void siteNotesRejectsARequestWithoutASectionOrATopic() throws TimeoutException {
-        var response = runGraph("site-notes", Utility.getInstance().getUuid(), Map.of("topic", "configuration"));
+        var response = runGraph(SITE_NOTES, Utility.getInstance().getUuid(), Map.of("topic", "configuration"));
         assertEquals(400, response.getStatus());
         assertEquals("rejected", body(response).getElement(TYPE));
-        var second = runGraph("site-notes", Utility.getInstance().getUuid(), Map.of("section", MockAgentTools.SECTION));
+        var second = runGraph(SITE_NOTES, Utility.getInstance().getUuid(), Map.of("section", MockAgentTools.SECTION));
         assertEquals(400, second.getStatus());
     }
 
     @Test
-    void siteNotesCrawlsThenWaitsForTheWriteThenAnswersWithThePath() throws TimeoutException {
+    void siteNotesCrawlsThenWaitsForTheWrite() throws TimeoutException {
         var cid = Utility.getInstance().getUuid();
-        var request = Map.<String, Object>of("section", MockAgentTools.SECTION, "topic", "Configuration keys");
         // run 1: the crawl runs unasked (a read), the write of the notes waits for a person
-        var advice = body(runGraph("site-notes", cid, request));
+        var advice = body(runGraph(SITE_NOTES, cid, NOTES_REQUEST));
         assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
         assertEquals(2, advice.getElement(TURN), "the write is asked for on the second model turn");
         var waiting = calls(advice);
@@ -102,9 +104,18 @@ class AgentToolsGraphsTest {
         assertEquals(List.of("web_crawl"), answered.stream().map(c -> c.get("name")).toList());
         assertEquals("ok", answered.getFirst().get("status"));
         assertTrue(MockAgentTools.WRITES.isEmpty(), "nothing is written before the person decides");
-        assertEquals(Map.of("x-graph-id", "site-notes", "x-node", "research"), MockLlmChat.lastGraphContext());
+        assertEquals(Map.of("x-graph-id", SITE_NOTES, "x-node", "research"), MockLlmChat.lastGraphContext());
+    }
+
+    @Test
+    void siteNotesWritesAfterTheApprovalAndAnswersWithThePath() throws TimeoutException {
+        var cid = Utility.getInstance().getUuid();
+        // run 1: the write of the notes waits for a person
+        var advice = body(runGraph(SITE_NOTES, cid, NOTES_REQUEST));
+        assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
+        var write = calls(advice).getFirst();
         // run 2: the person approves - the loop runs the write it showed, and the model answers with the path
-        var answer = body(runGraph("site-notes", cid, Map.of(TURN, 2, "decisions",
+        var answer = body(runGraph(SITE_NOTES, cid, Map.of(TURN, 2, "decisions",
                 List.of(Map.of("id", write.get("id"), "approved", true, "note", "Notes are welcome")))));
         assertEquals(ANSWER, answer.getElement(TYPE), String.valueOf(answer.getMap()));
         assertEquals("resume", answer.getElement("run"));
@@ -113,16 +124,16 @@ class AgentToolsGraphsTest {
         assertEquals(List.of("file_write"), calls(answer).stream().map(c -> c.get("name")).toList());
         assertEquals("ok", calls(answer).getFirst().get("status"), String.valueOf(calls(answer)));
         assertTrue(MockAgentTools.WRITES.get("notes/configuration-keys.md").startsWith("# Notes on Configuration keys"));
-        assertEquals(List.of("web.crawl", "file.write"), MockAgentTools.CALLS);
+        assertEquals(List.of("web.crawl", "file.write"), MockAgentTools.recordedCalls());
     }
 
     @Test
     void siteNotesRefusedWriteGoesBackToTheModel() throws TimeoutException {
         var cid = Utility.getInstance().getUuid();
-        var advice = body(runGraph("site-notes", cid, Map.of("section", MockAgentTools.SECTION, "topic", "Overrides")));
+        var advice = body(runGraph(SITE_NOTES, cid, Map.of("section", MockAgentTools.SECTION, "topic", "Overrides")));
         assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
         var callId = String.valueOf(calls(advice).getFirst().get("id"));
-        var answer = body(runGraph("site-notes", cid, Map.of(TURN, advice.getElement(TURN), "decisions",
+        var answer = body(runGraph(SITE_NOTES, cid, Map.of(TURN, advice.getElement(TURN), "decisions",
                 List.of(Map.of("id", callId, "approved", false, "note", "Not in the shared workspace")))));
         assertEquals(ANSWER, answer.getElement(TYPE), String.valueOf(answer.getMap()));
         var text = String.valueOf(answer.getElement(MESSAGE));
@@ -134,7 +145,7 @@ class AgentToolsGraphsTest {
     @Test
     void siteNotesSectionOutsideTheAllowlistIsAnErrorTheModelReads() throws TimeoutException {
         var cid = Utility.getInstance().getUuid();
-        var answer = body(runGraph("site-notes", cid, Map.of("section", "https://elsewhere.example/docs/", "topic", "Anything")));
+        var answer = body(runGraph(SITE_NOTES, cid, Map.of("section", "https://elsewhere.example/docs/", "topic", "Anything")));
         assertEquals(ANSWER, answer.getElement(TYPE), String.valueOf(answer.getMap()));
         var text = String.valueOf(answer.getElement(MESSAGE));
         assertTrue(text.contains("could not read the section") && text.contains("not one of the sites"), text);
@@ -151,7 +162,8 @@ class AgentToolsGraphsTest {
         assertTrue(text.contains("Ingested 12 nodes and 11 relationships") && text.contains("2 parties, 4 obligations, 3 rules and 2 deadlines"), text);
         assertEquals(List.of("file_extract", "graph_ingest"), calls(answer).stream().map(c -> c.get("name")).toList());
         calls(answer).forEach(c -> assertEquals("ok", c.get("status"), String.valueOf(c)));
-        assertEquals(List.of("file.extract", "graph.ingest"), MockAgentTools.CALLS, "the write ran without an approval - mode auto");
+        assertEquals(List.of("file.extract", "graph.ingest"), MockAgentTools.recordedCalls(),
+                "the write ran without an approval - mode auto");
         var document = MockAgentTools.NODES.get("document:supplier-agreement.md");
         assertNotNull(document, String.valueOf(MockAgentTools.NODES.keySet()));
         assertEquals("Document", document.get("label"));
@@ -197,7 +209,8 @@ class AgentToolsGraphsTest {
         assertEquals(4, text.split("\n- ").length - 1, "the four deadlines of the two policies: " + text);
         assertTrue(text.contains("(source: travel-policy.md)") && text.contains("(source: data-retention-policy.md)"), text);
         assertEquals(List.of("graph_schema", "graph_query"), calls(answer).stream().map(c -> c.get("name")).toList());
-        assertEquals(List.of("graph.schema", "graph.query"), MockAgentTools.CALLS, "reads only - no file is read");
+        assertEquals(List.of("graph.schema", "graph.query"), MockAgentTools.recordedCalls(),
+                "reads only - no file is read");
         var empty = body(runGraph("document-query", Utility.getInstance().getUuid(), Map.of("question", "Who are the parties?")));
         assertTrue(String.valueOf(empty.getElement(MESSAGE)).contains("Contoso Facilities"), String.valueOf(empty.getElement(MESSAGE)));
         var rejected = runGraph("document-query", Utility.getInstance().getUuid(), Map.of("prompt", "x"));
@@ -209,7 +222,7 @@ class AgentToolsGraphsTest {
         var answer = body(runGraph("document-query", Utility.getInstance().getUuid(), Map.of("question", "Which rules apply?")));
         assertEquals(ANSWER, answer.getElement(TYPE), String.valueOf(answer.getMap()));
         assertTrue(String.valueOf(answer.getElement(MESSAGE)).contains("holds nothing yet"), String.valueOf(answer.getElement(MESSAGE)));
-        assertEquals(List.of("graph.schema"), MockAgentTools.CALLS);
+        assertEquals(List.of("graph.schema"), MockAgentTools.recordedCalls());
     }
 
     @SuppressWarnings("unchecked")
@@ -244,7 +257,6 @@ class AgentToolsGraphsTest {
         var event = new EventEnvelope().setTo("async.http.request").setBody(request);
         var po = PostOffice.trackable("unit.test",
                 String.format("%032x", Math.abs(cid.hashCode())), "TEST /graph/" + graph);
-        var response = po.asyncRequest(event, TIMEOUT).await(TIMEOUT, TimeUnit.MILLISECONDS);
-        return response;
+        return po.asyncRequest(event, TIMEOUT).await(TIMEOUT, TimeUnit.MILLISECONDS);
     }
 }

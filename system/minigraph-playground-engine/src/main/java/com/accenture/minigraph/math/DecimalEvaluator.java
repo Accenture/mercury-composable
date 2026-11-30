@@ -89,7 +89,7 @@ public final class DecimalEvaluator {
     }
 
     /**
-     * The decimal places a 'precision' setting allows - a graph.math node's 'precision' property or the
+     * The decimal places a 'precision' setting allows - a 'graph.math' node's 'precision' property or the
      * application's big.decimal.precision - given as a number or as text.
      *
      * @param value the setting as configured

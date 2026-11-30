@@ -60,6 +60,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class HotDeploymentTest {
     private static final long TIMEOUT = 10000;
+    private static final String NO_END = "unit-hot-half-no-end";
     private static String target;
     private final List<String> registered = new ArrayList<>();
     @TempDir
@@ -102,12 +103,19 @@ class HotDeploymentTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> graphWithoutEnd(String id) {
+    private static Map<String, Object> graphWithoutEnd() {
         return SimpleMapper.getInstance().getMapper().readValue("""
                 {"nodes": [{"alias": "root", "types": ["Root"],
                             "properties": {"purpose": "no end node", "name": "%s"}}],
                  "connections": []}
-                """.formatted(id), Map.class);
+                """.formatted(NO_END), Map.class);
+    }
+
+    /** The set a graph was registered with, for a graph that is expected to belong to one. */
+    private static CompiledGraphs.DeployedSet setOf(String graphId) {
+        var set = CompiledGraphs.getGraphSet(graphId);
+        assertNotNull(set, graphId + " belongs to no set");
+        return set;
     }
 
     private static byte[] pack(String setName, String version, Map<String, Map<String, Object>> graphs) {
@@ -215,7 +223,7 @@ class HotDeploymentTest {
         assertFalse(CompiledGraphs.graphExists("unit-hot-dropped"));
         assertFalse(Files.exists(folder().resolve("unit-hot-dropped.json")));
         assertTrue(CompiledGraphs.graphExists("unit-hot-added"));
-        assertEquals("2", CompiledGraphs.getGraphSet("unit-hot-versioned").version());
+        assertEquals("2", setOf("unit-hot-versioned").version());
         assertEquals("v2", run("unit-hot-versioned").getBody());
         var recordText = Files.readString(folder().resolve("unit-hot-versioned.deployed.yaml"), UTF_8);
         assertTrue(recordText.contains("version: '2'\n"), recordText);
@@ -257,7 +265,7 @@ class HotDeploymentTest {
         assertTrue(refusedToo.getMessage().contains("unit-hot-shared is owned by set unit-hot-first"),
                 refusedToo.getMessage());
         assertFalse(CompiledGraphs.graphExists("unit-hot-second"));
-        assertEquals("unit-hot-first", CompiledGraphs.getGraphSet("unit-hot-shared").name());
+        assertEquals("unit-hot-first", setOf("unit-hot-shared").name());
         assertEquals("first", run("unit-hot-first").getBody());
     }
 
@@ -267,11 +275,11 @@ class HotDeploymentTest {
         // canonical packager directly - what a deployment can meet
         var builder = CanonicalPackager.builder().manifest(GraphSet.SET, "unit-hot-half");
         builder.add("unit-hot-half.json", graph("unit-hot-half", "good"));
-        builder.add("unit-hot-half-no-end.json", graphWithoutEnd("unit-hot-half-no-end"));
+        builder.add(NO_END + ".json", graphWithoutEnd());
         var bytes = builder.build();
         var refused = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
         assertEquals(400, refused.getStatus());
-        assertTrue(refused.getMessage().contains("unit-hot-half-no-end"), refused.getMessage());
+        assertTrue(refused.getMessage().contains(NO_END), refused.getMessage());
         assertFalse(CompiledGraphs.graphExists("unit-hot-half"), "all or none: the valid graph is not registered");
         assertTrue(filesIn(folder()).isEmpty(), "a refused upload leaves nothing, not even a staging folder");
         // a digest the caller expects must be the body's
@@ -315,10 +323,10 @@ class HotDeploymentTest {
                 pack("unit-hot-stray", null, graphs("unit-hot-stray", "x")));
         // a restart: the folder's files stay, the registry starts empty
         becomeAnotherInstance("unit-hot-restart");
-        assertFalse(CompiledGraphs.getGraphLocation("unit-hot-restart") != null);
+        assertNull(CompiledGraphs.getGraphLocation("unit-hot-restart"));
         HotDeployment.reconcileAll();
         assertTrue(CompiledGraphs.graphExists("unit-hot-restart"));
-        assertEquals("3", CompiledGraphs.getGraphSet("unit-hot-restart").version());
+        assertEquals("3", setOf("unit-hot-restart").version());
         assertEquals("back", run("unit-hot-restart").getBody());
         assertFalse(CompiledGraphs.graphExists("unit-hot-stray"), "the records are the allowlist");
         var listed = HotDeployment.list();

@@ -68,8 +68,8 @@ abstract class GraphStateSkill extends GraphLambdaFunction {
 
     /**
      * Call the store function the node's task names - at the provider the node names with server.url, or wherever
-     * this instance reaches the route - as a request-response on the worker thread, so the outbound event carries
-     * this span as the store call's parent.
+     * this instance reaches the route - as a request-response on the worker thread. Therefore, the outbound event
+     * carries this span as the store call's parent.
      *
      * @param ctx the skill's context
      * @param request the store request, addressed to the task route

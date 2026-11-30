@@ -44,7 +44,7 @@ import java.util.Set;
  * <p>
  * The answer is the deployment - set, version, sha256, graphs, deployed_at, replaced when the set was already
  * deployed, changed - and an advisory, never a refusal: the task routes the set names, each known on this instance,
- * unknown, or remote through server.url; and the graph.extension targets outside the set, each known, unknown, or
+ * unknown, or remote through server.url; and the 'graph.extension' targets outside the set, each known, unknown, or
  * another set's private subgraph. A refusal answers with every reason in its message.
  */
 @OptionalService(HotDeployment.DEPLOY_KEY)
@@ -59,6 +59,7 @@ public class DeployGraphSet implements TypedLambdaFunction<AsyncHttpRequest, Eve
     private static final String FLOW_PROTOCOL = "flow://";
     private static final String KNOWN = "known";
     private static final String UNKNOWN = "unknown";
+    private static final String STATUS = "status";
     private static final Set<String> TASK_SKILLS = Set.of("graph.task", "graph.suspend", "graph.resume");
 
     @Override
@@ -126,10 +127,10 @@ public class DeployGraphSet implements TypedLambdaFunction<AsyncHttpRequest, Eve
             row.put("graph", graphId);
             row.put("route", route.trim());
             if (TaskServer.urlOf(properties) instanceof String server) {
-                row.put("status", "remote");
+                row.put(STATUS, "remote");
                 row.put("server", server);
             } else {
-                row.put("status", po.exists(route.trim()) || po.getEventHttpTarget(route.trim()) != null?
+                row.put(STATUS, po.exists(route.trim()) || po.getEventHttpTarget(route.trim()) != null?
                         KNOWN : UNKNOWN);
             }
             routes.add(row);
@@ -139,7 +140,7 @@ public class DeployGraphSet implements TypedLambdaFunction<AsyncHttpRequest, Eve
             Map<String, String> row = new LinkedHashMap<>();
             row.put("graph", graphId);
             row.put("target", target.trim());
-            row.put("status", extensionStatus(target.trim()));
+            row.put(STATUS, extensionStatus(target.trim()));
             extensions.add(row);
         }
     }

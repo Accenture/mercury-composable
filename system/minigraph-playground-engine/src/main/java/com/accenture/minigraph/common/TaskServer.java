@@ -36,7 +36,7 @@ import java.util.concurrent.Future;
  * adds transport headers to the call, {@code name: value}, such as a gateway's token.
  * <p>
  * A hot-deployed graph may need a custom composable function the engine does not hold, and the engine's
- * Event-over-HTTP map ({@code yaml.event.over.http}) is loaded once at startup - so the node says where its
+ * Event-over-HTTP map ({@code yaml.event.over.http}) is loaded once at startup. Therefore, the node says where its
  * function is, and the graph reaches a function the map has never heard of without a restart. The property wins
  * over a local function and over the map: explicit beats implicit. A URL without a path gets {@code /api/event};
  * a URL with a path is used as written, which is how an API gateway's own path reaches the target. The values

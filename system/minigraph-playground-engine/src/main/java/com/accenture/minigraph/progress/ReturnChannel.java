@@ -58,7 +58,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * A node that carries {@code progress} gets a relay route of this channel, private to the application, and the
  * engine passes that route to the node's function (or to a synchronous subgraph) as {@code x-return-path}. A relay
  * names the sender's graph and node when the sender does not, so a function such as {@code llm.run} only sends to
- * the route it is given. The engine never waits on a send, and a failing return route never fails the run.
+ * the route it is given. The engine never waits on send, and a failing return route never fails the run.
  */
 public final class ReturnChannel {
     private static final Logger log = LoggerFactory.getLogger(ReturnChannel.class);

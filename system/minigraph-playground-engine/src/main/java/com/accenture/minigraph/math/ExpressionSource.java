@@ -29,7 +29,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Renders the {selectors} of a graph.math expression into the text the evaluator parses. A statement's
+ * Renders the {selectors} of a 'graph.math' expression into the text the evaluator parses. A statement's
  * expression is the graph author's and a value comes from the data, so each value is checked where it lands
  * and is always one value, never more expression:
  * <ul>

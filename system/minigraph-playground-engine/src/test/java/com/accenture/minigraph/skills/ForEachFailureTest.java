@@ -169,7 +169,7 @@ class ForEachFailureTest {
     @Test
     void anElementThatDoesNotAnswerIsATimeout() throws Exception {
         // the node waits 2 seconds; element b takes 4, a and c answer at once
-        var request = Map.<String, Object>of(ITEMS, List.of("a", "b", "c"), FAIL_ON, "b", "fail_delay", 4000);
+        var request = Map.of(ITEMS, List.of("a", "b", "c"), FAIL_ON, "b", "fail_delay", 4000);
         for (var graph : List.of("unit-test-foreach-7", "unit-test-foreach-8")) {
             var response = runGraph(graph, request);
             assertEquals(408, response.getStatus(), graph + " " + response.getBody());
@@ -203,8 +203,8 @@ class ForEachFailureTest {
     @Test
     void aFailingElementFailsAFetcherFanOut() throws Exception {
         // account 'zzz' does not exist: the endpoint answers 400 for it
-        var middle = Map.<String, Object>of(PERSON_ID, 100, ITEMS, List.of("a101", "zzz", "b202"));
-        var first = Map.<String, Object>of(PERSON_ID, 100, ITEMS, List.of("zzz", "a101", "b202", "c303"));
+        var middle = Map.of(PERSON_ID, 100, ITEMS, List.of("a101", "zzz", "b202"));
+        var first = Map.of(PERSON_ID, 100, ITEMS, List.of("zzz", "a101", "b202", "c303"));
         for (int i = 0; i < REPEATS; i++) {
             var response = runGraph(FETCHER, i % 2 == 0? middle : first);
             assertEquals(400, response.getStatus(), String.valueOf(response.getBody()));

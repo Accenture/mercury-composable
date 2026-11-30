@@ -49,12 +49,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The REST surface of hot deployment (RFC-0017, WP2): a set deployed over POST /api/graph-set/deploy is served at
  * its main graph at once while its subgraphs stay private at the graph and OpenAPI endpoints and to another set's
- * extension; the deploy answer carries the advisory; a refusal answers its status; the list and the undeploy
+ * extension; the deployment's answer carries the advisory; a refusal answers its status; the list and the undeploy
  * entries do what they say. The test application turns both switches on in a folder of the tests' own.
  */
 class HotDeployEndpointTest {
     private static final long TIMEOUT = 10000;
     private static final Path FOLDER = Path.of("/tmp/hot-deploy-unit-test");
+    private static final String OWNER_SUB = "unit-rest-owner-sub";
     private static String target;
     private final List<String> deployed = new ArrayList<>();
 
@@ -102,7 +103,7 @@ class HotDeployEndpointTest {
      * A main graph whose one node extends another graph and returns what it answered
      */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> extending(String id, String extension) {
+    private static Map<String, Object> extending(String id) {
         return SimpleMapper.getInstance().getMapper().readValue("""
                 {"nodes": [
                   {"alias": "root", "types": ["Root"],
@@ -114,7 +115,7 @@ class HotDeployEndpointTest {
                  "connections": [
                   {"source": "root", "target": "delegate", "relations": [{"type": "next", "properties": {}}]},
                   {"source": "delegate", "target": "end", "relations": [{"type": "done", "properties": {}}]}]}
-                """.formatted(id, extension), Map.class);
+                """.formatted(id, OWNER_SUB), Map.class);
     }
 
     private static String sha256(byte[] bytes) throws Exception {
@@ -125,14 +126,27 @@ class HotDeployEndpointTest {
         return GraphSet.pack(setName, Map.of("version", version), graphs);
     }
 
+    @SafeVarargs
     private static Map<String, Map<String, Object>> graphs(Map<String, Object>... models) {
         Map<String, Map<String, Object>> result = new LinkedHashMap<>();
         for (var model : models) {
-            var nodes = (List<Map<String, Object>>) model.get("nodes");
-            var root = nodes.stream().filter(n -> "root".equals(n.get("alias"))).findFirst().orElseThrow();
-            result.put(String.valueOf(((Map<String, Object>) root.get("properties")).get("name")), model);
+            var root = asMaps(model.get("nodes")).stream().filter(n -> "root".equals(n.get("alias")))
+                    .findFirst().orElseThrow();
+            result.put(String.valueOf(asMap(root.get("properties")).get("name")), model);
         }
         return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asMap(Object value) {
+        assertInstanceOf(Map.class, value, String.valueOf(value));
+        return (Map<String, Object>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> asMaps(Object value) {
+        assertInstanceOf(List.class, value, String.valueOf(value));
+        return (List<Map<String, Object>>) value;
     }
 
     private static EventEnvelope http(String method, String path, Object body, Map<String, String> headers)
@@ -151,8 +165,7 @@ class HotDeployEndpointTest {
     }
 
     private static MultiLevelMap body(EventEnvelope response) {
-        assertInstanceOf(Map.class, response.getBody(), String.valueOf(response.getBody()));
-        return new MultiLevelMap((Map<String, Object>) response.getBody());
+        return new MultiLevelMap(asMap(response.getBody()));
     }
 
     private EventEnvelope deploy(String setName, byte[] bytes, Map<String, String> headers) throws Exception {
@@ -189,20 +202,19 @@ class HotDeployEndpointTest {
 
     @Test
     void aSubgraphIsReachedFromItsOwnSetAndRefusedToAnotherSet() throws Exception {
-        var owner = pack("unit-rest-owner", "1", graphs(extending("unit-rest-owner", "unit-rest-owner-sub"),
-                graph("unit-rest-owner-sub", "from the subgraph")));
+        var owner = pack("unit-rest-owner", "1", graphs(extending("unit-rest-owner"),
+                graph(OWNER_SUB, "from the subgraph")));
         assertEquals(200, deploy("unit-rest-owner", owner, Map.of()).getStatus());
         var served = http("POST", "/api/graph/unit-rest-owner", Map.of(), Map.of());
         assertEquals(200, served.getStatus(), String.valueOf(served.getBody()));
         assertEquals("from the subgraph", served.getBody());
         // another set extends the private subgraph: the advisory says so at deploy time, the run meets 404
-        var intruder = pack("unit-rest-intruder", "1", graphs(extending("unit-rest-intruder", "unit-rest-owner-sub")));
+        var intruder = pack("unit-rest-intruder", "1", graphs(extending("unit-rest-intruder")));
         var response = deploy("unit-rest-intruder", intruder, Map.of());
         assertEquals(200, response.getStatus(), String.valueOf(response.getBody()));
         var extensions = body(response).getElement("advisory.extensions");
-        assertInstanceOf(List.class, extensions);
-        var row = new MultiLevelMap((Map<String, Object>) ((List<?>) extensions).getFirst());
-        assertEquals("unit-rest-owner-sub", row.getElement("target"));
+        var row = new MultiLevelMap(asMaps(extensions).getFirst());
+        assertEquals(OWNER_SUB, row.getElement("target"));
         assertEquals("private", row.getElement("status"));
         var refused = http("POST", "/api/graph/unit-rest-intruder", Map.of(), Map.of());
         assertNotEquals(200, refused.getStatus());
@@ -236,7 +248,7 @@ class HotDeployEndpointTest {
         assertEquals(200, listed.getStatus(), String.valueOf(listed.getBody()));
         var answer = body(listed);
         assertEquals(HotDeployment.location(), answer.getElement("location"));
-        var sets = (List<Map<String, Object>>) answer.getElement("sets");
+        var sets = asMaps(answer.getElement("sets"));
         var row = sets.stream().filter(s -> "unit-rest-listed".equals(s.get("set"))).findFirst().orElseThrow();
         assertEquals("7", row.get("version"));
         assertEquals("deployed", row.get("status"));

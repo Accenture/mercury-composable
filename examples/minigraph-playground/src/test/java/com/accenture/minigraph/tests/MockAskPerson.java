@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  * it checks the message a hold path sends - the kind, the graph's name and description, the correlation id, and
  * for a wait the turn, the waiting calls and the suspension's ttl - records it with the graph context the task
  * node sends, and answers as the extension does: a ticket, the resume link and the expiry for a wait, and what was
- * delivered; {@code delivered} alone for an advice. {@link #DOWN} makes it fail like a pack that is not running,
+ * delivered; {@code delivered} alone for advice. {@link #DOWN} makes it fail like a pack that is not running,
  * so the graphs' handlers are exercised: the hold stands without a link, and a resumed run goes on.
  */
 @PreLoad(route = "person.ask", instances = 10)
@@ -92,10 +92,10 @@ public class MockAskPerson implements TypedLambdaFunction<Map<String, Object>, M
         } else if (input.containsKey("calls") || input.containsKey("ttl")) {
             throw new AppException(400, "an advice carries no calls and no ttl");
         }
-        Map<String, Object> record = new LinkedHashMap<>(input);
-        record.put("x-graph-id", headers.get("x-graph-id"));
-        record.put("x-node", headers.get("x-node"));
-        MESSAGES.add(record);
+        Map<String, Object> rec = new LinkedHashMap<>(input);
+        rec.put("x-graph-id", headers.get("x-graph-id"));
+        rec.put("x-node", headers.get("x-node"));
+        MESSAGES.add(rec);
         return result;
     }
 

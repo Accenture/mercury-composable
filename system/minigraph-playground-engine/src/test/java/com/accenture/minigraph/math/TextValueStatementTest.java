@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A text value from a request, read by a graph.math statement end to end: in a number expression it is one
+ * A text value from a request, read by a 'graph.math' statement end to end: in a number expression it is one
  * number or the statement fails naming the selector, and it is never evaluated as part of the expression.
  * Before the rule a date written as ISO text computed as a subtraction (2025-07-15 gave 2003) and a later
  * date compared as the earlier one, both without an error.

@@ -344,6 +344,22 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    booleans moves to a `CONDITION`. A text value in such a ternary's test that is not a number is written inside
    quotes.
 
+10. **A local SonarQube and IDE inspection round before the release (2026-11-29): code smells closed; no behaviour
+    change.** In `HotDeployment` the two private records that held byte arrays hold a `FileContent`, a value that
+    compares by content, so a record's equality no longer depends on array identity; reading a file that is absent
+    answers an empty `Optional` instead of a null array; a log statement's arguments are computed before the call; the
+    record of a deployment is built once; and the two scans of the hot folder share one listing and one message.
+    `GraphModelValidator`'s description of the `ttl` node parameter is back on `validateNodeTtl`, the method it
+    documents, and names `graph.js` as the code does. In the test scope: a registry lookup that may answer null is
+    checked before it is used; unchecked casts sit behind one helper each and `HotDeployEndpointTest.graphs` is
+    `@SafeVarargs`; helper parameters that always held one value are constants; `PlanAssistantTest` and
+    `AgentToolsGraphsTest` split their two longest scenarios by stage, each stage a test of its own under the limit
+    of 25 assertions, with every assertion kept; an `assertEquals` on the calls a mock recorded reads expected first
+    through `MockAgentTools.recordedCalls()`; and `ResettableRedisBackendTest` waits until the client has seen the
+    closed connection before it sends the command that must time out - sent earlier, the command could fail with the
+    socket's own exception, a race that showed once under load. Javadoc and comments are reworded where the IDE's
+    grammar check asked, and two of its suggestions that changed the meaning are not taken. **Upgrade note:** none.
+
 ### Documentation
 
 1. **The mini-scheduler's MongoDB worked example says where the job's `_id` comes from.** An upsert builds the

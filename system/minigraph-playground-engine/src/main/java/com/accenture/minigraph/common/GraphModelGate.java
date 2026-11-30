@@ -58,8 +58,8 @@ public final class GraphModelGate {
     /**
      * Validate a graph model the way the deployment gate does. The deprecated "simple type matching" syntax
      * (model.someKey:type) in the mapping, input, output and for_each properties is converted in place to the
-     * equivalent simple plugin syntax (f:type(model.someKey)), so the model a caller registers afterward is the
-     * converted one.
+     * equivalent simple plugin syntax (f:type(model.someKey)). Therefore, the model a caller registers afterward
+     * is the converted one.
      *
      * @param graphId the graph id, for the log
      * @param model the graph model, converted in place
