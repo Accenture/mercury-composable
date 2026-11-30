@@ -18,6 +18,11 @@ export default defineConfig({
     assetsDir: 'assets',
     sourcemap: true,
     emptyOutDir: true,
+    // The license notices of every npm package compiled into the bundle, written beside
+    // the chunks: their licenses (MIT, ISC, BSD) ask for the notice to travel with each
+    // copy, and the minified chunks carry none. deploy.js copies dist/assets whole, so
+    // the file reaches both engines and the engine jar with the bundle it describes.
+    license: { fileName: 'assets/THIRD-PARTY-LICENSES.md' },
     rollupOptions: {
       output: {
         manualChunks: (id: string) => {
