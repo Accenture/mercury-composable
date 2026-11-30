@@ -75,6 +75,11 @@ followed, and refused when the result is outside the root (`..`, an absolute pat
 entries (a name starting with `.`) are invisible to every file tool unless `tools.file.hidden=true`. The pack's
 process should run as a user with no rights beyond the tree.
 
+A model's text never decides how long the pack is busy. `file.search` with `regex: true` runs the expression
+outside the pack's own loop - a child interpreter in the Python pack, a worker thread in the Node.js pack - and
+ends it at `tools.file.search.timeout.ms` with a 408; a literal is a substring test. A list or a search looks at
+20,000 entries of the workspace at most and says `truncated` when it stopped there.
+
 | Route | Row | Arguments | Result and limits |
 | --- | --- | --- | --- |
 | `file.read` | `file_read` | `path`; `max_bytes` (default and cap `tools.file.max.bytes`, 256 KiB) | `{path, bytes, text, truncated}`; UTF-8 text only, a binary file is an error naming the detected type |
@@ -93,6 +98,14 @@ link-local, multicast and reserved ranges are refused unless `tools.web.allow.pr
 route to a cloud metadata service or an internal admin port is closed by default. The download stops at
 `tools.web.max.bytes` (1 MiB), the request at `tools.web.timeout.ms` (10 s), and the tool identifies itself with a
 Mercury user agent.
+
+A URL - the `url` argument, the `Location` of a redirect, a link of a page - is read by the tools' own rules, the
+same in both packs, and written back in one form: `http` or `https`, no credentials, a host that is a name in
+letters, digits, hyphens, dots and underscores (an internationalized name in its `xn--` form), an IPv4 address in
+dotted decimal or an IPv6 address in brackets, a port in the digits 0 to 9, a path without `.` and `..` segments,
+and at most 8192 characters. Anything else is a 400 that names the rule - `http://0177.0.0.1/` is refused, never
+read as 127.0.0.1 - and a site is asked for exactly what was checked. `robots.txt` is read by the tools' own
+RFC 9309 reader, the same in both packs, in a time bounded by the file's length and the path's.
 
 | Route | Row | Arguments | Result and limits |
 | --- | --- | --- | --- |
@@ -225,6 +238,7 @@ use constrains them by grammar.
 | `tools.file.hidden` | `false` | expose hidden entries to the file tools |
 | `tools.file.write.extensions` | any | the suffixes `file.write` accepts (`.md, .txt`) |
 | `tools.file.line.max.chars` | `500` | the longest line `file.search` returns |
+| `tools.file.search.timeout.ms` | `10000` | how long a `file.search` by regular expression may take, 100 ms at least; it is ended there with a 408 |
 | `tools.web.allow` | empty | the host patterns the web tools may reach; empty, they do not register |
 | `tools.web.allow.private` | `false` | allow loopback, private, link-local and multicast addresses |
 | `tools.web.max.bytes` | `1048576` | the most bytes read from one response |
@@ -241,6 +255,11 @@ use constrains them by grammar.
 | `tools.graph.timeout.ms` | `10000` | how long one transaction may take, set server-side |
 | `tools.graph.ingest.max.nodes` | `500` | the most nodes one `graph.ingest` call may carry |
 | `tools.time` | `true` | register `time.now` |
+
+A setting is read by one rule in both packs. A number is a whole number, or the digits 0 to 9 as text; a time in
+milliseconds is at most 2147483647; a switch is `true` or `false`, the boolean or the text in any letter case. A
+value that is none of these - `yes`, `1_000`, `5.0` as text - stops the pack's start by the key's name; it is never
+read as a default or as off.
 
 ## The two packs
 
