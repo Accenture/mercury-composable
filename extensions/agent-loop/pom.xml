@@ -14,6 +14,7 @@
         on the graph. Opt-in: adding the jar registers the route. It links no provider SDK, no MCP client and no
         store client; the transcript stays in the pack's store.
     </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -22,6 +23,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

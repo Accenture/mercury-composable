@@ -241,13 +241,20 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    Spring Boot 4.2.0 is a minor release of Spring Boot with Spring Framework 7.1: an application that uses
    Spring's own APIs reads their release notes for its own code. Nothing changes in Mercury's API or behaviour.
 
-4. **Every library module's `pom.xml` declares its license, Apache 2.0.** The library poms named no license of their own,
-   so a published artifact's license came only through inheritance from Spring Boot's parent, together with Spring
-   Boot's project address, developers and source repository; a license scanner that reads a pom without resolving its
-   parent reported the license as unknown. Each module under `system/`, `extensions/` and `connectors/` now carries a
-   `<licenses>` block naming the Apache License, Version 2.0, the license in `LICENSE`. The retired `rest-spring-3`
-   placeholder and the standalone `api-playground` application are left as they are. Nothing changes in Mercury's API
-   or behaviour.
+4. **Every library module's `pom.xml` declares its license, Apache 2.0, and Mercury's own project metadata.** The
+   library poms named no license of their own, so a published artifact's license came only through inheritance from
+   Spring Boot's parent, together with Spring Boot's project address, developers and source repository; a license
+   scanner that reads a pom without resolving its parent reported the license as unknown, and a reader that
+   resolves it was shown Spring Boot's project page, repository and developers as Mercury's. Each module under
+   `system/`, `extensions/` and `connectors/` now carries a `<licenses>` block naming the Apache License, Version
+   2.0, the license in `LICENSE`, and declares its own `<url>` (the documentation site), `<scm>` (this repository)
+   and `<developers>` (Accenture Technology). The nine modules that had no `<description>` - `platform-core`,
+   `event-script-engine`, `mini-scheduler`, `minigraph-playground-engine`, `reactive-postgres`, `cloud-connector`,
+   `service-monitor`, `kafka-connector` and `kafka-presence` - inherited the description of Spring Boot's parent
+   pom and now say what they are. The retired `rest-spring-3` placeholder and the standalone `api-playground`
+   application are left as they are. Nothing changes in Mercury's API or behaviour, and a rebuilt jar differs only
+   in the copy of the pom it carries. **Upgrade note:** none - pom metadata only; an artifact already in a registry
+   keeps the pom it was published with.
 
 ### Removed
 

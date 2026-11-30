@@ -8,6 +8,12 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Cloud connector for Kafka cluster</name>
+    <description>
+        The Kafka adapter of the opt-in service mesh (cloud.connector=kafka): on top of cloud-connector it
+        carries events between application instances over Kafka topics and provides the kafka.pubsub service for
+        publish and subscribe. The mesh is opt-in: the default is cloud.connector=none.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -16,6 +22,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

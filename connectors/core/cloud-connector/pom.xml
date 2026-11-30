@@ -8,6 +8,13 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Cloud connector module</name>
+    <description>
+        The core of the opt-in service mesh, independent of the event stream system that carries it: the service
+        registry and the routing between application instances, the connection to the presence monitor and the
+        mesh's health check. An adapter such as kafka-connector supplies the transport. With the default,
+        cloud.connector=none, an application uses none of it.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -16,6 +23,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

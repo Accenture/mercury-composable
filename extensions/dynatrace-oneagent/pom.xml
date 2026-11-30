@@ -13,6 +13,7 @@
         function hop with the OneAgent SDK (each hop a message, linked by a tag on the event envelope), so a
         request shows as one connected PurePath. Inert without an attached OneAgent.
     </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -21,6 +22,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

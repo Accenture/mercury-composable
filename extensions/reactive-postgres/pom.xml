@@ -8,6 +8,12 @@
     <version>4.12.30</version>
     <packaging>jar</packaging>
     <name>Reactive R2DBC sample module</name>
+    <description>
+        A reactive PostgreSQL client on Spring Data R2DBC, usable four ways: reactive repositories, the database
+        client API, PostOffice RPC to the composable function postgres.service, and the PgRequest query and
+        update methods that wrap that function.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -16,6 +22,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

@@ -7,6 +7,13 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Presence monitor module</name>
+    <description>
+        The core of the presence monitor, the minimalist control plane of the opt-in service mesh: it assigns a
+        topic to each application instance, watches the presence of every instance and advertises a failed or
+        stopped one so that the others update their routing tables. kafka-presence packages it as the
+        application to run.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
 
     <licenses>
         <license>
@@ -15,6 +22,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
