@@ -3653,6 +3653,10 @@ resolved a 502.</p>
 followed, and refused when the result is outside the root (<code>..</code>, an absolute path, a link that escapes). Hidden
 entries (a name starting with <code>.</code>) are invisible to every file tool unless <code>tools.file.hidden=true</code>. The pack's
 process should run as a user with no rights beyond the tree.</p>
+<p>A model's text never decides how long the pack is busy. <code>file.search</code> with <code>regex: true</code> runs the expression
+outside the pack's own loop - a child interpreter in the Python pack, a worker thread in the Node.js pack - and
+ends it at <code>tools.file.search.timeout.ms</code> with a 408; a literal is a substring test. A list or a search looks at
+20,000 entries of the workspace at most and says <code>truncated</code> when it stopped there.</p>
 <table>
 <thead>
 <tr>
@@ -3704,6 +3708,13 @@ link-local, multicast and reserved ranges are refused unless <code>tools.web.all
 route to a cloud metadata service or an internal admin port is closed by default. The download stops at
 <code>tools.web.max.bytes</code> (1 MiB), the request at <code>tools.web.timeout.ms</code> (10 s), and the tool identifies itself with a
 Mercury user agent.</p>
+<p>A URL - the <code>url</code> argument, the <code>Location</code> of a redirect, a link of a page - is read by the tools' own rules, the
+same in both packs, and written back in one form: <code>http</code> or <code>https</code>, no credentials, a host that is a name in
+letters, digits, hyphens, dots and underscores (an internationalized name in its <code>xn--</code> form), an IPv4 address in
+dotted decimal or an IPv6 address in brackets, a port in the digits 0 to 9, a path without <code>.</code> and <code>..</code> segments,
+and at most 8192 characters. Anything else is a 400 that names the rule - <code>http://0177.0.0.1/</code> is refused, never
+read as 127.0.0.1 - and a site is asked for exactly what was checked. <code>robots.txt</code> is read by the tools' own
+RFC 9309 reader, the same in both packs, in a time bounded by the file's length and the path's.</p>
 <table>
 <thead>
 <tr>
@@ -3891,6 +3902,11 @@ use constrains them by grammar.</p>
 <td>the longest line <code>file.search</code> returns</td>
 </tr>
 <tr>
+<td><code>tools.file.search.timeout.ms</code></td>
+<td><code>10000</code></td>
+<td>how long a <code>file.search</code> by regular expression may take, 100 ms at least; it is ended there with a 408</td>
+</tr>
+<tr>
 <td><code>tools.web.allow</code></td>
 <td>empty</td>
 <td>the host patterns the web tools may reach; empty, they do not register</td>
@@ -3972,6 +3988,10 @@ use constrains them by grammar.</p>
 </tr>
 </tbody>
 </table>
+<p>A setting is read by one rule in both packs. A number is a whole number, or the digits 0 to 9 as text; a time in
+milliseconds is at most 2147483647; a switch is <code>true</code> or <code>false</code>, the boolean or the text in any letter case. A
+value that is none of these - <code>yes</code>, <code>1_000</code>, <code>5.0</code> as text - stops the pack's start by the key's name; it is never
+read as a default or as off.</p>
 <h2 id="the-two-packs">The two packs<a class="headerlink" href="#the-two-packs" title="Permanent link">&para;</a></h2>
 <p>The Python pack (<code>extensions/agent-tools/agent_tools.py</code>) and the Node.js pack (<code>extensions/agent-tools/agent-tools.mjs</code>)
 serve the same twelve routes with the same rows, limits, statuses and messages; the catalog files under each pack's
