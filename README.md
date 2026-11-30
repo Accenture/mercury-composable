@@ -69,3 +69,5 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and th
 ## License
 
 Licensed under the [Apache License 2.0](https://github.com/Accenture/mercury-composable/blob/main/LICENSE).
+
+The Playground web application in `system/minigraph-playground-engine` bundles open source packages of other parties under their own MIT, ISC and BSD 3-Clause licenses. Their notices ship with the bundle, in [THIRD-PARTY-LICENSES.md](https://github.com/Accenture/mercury-composable/blob/main/system/minigraph-playground-engine/src/main/resources/public/assets/THIRD-PARTY-LICENSES.md), and the module's [Acknowledgements](https://github.com/Accenture/mercury-composable/blob/main/system/minigraph-playground-engine/README.md#acknowledgements) credit them.
