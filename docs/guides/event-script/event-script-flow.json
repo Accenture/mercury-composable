@@ -56,6 +56,7 @@
     "decision needs >=2 next; sequential/response/pipeline need exactly 1; end/sink have no next",
     "fork requires join; pipeline requires a pipeline list",
     "a name is required when the same process appears in more than one task",
-    "ext: targets require external.state.machine to be declared"
+    "ext: targets require external.state.machine to be declared",
+    "the file is YAML 1.2.2 without the additional syntax of YAML 1.1: booleans are true/false (never yes/no/on/off), numbers are plain decimals (no leading zero, underscore, 1:30 or 0b), text that could be read as one of those is quoted, no merge key <<"
   ]
 }

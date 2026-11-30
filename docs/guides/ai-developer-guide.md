@@ -281,6 +281,12 @@ mvn test -Dtest=MyFlowTest#specificMethod -f your-module/pom.xml
   `@PreLoad(inputPojoClass=ElementType.class)` on the receiving function.
 - **Watch serialization gotchas.** MsgPack downcasts small `Long → Integer` on the wire; customized
   Gson treats Map integers as `Long`. Use `Utility.str2int` / `str2long` for safe numeric conversion.
+- **Write YAML 1.2.2, never the additional syntax of YAML 1.1.** In `application.yml`, `rest.yaml` and a
+  flow, a boolean is `true` or `false` (not `yes`, `no`, `on`, `off`); a number is a plain decimal (no
+  leading zero, no underscore, no `1:30`, no `0b`); text that could be read as a boolean, a number, a
+  date or null goes in quotes; there is no merge key `<<`. The Java engine's reader still accepts the
+  YAML 1.1 forms and the Rust engine and the language packs do not, so a file that uses them reads
+  differently across runtimes. See [Writing a YAML file](configuration-reference.md#yaml-1-2-2).
 - **Do not recommend the service mesh by default.** `cloud.connector=none` is the framework default.
   The Kafka service mesh is an **opt-in capability for two specific use cases only**: (1) synchronous
   request-response across different application instances over Kafka, or (2) service discovery (leader
