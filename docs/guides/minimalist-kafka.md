@@ -82,12 +82,14 @@ use it for its packaging, as Mercury's own examples do. Spring Boot's dependency
 version of every library it manages, including the libraries that reach the application through
 `minimalist-kafka`, and it takes precedence over the versions Mercury's modules declare. Unless the application's
 own pom sets the property Spring Boot reads for a library, the application gets Spring Boot's version, which can
-be older than the one Mercury is built and tested with: Spring Boot manages an older `kafka-clients` line, for
-example.
+be older than the one Mercury is built and tested with: Spring Boot 4.1 managed `kafka-clients` 4.2.2 when Mercury
+was built with 4.4.0, for example.
 
-Set the same version properties as the Mercury example of the release you depend on:
-`examples/kafka-demo/pom.xml` at that release's tag lists them (`kafka.version`, `netty.version`,
-`caffeine.version`, `gson.version`, the Jackson BOMs, `log4j2.version` and the others). A rest-spring-4
+Use the same Spring Boot parent and set the same version properties as the Mercury example of the release you
+depend on: `examples/kafka-demo/pom.xml` at that release's tag has both (`netty.version`, `gson.version`, the
+Jackson BOMs and the others). A property the example does not set is one its Spring Boot parent manages at the
+version Mercury is built with: from Spring Boot 4.2.0 that holds for `kafka.version`, `caffeine.version`,
+`log4j2.version` and `junit-jupiter.version`, and an application on that parent drops its own. A rest-spring-4
 application also follows `tomcat.version`. Then confirm that each library resolves to one version:
 
 ```shell

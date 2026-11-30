@@ -212,6 +212,10 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    behind Boot 4.2.0 and move to its version: the OpenTelemetry BOM of `opentelemetry-forwarder` 1.63.0 → 1.68.0 (an
    application on the forwarder already resolved 1.68.0, so the module is now built and tested with what its
    consumers run) and the test-scoped `commons-lang3` of `reactive-postgres` and `pg-example` 3.20.0 → 3.21.0.
+   **Four properties are retired, since Boot 4.2.0 manages the version each of them set:** `caffeine.version` 3.3.1
+   (43 poms), `junit-jupiter.version` 6.1.3 (44), `log4j2.version` 2.26.1 (43) and `kafka.version` 4.4.0 (28). The
+   Kafka client and the embedded test broker are still declared with `kafka.version`, which is now Spring Boot's.
+   `kotlin-example` no longer sets `kotlin.version` either, and moves from Kotlin 2.1.21 to Boot 4.2.0's 2.4.21.
    `platform-core` declares Vert.x 5.2.3 (from 5.2.2) and ClassGraph 4.8.200 (from 4.8.199), and its tests use Bouncy
    Castle 1.87; `reactive-postgres` and `pg-example` test against embedded PostgreSQL 19.0.0 binaries with
    `embedded-postgres` 2.2.3. **ClassGraph stays on the 4.8 line on purpose:** 5.x is compiled for Java 17 and 6.x for
@@ -219,13 +223,18 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    The comment on the direct `zstd-jni` pin of the three Kafka modules is corrected: Boot 4.2.0 manages kafka-clients
    4.4.0, which ships the fixed `zstd-jni`, and the pin stays for an application whose parent is an earlier Spring
    Boot. Every module of the reactor, the lab, `api-playground` and `pg-example` builds and passes its tests; across
-   their 22 packaged applications each library resolves to one version (Netty 4.2.21.Final, Jackson 3.3.0 and 2.23.0,
+   their 24 packaged applications each library resolves to one version (Netty 4.2.21.Final, Jackson 3.3.0 and 2.23.0,
    Reactor Core 3.9.0, Vert.x 5.2.3, ClassGraph 4.8.200, Caffeine 3.3.1, Gson 2.15.0, kafka-clients 4.4.0, Log4j
    2.26.1) and none of the 239 bundled dependency jars holds a class file above version 65, the Java 21 level.
+   Retiring the four properties changes no resolved version: the verbose dependency trees of all of them are line
+   for line what they were, but for `kotlin-stdlib` in `kotlin-example`.
    **Upgrade note:** an application whose parent is `spring-boot-starter-parent` moves it to 4.2.0 and sets
    `netty.version` to `4.2.21.Final`, `jackson-bom.version` to `3.3.0`, `jackson-2-bom.version` to `2.23.0` and
    `tomcat.version` to `11.0.29` where it set them before; one that imports the Reactor BOM itself moves it to
-   2026.0.0. Spring Boot 4.2.0 is a minor release of Spring Boot with Spring Framework 7.1: an application that uses
+   2026.0.0. With its parent at 4.2.0 it may drop its own `caffeine.version`, `junit-jupiter.version`,
+   `log4j2.version` and `kafka.version`: Boot 4.2.0 manages 3.3.1, 6.1.3, 2.26.1 and 4.4.0, the versions Mercury is
+   built with, and a property kept at today's version holds its library there when a later Spring Boot moves on.
+   Spring Boot 4.2.0 is a minor release of Spring Boot with Spring Framework 7.1: an application that uses
    Spring's own APIs reads their release notes for its own code. Nothing changes in Mercury's API or behaviour.
 
 ### Removed
