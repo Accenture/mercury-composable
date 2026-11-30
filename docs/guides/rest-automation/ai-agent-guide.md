@@ -43,6 +43,10 @@ Look up exact fields/values in [`rest-automation.json`](rest-automation.json); f
 > - [ ] Any `cors:`/`headers:` value matches an existing `cors`/`headers` `id` in the same file.
 > - [ ] `url_rewrite` (if present) is a list of exactly two strings, and only on a relay service.
 > - [ ] `{param}` tokens in `url` are balanced and not nested.
+> - [ ] The file is YAML 1.2.2 without the additional syntax of YAML 1.1: a boolean is `true` or `false`
+>       (never `yes`, `no`, `on`, `off`), a number is a plain decimal (`30`, never `030`, `3_0` or
+>       `1:30`), text that could be read as one of those is quoted, and there is no merge key `<<`
+>       ([why](../configuration-reference.md#yaml-1-2-2)).
 
 ## Worked example {#example}
 
@@ -92,6 +96,8 @@ boundaries; the file lives at `resources/rest.yaml` next to the application file
 >       `POST` entry whose files arrive in the request map within `rest.upload.max.bytes`.
 > - [ ] No `custom.content.types`, `mime.types` or XML (deferred); `static-content`'s `no-cache-pages` and
 >       `filter` apply; `POST /api/event` and the actuators are the default entries.
+> - [ ] The file is YAML 1.2.2, as above: a pack reads `yes` or `on` as text, so a flag written that way
+>       stops the start by name, as any value that is neither `true` nor `false` does.
 
 ```yaml
 rest:

@@ -457,7 +457,7 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    entries. ADR-0011 is marked amended (deployment is explicit and gated, no longer restart-scoped) and ADR-0027 extended
    (the set as the run-time unit). **Upgrade note:** none - a ledger entry.
 
-6. **The agent tools page documents the ingest label and its index (mercury-python #89, mercury-nodejs #150).**
+7. **The agent tools page documents the ingest label and its index (mercury-python #89, mercury-nodejs #150).**
    `graph.ingest` in both packs finds a node by an index on its key: every node it writes carries the label
    `_Ingested`, and one uniqueness constraint on `(:_Ingested {key})` gives the index, where a match on `key` without
    a label read every node of the database (150 relationships on a graph of 180,000 nodes: 9.6 s before, about 30 ms
@@ -466,13 +466,26 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    separator that closes this section had two entries below it and is back at its end. **Upgrade note:** none here -
    the packs' CHANGELOG entries carry the READ note.
 
-7. **The AI agent guide's checklist carries the rule for text in a number expression.** The skills reference and the
+8. **The AI agent guide's checklist carries the rule for text in a number expression.** The skills reference and the
    `graph-math` help page state it since #683; the checklist, the page an AI author reads first, did not. Its new
    item: in a `DECIMAL`, or a `COMPUTE` or `IF` without a comparison, a text value must spell one number, and a
    date, a code or an identifier is compared by writing its selector inside quotes or in a `CONDITION`. It also says
    what quotes do: they make a string, so two strings that are both canonical numbers still compare as numbers,
    while a zero-padded code compares as text. Pinned in the claims registry to `TextValueStatementTest`, which
    gains the two cases. **Upgrade note:** none - documentation and a test.
+
+9. **The guides recommend YAML 1.2.2 for every YAML file, without the additional syntax of YAML 1.1 (the
+   maintainer's ruling of 2026-11-29).** The Java engine's reader (SnakeYAML 2.7, measured through `ConfigReader`) is
+   a YAML 1.1 reader: it takes `yes`, `no`, `on` and `off` as booleans, `010` as octal 8, `16_000` as 16000, `1:30`
+   as 90, `0b101` as 5, an unquoted date as a moment written in the JVM's time zone, and the merge key. The Rust
+   engine reads YAML 1.2, and the Python and Node.js language packs do from their next release, so a file that uses
+   those forms reads one way in a Java application and another way in the other runtimes. The Configuration
+   Reference gains *Writing a YAML file: YAML 1.2.2*, with what to write and what not to write; the AI developer
+   guide's invariants, the pre-write checklists of the REST and the Event Script AI agent guides, the two
+   machine-readable catalogs' invariants and `llms.txt` carry the rule, so that an AI assistant meets it before it
+   writes a file. The Java reader and its library are unchanged. In this list, the second entry numbered 6 is now 7
+   and the one after it 8. **Upgrade note:** none - documentation. A file that uses a YAML 1.1 form reads as
+   before in a Java application; rewrite it by the table when the Rust engine or a language pack must read it too.
 
 ---
 ## Version 4.12.30, 11/5/2026

@@ -43,6 +43,7 @@
     "a cors:/headers: reference must match an existing cors/headers id",
     "url_rewrite is a list of exactly two strings; url_rewrite and trust_all_cert apply only to http(s):// relay services",
     "an HTTP-relay service must be a single URL (not a list, not mixed with function routes)",
-    "flow binding uses service: http.flow.adapter"
+    "flow binding uses service: http.flow.adapter",
+    "the file is YAML 1.2.2 without the additional syntax of YAML 1.1: booleans are true/false (never yes/no/on/off), numbers are plain decimals (no leading zero, underscore, 1:30 or 0b), text that could be read as one of those is quoted, no merge key <<"
   ]
 }

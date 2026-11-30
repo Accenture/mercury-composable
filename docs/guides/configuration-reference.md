@@ -39,6 +39,35 @@ values win** for overlapping keys (`application.yml` is merged last).
 >     port: 8100
 > ```
 
+## Writing a YAML file: YAML 1.2.2 {#yaml-1-2-2}
+
+Write every YAML file of an application - `application.yml`, `rest.yaml`, `flows.yaml`, a flow, and any
+other file a `yaml.*` key names - to the [YAML 1.2.2 specification](https://yaml.org/spec/1.2.2/), and
+do not use the additional syntax of YAML 1.1. This is the recommendation for developers and for the AI
+assistants that write configuration with them.
+
+YAML 1.2 dropped the forms of YAML 1.1 that let a value mean something other than what it shows, to be
+compatible with JSON. The Rust engine reads YAML 1.2, and the Python and Node.js language packs do from
+their next release. The Java engine's reader (SnakeYAML) is a YAML 1.1 reader and still accepts the older
+forms, so a file that uses them reads one way in a Java application and another way in the other
+runtimes. Its library does not change for the moment; following the recommendation is how one file means
+the same everywhere.
+
+| Write | Do not write | Why |
+|:---|:---|:---|
+| `true`, `false` | `yes`, `no`, `on`, `off` | Booleans in YAML 1.1 only: the Java engine reads `yes` as `true`, the other runtimes read the text `yes` |
+| `10` | `010`, `0o10` | A leading zero is octal in YAML 1.1, so the Java engine reads `010` as 8; YAML 1.2 writes octal as `0o10`, which the Java engine reads as text |
+| `16000` | `16_000` | An underscore in a number is YAML 1.1 only |
+| `90` or `'1:30'` | `1:30` | Base 60 is YAML 1.1 only: the Java engine reads `1:30` as 90 |
+| `5` | `0b101` | Binary is YAML 1.1 only |
+| `'2026-11-30'` | `2026-11-30` | An unquoted date is a date in YAML 1.1 only: the Java engine makes a moment of it and writes it in the time zone of its JVM |
+| each key written out | the merge key `<<` | Not part of YAML 1.2 |
+
+Put quotes around any text that could be read as something else: `'yes'`, `'on'`, `'NO'`, `'010'`,
+`'1:30'`, `'null'`, `'~'`, and `'1.0'` when it is a version. A number in hexadecimal (`0x1F`), with a
+fraction (`1.5`) or with an exponent (`1e3`), and `null` or `~` for no value, read the same in every
+runtime.
+
 ---
 
 ## Application Identity
