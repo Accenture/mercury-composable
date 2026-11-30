@@ -585,6 +585,14 @@
   PR raised with `gh`, carries the title as raised and ONE trailer.
   Twenty-fourth instance, clean by construction (2026-11-30): #691's squash `f190f0add`, a one-commit documentation
   PR raised with `gh`, carries the title as raised and ONE trailer.
+  Twenty-fifth instance, clean (2026-11-30): #692's squash `9eb34b346`, a contributor's one-commit PR, carries the
+  commit's title as the review handed it off and ONE trailer, the commit's own. For a contributor's PR the handoff
+  also says what GitHub may add: a `Co-authored-by` line with the commit author's name and address when it cannot
+  link that address to the PR author's account (#570 and #571 carry one, #586 and #692 do not); whether it stays is
+  the maintainer's call in the dialog.
+  Twenty-sixth to twenty-eighth instances, clean by construction (2026-11-30): the squashes of #693 (`b57f75c0d`),
+  #694 (`2a35b4a6c`) and #695 (`ae10da184`), one-commit PRs raised with `gh`, each carry the title as handed off
+  and ONE trailer.
   Relates [[thread-otlp-export-retry]].
   <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-11-25 | uses: 141 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
@@ -804,6 +812,12 @@
   **Applied 2026-11-27 ([[math-text-value-one-value]]):** one help page edited; `npm run release` changed one chunk
   (`index-CHGht2_6`), its map and the entry page; `npm run release:rust` after the merge deployed the same chunk and
   the 45 help pages to the Rust repository for the twin.
+  **Applied 2026-11-30 (the third-party notices, #693, [[conv-artifacts-state-their-own-license]]):** `build.license`
+  adds one file to the bundle, `THIRD-PARTY-LICENSES.md`, and no chunk changes. When nothing may be downloaded,
+  comparing `node_modules/.package-lock.json` with `package-lock.json` shows whether the installed packages are the
+  locked ones, in place of `npm ci`; a build of the unchanged sources then reproduced the 16 files. The Rust mirror
+  was deployed the same day on the maintainer's word, from the notices branch before its merge (mercury #434,
+  merge `93482b0d`).
   <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-11-26 | uses: 39 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is a DIRECT
@@ -898,6 +912,32 @@
   them", reversed within the hour once that table was on the page. Moving this reader to a YAML 1.2 library would
   change how existing installations' files are read; it is a decision of its own, not taken.
   <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-072305 -->
+
+- **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
+  (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693, squash `b57f75c0d`; #694, squash `2a35b4a6c`; all
+  MERGED the same day; the notices' Rust twin is mercury #434, merge `93482b0d`, MERGED the same day).** Every module's parent is
+  `spring-boot-starter-parent`, and Maven fills a pom's missing `licenses`, `url`, `scm`, `developers` and
+  `description` from the parent. So a library pom that declares none shows Spring Boot's license entry, project
+  page, repository, developer and parent-pom description as its own to a reader that resolves the parent, and no
+  license at all to one that does not - a downstream license scanner reported "unknown". The 22 library poms under
+  `system/`, `extensions/` and `connectors/` declare a `<licenses>` block (Apache License, Version 2.0, `repo`)
+  and, by the maintainer's ruling on the contributor's question ("add Mercury's own url, scm, developers and
+  description"), `<url>` (the documentation site), `<scm>` (this repository), `<developers>` (Accenture Technology,
+  as the language packs' package metadata says; no person) and a `<description>` of their own. The Playground
+  bundle compiles in 92 npm packages under the MIT, ISC and BSD 3-Clause licenses, whose notices must accompany
+  every copy: Vite's `build.license` writes them to `public/assets/THIRD-PARTY-LICENSES.md` beside the chunks, and
+  `BundleNoticesTest` holds the committed bundle to it, since nothing in CI builds the webapp. **How to apply:** a
+  new module under those three folders takes the five elements from a sibling pom and a description that says
+  what it is; a child's `<licenses>` replaces the inherited list, so one entry; an empty `<developers/>` or
+  `<scm/>` does not stop the inheritance and `<scm>` merges field by field, so all three fields are declared; no
+  project-level `<organization>`, which would write `Implementation-Vendor` into every manifest; judge a metadata
+  change by Maven's model builder on the effective pom, never by reading the file; the notices file is generated,
+  never edited, and changes with a package compiled into the bundle; it has no second copy at the project root,
+  since the notices travel with the bundle and a root file would travel with no artifact - the License section of
+  the root README points to it (the maintainer, 2026-11-30: "Yes, add it"; #695, squash `ae10da184`). Publishing to Maven
+  Central stays not planned (the thread on it was closed 2026-09-16 and is in the 2026-Q3 archive). Open:
+  [[license-notices-loose-ends-20261130]].
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-195734 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
