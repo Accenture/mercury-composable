@@ -129,7 +129,7 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    count and the refusals are those of `f:addDays`; a count is bounded by the widest writable span, 119,999 months or
    9,999 years. Pinned by the engine-neutral `date-plugin-vectors.json` (175 vectors, 110 of them new), the plugin and
    gate tests and the graph fixture `unit-test-date-arithmetic-2`; the graph contract types the results (`string`,
-   `integer`). The Java engine for now: the Rust port's twin follows on the same vectors. **Upgrade note:** none -
+   `integer`). The Rust engine carries the same four plugins, pinned by the same vectors. **Upgrade note:** none -
    four new plugins.
 
 8. **Hot deploy and undeploy of graph sets (RFC-0017, the engine side and the REST surface).** A certified graph set
