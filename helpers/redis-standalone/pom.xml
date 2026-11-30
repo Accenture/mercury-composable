@@ -11,6 +11,33 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Standalone redis server for dev</name>
+    <description>
+        A Redis server that runs standalone for local development and testing, with no Docker image: the
+        embedded-redis library runs a real redis-server binary as a subprocess. Not for production use.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

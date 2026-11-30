@@ -11,6 +11,34 @@
     <packaging>jar</packaging>
     <version>4.12.30</version>
     <name>Graph packager - pack, unpack and inspect graph sets</name>
+    <description>
+        A command line that packs graph models into a graph set: one deterministic .pack file that a build
+        pipeline can sign, store and deploy as one certified unit. It is a thin front over the engine's own
+        packager and the deployment gate's checks, and it never starts the platform.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <parent>
         <groupId>org.springframework.boot</groupId>

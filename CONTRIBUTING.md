@@ -27,6 +27,19 @@ Before submitting a Pull Request:
   with a short description of what it is all about and a link to issue or pull request,
   and choose a suitable section (i.e., changed, added, fixed, removed, deprecated).
 
+### A new library or helper module
+
+A module under `system/`, `extensions/`, `connectors/` or `helpers/` states its own license and identity. Every
+module's parent is Spring Boot's, so Maven would otherwise fill them in from there:
+
+- its `pom.xml` declares `<description>`, `<url>`, `<licenses>`, `<developers>` and `<scm>` - copy them from a
+  sibling module and write a description that says what the module is;
+- `src/main/resources/META-INF/LICENSE` is a copy of the root `LICENSE`, so the jar carries the license text;
+- every Java source under `src/main/java` begins with the license header.
+
+`LicenseStatementsTest` in `system/ai-contract-provider` checks all three for each module that the root `pom.xml`
+lists under those folders, and names the module and what it lacks.
+
 ### Design Decisions
 
 When we make a significant decision in how to write code, or how to maintain the project and
