@@ -571,6 +571,8 @@
   Twenty-first instance, clean (2026-11-29): #687's squash `8cbb23951`, a two-commit PR, carries the title as handed
   off and ONE trailer. The second commit followed the maintainer's review, and the handoff - the title on its own
   line, every trailer above the `---------` line deleted - was in the message that announced it.
+  Twenty-second instance, clean by construction (2026-11-29): #689's squash `7678f9f39`, a one-commit PR raised with
+  `gh`, carries the title as raised and ONE trailer.
   Relates [[thread-otlp-export-retry]].
   <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-11-25 | uses: 141 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
@@ -852,7 +854,14 @@
   check before retiring: `mvn dependency:tree -Dverbose` over the reactor and each build outside it, before and
   after, with the unchanged commit run TWICE as the baseline (a first run differed from a second by a note on 33
   lines) - the trees were line for line the same but for `kotlin-stdlib`. Kotlin 2.4's Maven plugin compiles through
-  a daemon that outlives the build (`kotlin.compiler.daemon`, default true).
+  a daemon that outlives the build (`kotlin.compiler.daemon`, default true). **The direct `zstd-jni` pin of the three
+  Kafka modules went the same way the same day (#689, squash `7678f9f39`; the maintainer: "the following pin has no
+  effect and you can remove it"):** kafka-clients 4.4.0 ships the fixed 1.5.7-17 itself, the verbose trees lost only the pin's own nodes, and
+  no node of another version was left, resolved or omitted. What a pin did for a consumer on an earlier Boot moves
+  into the upgrade note (it keeps `kafka.version` at 4.4.0), not into a dependency. Still equal to Boot 4.2.0 and
+  in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the forwarder's
+  `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the test-scoped
+  `junit-bom` literal (41 poms).
   <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-020048 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
