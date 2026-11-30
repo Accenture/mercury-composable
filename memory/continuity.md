@@ -573,6 +573,8 @@
   line, every trailer above the `---------` line deleted - was in the message that announced it.
   Twenty-second instance, clean by construction (2026-11-29): #689's squash `7678f9f39`, a one-commit PR raised with
   `gh`, carries the title as raised and ONE trailer.
+  Twenty-third instance, clean by construction (2026-11-30): #690's squash `5723c1aca`, a one-commit documentation
+  PR raised with `gh`, carries the title as raised and ONE trailer.
   Relates [[thread-otlp-export-retry]].
   <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-11-25 | uses: 141 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
@@ -863,6 +865,29 @@
   `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the test-scoped
   `junit-bom` literal (41 poms).
   <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-020048 -->
+
+- **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
+  SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
+  Four rulings in one sitting. (1) The Rust engine follows this engine where the behaviour is the engine's own:
+  `tracing: "true"` is on, as `RoutingEntry` reads a flag's text. (2) `yes`/`no` as a boolean need no support in
+  Rust, Python or Node, "because yes/no as boolean is not documented as supported. It is just the Java YAML reader
+  being more relaxed". (3) After reading both specifications: "In YAML 1.2, it drops some 1.1 quirks to make it
+  compatible with JSON. Therefore, it makes sense to adhere to newer specs v1.2.2". (4) The recommendation is
+  documented "so that developers and their AI assistants do not try to use the YAML 1.1 additional syntax. No need
+  to change Java SnakeYAML library dependency for the moment." Measured through `ConfigReader` with SnakeYAML 2.7:
+  `yes` and `on` are `true`, `010` is 8, `16_000` is 16000, `1:30` is 90, `0b101` is 5, `0o10` is text, an unquoted
+  date is a `Date` whose text depends on the JVM's time zone. The Rust engine and the Node pack's library read
+  YAML 1.2; the Python pack's PyYAML reads YAML 1.1 until its reader follows the core schema. **How to apply:** a
+  guide, an example, a fixture or a template writes `true`/`false`, plain decimal numbers without a leading zero,
+  and quotes around text that could be read as a boolean, a number, a date or null - never `yes`/`on`, `010`,
+  `0o10`, `16_000`, `1:30`, `0b`, an unquoted date or the merge key; *Writing a YAML file: YAML 1.2.2* in the
+  Configuration Reference is the page to point to, and the AI guides' checklists carry the item. "The Java engine
+  does it" binds a port only where a guide or a shipped file states the behaviour: a port follows the engine's
+  code, never its library's leniency. When a ruling hinges on a standard, lay out which version each runtime's
+  library implements before asking: the answer to "keep the YAML 1.1 number spellings in the packs?" was "Keep
+  them", reversed within the hour once that table was on the page. Moving this reader to a YAML 1.2 library would
+  change how existing installations' files are read; it is a decision of its own, not taken.
+  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-072305 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
