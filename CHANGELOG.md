@@ -241,6 +241,14 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    Spring Boot 4.2.0 is a minor release of Spring Boot with Spring Framework 7.1: an application that uses
    Spring's own APIs reads their release notes for its own code. Nothing changes in Mercury's API or behaviour.
 
+4. **Every library module's `pom.xml` declares its license, Apache 2.0.** The library poms named no license of their own,
+   so a published artifact's license came only through inheritance from Spring Boot's parent, together with Spring
+   Boot's project address, developers and source repository; a license scanner that reads a pom without resolving its
+   parent reported the license as unknown. Each module under `system/`, `extensions/` and `connectors/` now carries a
+   `<licenses>` block naming the Apache License, Version 2.0, the license in `LICENSE`. The retired `rest-spring-3`
+   placeholder and the standalone `api-playground` application are left as they are. Nothing changes in Mercury's API
+   or behaviour.
+
 ### Removed
 
 1. **The mini-scheduler's `leader.election` over a service mesh is retired: the state resolver's conditional claim picks
