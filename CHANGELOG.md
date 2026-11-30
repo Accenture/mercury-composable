@@ -406,6 +406,19 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
     socket's own exception, a race that showed once under load. Javadoc and comments are reworded where the IDE's
     grammar check asked, and two of its suggestions that changed the meaning are not taken. **Upgrade note:** none.
 
+11. **The Playground's web bundle ships the license notices of the open-source packages compiled into it.** The
+    bundle in `system/minigraph-playground-engine` (`public/assets/`) compiles in 92 npm packages of other parties -
+    React, React Flow, react-markdown, react-router and what they bring in - under the MIT, ISC and BSD 3-Clause
+    licenses, each of which asks for its copyright and permission notice to accompany every copy. The minified
+    chunks carried none, and neither did the engine's jar. The webapp build now writes them to
+    `public/assets/THIRD-PARTY-LICENSES.md` (Vite's `build.license`), one entry per package with its version, its
+    license and the license text, and the file is packaged in the jar beside the chunks. The module's README credits
+    the packages and the browser-tab icon, and `BundleNoticesTest` fails when a package that the bundle's source
+    maps name has no entry, since nothing in CI builds the webapp. No chunk and no page changed: the Playground is
+    byte for byte the one of the previous build. **Upgrade note:** none - an application that repackages the
+    engine's jar carries the notices with it; one that copies the bundle's files out of the jar copies
+    `THIRD-PARTY-LICENSES.md` with them.
+
 ### Documentation
 
 1. **The mini-scheduler's MongoDB worked example says where the job's `_id` comes from.** An upsert builds the

@@ -320,3 +320,5 @@ To add new **Quick load** samples, add entries to the `SAMPLE_DATA` object in th
 | react-markdown + remark-gfm | 10 / 4 | Markdown rendering in the Help panel |
 | idb | 8 | IndexedDB wrapper for the workspace clipboard |
 | Vitest + happy-dom + Testing Library | 4.1 / 20 / 16 | Unit and component tests |
+
+Every package compiled into the bundle - the runtime libraries above and what they bring in - keeps its license notice with the bundle: the build writes them to `assets/THIRD-PARTY-LICENSES.md` and a release deploys the file beside the chunks. Details: [docs/build-test-deploy.md](docs/build-test-deploy.md#third-party-license-notices).

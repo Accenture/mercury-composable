@@ -181,3 +181,15 @@ MiniGraph Playground enables developers to:
 
 It bridges graph modeling, event-driven execution, and composable design into a single, coherent developer experience.
 
+---
+
+## Acknowledgements
+
+The Playground web application that this module carries uses the following open source software:
+1. The npm packages compiled into its bundle - React, React Flow (`@xyflow/react`), react-markdown, react-router and
+   the packages they bring in - each under the MIT, the ISC or the BSD 3-Clause license. Their license notices ship
+   with the bundle as `public/assets/THIRD-PARTY-LICENSES.md`, written by the webapp build and packaged in this
+   module's jar
+2. The "atom" icon of the browser tab (`public/favicon.ico`), from Material Design Icons under the Apache 2.0
+   license - https://pictogrammers.com/library/mdi/
+
