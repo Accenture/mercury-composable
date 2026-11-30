@@ -420,11 +420,11 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
     chunks carried none, and neither did the engine's jar. The webapp build now writes them to
     `public/assets/THIRD-PARTY-LICENSES.md` (Vite's `build.license`), one entry per package with its version, its
     license and the license text, and the file is packaged in the jar beside the chunks. The module's README credits
-    the packages and the browser-tab icon, and `BundleNoticesTest` fails when a package that the bundle's source
-    maps name has no entry, since nothing in CI builds the webapp. No chunk and no page changed: the Playground is
-    byte for byte the one of the previous build. **Upgrade note:** none - an application that repackages the
-    engine's jar carries the notices with it; one that copies the bundle's files out of the jar copies
-    `THIRD-PARTY-LICENSES.md` with them.
+    the packages and the browser-tab icon, the License section of the root README points to the notices, and
+    `BundleNoticesTest` fails when a package that the bundle's source maps name has no entry, since nothing in CI
+    builds the webapp. No chunk and no page changed: the Playground is byte for byte the one of the previous build.
+    **Upgrade note:** none - an application that repackages the engine's jar carries the notices with it; one that
+    copies the bundle's files out of the jar copies `THIRD-PARTY-LICENSES.md` with them.
 
 ### Documentation
 
