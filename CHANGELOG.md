@@ -220,9 +220,10 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    Castle 1.87; `reactive-postgres` and `pg-example` test against embedded PostgreSQL 19.0.0 binaries with
    `embedded-postgres` 2.2.3. **ClassGraph stays on the 4.8 line on purpose:** 5.x is compiled for Java 17 and 6.x for
    Java 25 (class file version 69), which a Java 21 runtime cannot load, so the newer lines wait for the Java baseline.
-   The comment on the direct `zstd-jni` pin of the three Kafka modules is corrected: Boot 4.2.0 manages kafka-clients
-   4.4.0, which ships the fixed `zstd-jni`, and the pin stays for an application whose parent is an earlier Spring
-   Boot. Every module of the reactor, the lab, `api-playground` and `pg-example` builds and passes its tests; across
+   **The direct `zstd-jni` pin of the three Kafka modules is retired** (`minimalist-kafka`, `kafka-connector`,
+   `kafka-standalone`): Boot 4.2.0 manages kafka-clients 4.4.0, which ships the fixed `zstd-jni` 1.5.7-17 itself, so
+   the pin had no effect - every module resolves 1.5.7-17 as before, now through kafka-clients.
+   Every module of the reactor, the lab, `api-playground` and `pg-example` builds and passes its tests; across
    their 24 packaged applications each library resolves to one version (Netty 4.2.21.Final, Jackson 3.3.0 and 2.23.0,
    Reactor Core 3.9.0, Vert.x 5.2.3, ClassGraph 4.8.200, Caffeine 3.3.1, Gson 2.15.0, kafka-clients 4.4.0, Log4j
    2.26.1) and none of the 239 bundled dependency jars holds a class file above version 65, the Java 21 level.
@@ -234,6 +235,9 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    2026.0.0. With its parent at 4.2.0 it may drop its own `caffeine.version`, `junit-jupiter.version`,
    `log4j2.version` and `kafka.version`: Boot 4.2.0 manages 3.3.1, 6.1.3, 2.26.1 and 4.4.0, the versions Mercury is
    built with, and a property kept at today's version holds its library there when a later Spring Boot moves on.
+   An application that stays on an earlier Spring Boot parent keeps `kafka.version` at `4.4.0`, as since 4.12.27:
+   without it Spring Boot 4.1 gives it kafka-clients 4.2.2 and the `zstd-jni` 1.5.6-10 of CVE-2026-87823, which
+   Mercury's Kafka modules no longer override.
    Spring Boot 4.2.0 is a minor release of Spring Boot with Spring Framework 7.1: an application that uses
    Spring's own APIs reads their release notes for its own code. Nothing changes in Mercury's API or behaviour.
 
