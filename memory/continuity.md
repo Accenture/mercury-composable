@@ -565,6 +565,12 @@
   own line and the rule to delete every trailer above the `---------` line.
   Nineteenth instance, clean (2026-11-27): #686's squash `45711a07a`, a one-commit PR, carries the title as handed
   off and ONE trailer.
+  Twentieth instance, clean by construction (2026-11-29): #688's squash `54f362b49`, a one-commit PR raised with
+  `gh`, carries the title as raised and ONE trailer. It was one of two pull requests cut from one working tree, one
+  per kind of change (#687 the dependencies), so each dialog pre-filled its own title.
+  Twenty-first instance, clean (2026-11-29): #687's squash `8cbb23951`, a two-commit PR, carries the title as handed
+  off and ONE trailer. The second commit followed the maintainer's review, and the handoff - the title on its own
+  line, every trailer above the `---------` line deleted - was in the message that announced it.
   Relates [[thread-otlp-export-retry]].
   <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-11-25 | uses: 141 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
@@ -709,6 +715,19 @@
   - False positives: "class never used" on a `@PreLoad` function; "envelop"; "resume" read as "résumé"; "never used" on a
     constant another module reads (the IDE scans one module). IntelliJ reports a `try` holding only a comment as empty (a helper
     that uses the resource keeps S2095 and S5778 satisfied) and cannot see a non-null proved in another method.
+  - **The round of 2026-11-29 (the local scan before 4.12.31):** S6218, a record with an array component: hold the bytes in
+    one small private record that overrides `equals`, `hashCode` and `toString` (`HotDeployment.FileContent`), so the records
+    that carry it need nothing. S3415 on `assertEquals(expectedList, RECORDED)` where the actual is a `static final`
+    collection a mock fills: never swap the arguments, read the actual through an accessor (`MockAgentTools.recordedCalls()`).
+    S5961 on a multi-run scenario: one test per stage, each repeating the earlier runs without their assertions. The IDE's
+    "value of parameter is always" is a constant; "may produce NullPointerException" on a registry accessor in a test is a
+    helper that asserts non-null (`setOf`). Two more grammar fixes that changed the meaning ("its close" to "it's close", "a
+    latest resolution" to "the latest resolution"), and a "dangling javadoc" that was a method's javadoc left behind when
+    another method was inserted below it: move it, never delete it. The packs' half of the round is their
+    `conv-kept-finding-says-why-and-rescan`: a finding kept on purpose says why on its line (`NOSONAR - <reason>`, the
+    maintainer's ruling), and a round is re-scanned with the IDE's own analyzer run headless, its clean result
+    trusted once the same run has reproduced the findings on the files as they were. Here the round is two pull
+    requests, one per kind (#687 the dependencies, #688 the findings).
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
   <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-11-24 | uses: 36 | tier: archive-candidate | origin: 2026-10-13-001452 -->
 
@@ -772,6 +791,69 @@
   (`index-CHGht2_6`), its map and the entry page; `npm run release:rust` after the merge deployed the same chunk and
   the 45 help pages to the Rust repository for the twin.
   <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-11-26 | uses: 39 | tier: active | origin: 2026-10-02-015208 -->
+
+- **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is a DIRECT
+  dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix, 2026-10-12; v4.12.24).** The
+  4.12.23 Guava pin in `minimalist-kafka`'s `dependencyManagement` converged that module's own build and nothing else: Maven's
+  nearest-wins in `twin-kafka`, the demos and every field application saw Confluent's Guava 32.0.1-jre two levels down and
+  `platform-core`'s 33.7.2 three levels down, picked the old one, and the field's Snyk gate - one project per pom
+  ([[snyk-retired-manifest-placeholders]]) - rejected the release on `twin-kafka`'s manifest. A direct dependency travels with the
+  library and sits one level below it in every consumer, ahead of any transitive declarer. The shape: declare the version in the
+  library that drags the old one in (`guava`, `failureaccess`, `tink` in `minimalist-kafka`), exclude it from the artifacts that
+  declare it so ONE version appears in the tree, and keep `failureaccess` explicit at the version Guava itself declares - this is the
+  SECOND Guava field incident; the first (4.6.2, archived `thread-guava-failureaccess-field-fix`) was a curated field resolver dropping
+  the deep transitive node (`NoClassDefFoundError` on `InternalFutureFailureAccess`), so the pin stays even though plain Maven brings
+  the artifact. `platform-core` declares no Guava (Caffeine is its cache; no source in the repo imports `com.google.common`). **The
+  verification that holds:** `mvn install` the edited modules first (a consumer's tree reads the INSTALLED pom), then
+  `mvn dependency:tree -Dincludes=<groups>` over the WHOLE reactor, counting versions - one of each - and the consuming modules' tests
+  (the CSFLE round trip exercises Tink). A module's own clean build proves nothing about its consumers. **Two more cases
+  (2026-10-21, the ASM/Vert.x/Netty fix):** (1) a direct pin that WINS still leaves the losing version in the verbose graph -
+  `accessors-smart`'s ASM 9.7.1 stayed "omitted for conflict" under platform-core's 9.10.1 and IntelliJ's dependency scanner
+  reported it - so exclude it from the artifact that declares it and check with `dependency:tree -Dverbose`; (2) every module's
+  parent is `spring-boot-starter-parent`, whose BOM overrides a transitive version for each consumer, which is why
+  `netty.version` is set in all 38 poms - and why `json-path` resolves 2.10.0 (Boot's) in 34 modules while platform-core
+  declares 3.0.0. **Both ways round (2026-10-26, the Tomcat fix for 4.12.26):** Caffeine 3.3.1, declared in platform-core,
+  reached no consumer (40 nodes stayed on Boot 4.1.2's 3.2.4) until `caffeine.version` joined `netty.version` in the 41 poms,
+  and Gson had shipped that way in 4.12.26 (the nine poms without `gson.version` resolved Boot's 2.13.2, 20 nodes, under the
+  2.14.0 the others set; now 2.15.0 in all 41); and an override written when it was ahead of Boot falls behind the next Boot - the Reactor BOM a pom imports itself
+  (2025.0.7, which takes precedence over the parent's), `httpcore5.version` 5.4.3 and the literal `r2dbc-postgresql`
+  1.1.2.RELEASE would each have held its library below Boot 4.1.2. So a Boot bump compares every property and pin the poms
+  set with the new `spring-boot-dependencies` properties, and a library bump in platform-core asks whether Boot manages it.
+  **A consumer's own pin hides an exclusion gap (2026-10-30):** the Guava pin five examples and lab modules kept after
+  4.12.24 rewrote the Guava 32.0.1 that two Confluent encryption artifacts (`encryption-tink`, `dek-registry-client`)
+  still declared to `version managed from 32.0.1`, so their verbose graphs looked clean while every application on
+  `minimalist-kafka` saw it `omitted for conflict`. Removing the pins exposed it, and the exclusion went into
+  `minimalist-kafka` itself. Before dropping a pin, compare `dependency:tree -Dverbose` with and without it. The same day
+  `httpcore5.version`, equal to Boot 4.1.2's managed 5.4.4, was retired from its eight poms.
+  **Applied 2026-11-29 (the Boot 4.2.0 round):** the comparison found the OpenTelemetry BOM and `commons-lang3` behind
+  Boot and four property pins equal to it; the four were retired the same round on the maintainer's ruling, after
+  the verbose trees were compared with and without them ([[conv-upgrade-check-java-baseline]]).
+  Relates
+  [[conv-template-version-sweep]] (the other reactor-wide sweep).
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-11-30 | uses: 12 | tier: active | origin: 2026-10-12-221919 -->
+
+- **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
+  machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
+  fails only in CI's Java 21 job or in the field. ClassGraph 6.0.2 was the case: the IDE offered it as the latest, its
+  class files are major version 69 (its parent pom sets `maven.compiler.release` 25), `SimpleClassScanner` had been
+  adapted to its API and the tests passed. **How to apply:** after a version bump, read the jar's class-file version
+  (`javap -v -cp <jar> <class> | grep major`) or scan `BOOT-INF/lib` of the packaged applications: none above 65 while
+  the baseline is Java 21, `META-INF/versions/` exempt; a library's major-version jump gets this check before any code
+  is adapted to it; and a scan that reports "none" is trusted once it has been seen to catch one (the first run caught
+  a stale `pg-example` jar). ClassGraph stays on the 4.8 line (4.8.200) until [[java25-baseline]]: 5.x needs Java 17
+  and is the same multi-artifact line as 6.x. The same day's Spring Boot 4.2.0 round applied the comparison of
+  [[conv-library-pins-are-direct-dependencies]]: two pins behind Boot moved to it (the OpenTelemetry BOM,
+  `commons-lang3`), and `pg-example`, `api-playground` and the lab are built separately, since they are outside the
+  reactor. **A property equal to what Boot manages is retired, not kept (the maintainer's ruling on #687, squash
+  `8cbb23951`: "it is now managed correctly in spring-boot-parent bom"):** `caffeine.version`, `junit-jupiter.version`, `log4j2.version` and
+  `kafka.version` left the poms, and `kotlin-example` dropped `kotlin.version` for Boot's 2.4.21 - kept, such a
+  property holds its library at today's version when a later Boot moves on. A dependency still declared with
+  `${kafka.version}` reads Boot's property, so the client and the embedded test broker stay on one version. The
+  check before retiring: `mvn dependency:tree -Dverbose` over the reactor and each build outside it, before and
+  after, with the unchanged commit run TWICE as the baseline (a first run differed from a second by a note on 33
+  lines) - the trees were line for line the same but for `kotlin-stdlib`. Kotlin 2.4's Maven plugin compiles through
+  a daemon that outlives the build (`kotlin.compiler.daemon`, default true).
+  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-020048 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

@@ -291,7 +291,7 @@
 - scheduler-conditional-claim — The mini-scheduler's conditional claim - `_origin` in place of `_firing`, worked examples… — completed; swept past archive_window — 2026-Q4.md
 - scheduler-example-mongodb — The scheduler example is the claim's runnable worked example on MongoDB, and its embedded… — faded — 2026-Q4.md
 - conv-template-version-sweep — Release version sweeps must include the starter templates (2026-09-11). The Java — faded — 2026-Q4.md
-- conv-library-pins-are-direct-dependencies — A library's `dependencyManagement` never reaches a consumer - a transitive version the lib… — faded — 2026-Q4.md
+- conv-library-pins-are-direct-dependencies — A library's `dependencyManagement` never reaches a consumer - a transitive version the lib… — faded — 2026-Q4.md — REACTIVATED 2026-11-30, back in continuity.md (the Spring Boot 4.2.0 dependency round)
 - conv-lab-outside-root-reactor — A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23). The field's st… — faded — 2026-Q4.md
 - snyk-retired-manifest-placeholders — Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team + — faded — 2026-Q4.md
 - playground-panel-name-meta — The Playground entry page carries one server-filled tag: `playground.panel.name` renames t… — faded — 2026-Q4.md
