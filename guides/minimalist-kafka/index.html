@@ -4112,11 +4112,13 @@ use it for its packaging, as Mercury's own examples do. Spring Boot's dependency
 version of every library it manages, including the libraries that reach the application through
 <code>minimalist-kafka</code>, and it takes precedence over the versions Mercury's modules declare. Unless the application's
 own pom sets the property Spring Boot reads for a library, the application gets Spring Boot's version, which can
-be older than the one Mercury is built and tested with: Spring Boot manages an older <code>kafka-clients</code> line, for
-example.</p>
-<p>Set the same version properties as the Mercury example of the release you depend on:
-<code>examples/kafka-demo/pom.xml</code> at that release's tag lists them (<code>kafka.version</code>, <code>netty.version</code>,
-<code>caffeine.version</code>, <code>gson.version</code>, the Jackson BOMs, <code>log4j2.version</code> and the others). A rest-spring-4
+be older than the one Mercury is built and tested with: Spring Boot 4.1 managed <code>kafka-clients</code> 4.2.2 when Mercury
+was built with 4.4.0, for example.</p>
+<p>Use the same Spring Boot parent and set the same version properties as the Mercury example of the release you
+depend on: <code>examples/kafka-demo/pom.xml</code> at that release's tag has both (<code>netty.version</code>, <code>gson.version</code>, the
+Jackson BOMs and the others). A property the example does not set is one its Spring Boot parent manages at the
+version Mercury is built with: from Spring Boot 4.2.0 that holds for <code>kafka.version</code>, <code>caffeine.version</code>,
+<code>log4j2.version</code> and <code>junit-jupiter.version</code>, and an application on that parent drops its own. A rest-spring-4
 application also follows <code>tomcat.version</code>. Then confirm that each library resolves to one version:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mvn<span class="w"> </span>dependency:tree<span class="w"> </span>-Dincludes<span class="o">=</span>org.apache.kafka,io.netty,com.github.ben-manes.caffeine,com.google.code.gson
 </code></pre></div>
