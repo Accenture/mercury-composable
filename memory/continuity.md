@@ -450,6 +450,14 @@
   constraint on `(:_Ingested {key})` gives the index (about 30 ms) and makes a key name one node; the first ingest of
   a process labels the nodes of an earlier graph and creates the constraint, and a 409, a 503 and a 408 name their
   repair. The packs' continuity holds the rule (`graph-ingest-label-and-constraint`).
+  **Extended 2026-11-30 (the packs' loose-ends round, mercury-python #92 and mercury-nodejs #153, and the page
+  #691, squash `f190f0add`, all MERGED the same day):** no text that a model or a site writes decides how long a
+  tool runs. A `file.search` by
+  regular expression runs outside the pack's own loop and ends at `tools.file.search.timeout.ms` with a 408; a
+  list or a search looks at 20,000 entries at most; a URL is read by the tools' own rules, the same in both packs,
+  in one form of at most 8192 characters; `robots.txt` is read by the tools' own RFC 9309 reader in a time
+  bounded by its length; a `tools.*` setting that is no whole number or no switch stops the pack's start by the
+  key's name. The catalog rows are unchanged. The packs' continuity holds the rule (`conv-one-rule-and-a-bound`).
   <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-11-25 | uses: 4 | tier: active | origin: 2026-11-18-094338 -->
 
 - **The transcript audit store: every model turn of an agent loop recorded by the pack's helper, off the turn's path,
@@ -574,6 +582,8 @@
   Twenty-second instance, clean by construction (2026-11-29): #689's squash `7678f9f39`, a one-commit PR raised with
   `gh`, carries the title as raised and ONE trailer.
   Twenty-third instance, clean by construction (2026-11-30): #690's squash `5723c1aca`, a one-commit documentation
+  PR raised with `gh`, carries the title as raised and ONE trailer.
+  Twenty-fourth instance, clean by construction (2026-11-30): #691's squash `f190f0add`, a one-commit documentation
   PR raised with `gh`, carries the title as raised and ONE trailer.
   Relates [[thread-otlp-export-retry]].
   <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-11-25 | uses: 141 | tier: active | origin: 2026-08-19-195244 -->
