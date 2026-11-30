@@ -55,13 +55,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * <p>
  * The test {@code application.properties} sets {@code dual.servers=true}, so {@code start()} exercises the
  * two-broker path (9092 via {@code /server.properties} and 8092 via {@code /server2.properties}). Both
- * brokers are awaited before the tests run and shut down explicitly afterwards, so the forked test JVM
+ * brokers are awaited before the tests run and shut down explicitly afterward, so the forked test JVM
  * terminates cleanly (KRaft threads are non-daemon and would otherwise linger until JVM-exit hooks fire).
  */
 class MainAppTest {
 
     private static final String BOOTSTRAP = "127.0.0.1:9092";
     private static final String BOOTSTRAP_2 = "127.0.0.1:8092";
+    private static final String GROUP = "standalone-test-group";
+    private static final int MESSAGES = 3;
+    private static final long DRAIN_TIMEOUT_MS = 20_000;
     private static MainApp app;
 
     @BeforeAll
@@ -103,15 +106,15 @@ class MainAppTest {
         createTopic(topic);
 
         try (Producer<String, byte[]> producer = newProducer()) {
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < MESSAGES; i++) {
                 producer.send(new ProducerRecord<>(topic, "k" + i, ("msg-" + i).getBytes(UTF_8)))
                         .get(10, TimeUnit.SECONDS);
             }
         }
 
-        try (Consumer<String, byte[]> consumer = newConsumer("standalone-test-group")) {
+        try (Consumer<String, byte[]> consumer = newConsumer()) {
             consumer.subscribe(List.of(topic));
-            List<String> received = drain(consumer, 3, 20_000);
+            List<String> received = drain(consumer);
             assertEquals(List.of("msg-0", "msg-1", "msg-2"), received,
                     "all three messages should round-trip in order on a single partition");
         }
@@ -144,20 +147,21 @@ class MainAppTest {
         return new KafkaProducer<>(p);
     }
 
-    private static Consumer<String, byte[]> newConsumer(String group) {
+    private static Consumer<String, byte[]> newConsumer() {
         Properties p = new Properties();
         p.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, BOOTSTRAP);
-        p.put(ConsumerConfig.GROUP_ID_CONFIG, group);
+        p.put(ConsumerConfig.GROUP_ID_CONFIG, GROUP);
         p.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         p.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
         p.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         return new KafkaConsumer<>(p);
     }
 
-    private static List<String> drain(Consumer<String, byte[]> consumer, int expected, long timeoutMillis) {
+    /** Read until every message sent has arrived, or the drain timeout elapses. */
+    private static List<String> drain(Consumer<String, byte[]> consumer) {
         List<String> values = new ArrayList<>();
-        long deadline = System.currentTimeMillis() + timeoutMillis;
-        while (values.size() < expected && System.currentTimeMillis() < deadline) {
+        long deadline = System.currentTimeMillis() + DRAIN_TIMEOUT_MS;
+        while (values.size() < MESSAGES && System.currentTimeMillis() < deadline) {
             ConsumerRecords<String, byte[]> records = consumer.poll(Duration.ofMillis(500));
             for (ConsumerRecord<String, byte[]> consumerRecord : records) {
                 values.add(new String(consumerRecord.value(), UTF_8));

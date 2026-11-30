@@ -78,6 +78,15 @@ public class MockAgentTools implements TypedLambdaFunction<Map<String, Object>, 
     private static final String SOURCE = "source";
     private static final String KEY = "key";
 
+    /**
+     * The calls recorded so far, for the actual value of an assertion.
+     *
+     * @return the route names in call order, as an unmodifiable copy
+     */
+    public static List<String> recordedCalls() {
+        return List.copyOf(CALLS);
+    }
+
     /** Forget every write, node and relationship - a test's clean slate. */
     public static void reset() {
         WRITES.clear();
@@ -290,7 +299,6 @@ public class MockAgentTools implements TypedLambdaFunction<Map<String, Object>, 
         }
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> query(Map<String, Object> input) throws AppException {
         String query = text(input, "query");
         Matcher clause = WRITE_CLAUSE.matcher(query);

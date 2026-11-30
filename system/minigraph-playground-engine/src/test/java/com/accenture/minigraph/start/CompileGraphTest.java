@@ -117,7 +117,9 @@ class CompileGraphTest {
         // exports the updated copy to the external folder and tests it before bundling it
         assertTrue(CompiledGraphs.graphExists("unit-test-manifest-dup"));
         assertEquals("classpath:/graph-extra", CompiledGraphs.getGraphLocation("unit-test-manifest-dup"));
-        assertEquals("2", rootVersion(CompiledGraphs.getGraph("unit-test-manifest-dup")));
+        var winner = CompiledGraphs.getGraph("unit-test-manifest-dup");
+        assertNotNull(winner);
+        assertEquals("2", rootVersion(winner));
     }
 
     @Test

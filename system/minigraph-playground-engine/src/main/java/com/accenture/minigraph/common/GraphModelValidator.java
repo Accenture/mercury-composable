@@ -123,7 +123,7 @@ public class GraphModelValidator {
     }
 
     /**
-     * A graph.math node's 'precision' - the most decimal places its DECIMAL results may carry - is a whole
+     * A 'graph.math' node's 'precision' - the most decimal places its DECIMAL results may carry - is a whole
      * number from 0 to DecimalEvaluator.MAX_SCALE, checked here so a malformed value fails at deploy rather
      * than at the node's first DECIMAL statement.
      *
@@ -466,13 +466,6 @@ public class GraphModelValidator {
     }
 
     /**
-     * The 'ttl' node parameter is skill-scoped: store-record expiry on the suspend node
-     * (mandatory, checked by validateSuspendNode) and the child-call deadline override on
-     * 'graph.extension' / 'graph.api.fetcher' / 'graph.task' (optional). On any other skilled node it
-     * is rejected rather than silently ignored. Grammar for the deadline form is the suspend
-     * grammar (digits + s/m/h/d), validated here so a bad value fails the gate, not a live run.
-     */
-    /**
      * A task's provider named on the node (RFC-0017, D16): {@code server.url} and {@code server.header[]} are
      * accepted wherever a {@code task} route is consumed and refused on any other skill, as 'ttl' placement is; the
      * URL must be an absolute http or https URL after {@code ${...}} resolution - an unset variable leaves a path
@@ -507,6 +500,17 @@ public class GraphModelValidator {
         }
     }
 
+    /**
+     * The 'ttl' node parameter is skill-scoped: store-record expiry on the suspend node (mandatory, checked by
+     * validateSuspendNode) and the optional deadline override on the skills of DEADLINE_TTL_SKILLS - the child-call
+     * deadline on 'graph.extension', 'graph.api.fetcher' and 'graph.task', and the script execution deadline on
+     * 'graph.js'. On any other skilled node it is rejected rather than silently ignored. The grammar of the
+     * deadline form is the suspend grammar (digits + s/m/h/d), validated here so a bad value fails the gate, not
+     * a live run.
+     *
+     * @param graph an imported MiniGraph
+     * @throws IllegalArgumentException naming the node and the rule
+     */
     private static void validateNodeTtl(MiniGraph graph) {
         for (SimpleNode node : graph.getNodes()) {
             var skill = node.getProperty(SKILL);

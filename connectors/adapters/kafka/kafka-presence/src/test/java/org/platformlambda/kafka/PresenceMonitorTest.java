@@ -89,7 +89,7 @@ class PresenceMonitorTest extends TestBase {
         Map<String, String> headers = new HashMap<>();
         headers.put("accept", "application/json");
         EventEnvelope response = httpGet("http://127.0.0.1:"+port, "/info", headers);
-        assert response != null;
+        assertNotNull(response);
         assertInstanceOf(Map.class, response.getBody());
         Map<String, Object> result = (Map<String, Object>) response.getBody();
         MultiLevelMap multi = new MultiLevelMap(result);
@@ -105,7 +105,7 @@ class PresenceMonitorTest extends TestBase {
         Map<String, String> headers = new HashMap<>();
         headers.put("accept", "application/json");
         EventEnvelope response = httpGet("http://127.0.0.1:"+port, "/health", headers);
-        assert response != null;
+        assertNotNull(response);
         assertInstanceOf(Map.class, response.getBody());
         Map<String, Object> result = (Map<String, Object>) response.getBody();
         assertEquals("UP", result.get("status"));
@@ -119,7 +119,7 @@ class PresenceMonitorTest extends TestBase {
         Map<String, String> headers = new HashMap<>();
         headers.put("accept", "text/plain");
         EventEnvelope response = httpGet("http://127.0.0.1:"+port, "/livenessprobe", headers);
-        assert response != null;
+        assertNotNull(response);
         assertEquals("OK", response.getBody());
     }
 

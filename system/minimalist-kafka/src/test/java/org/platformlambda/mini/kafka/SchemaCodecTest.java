@@ -186,8 +186,9 @@ class SchemaCodecTest {
 
     @Test
     void theRetiredCacheTtlIsPassedOnAsTheLatestCacheTtl() throws Exception {
-        // schema.zero.cache.ttl=0s (test application.properties) reaches Confluent as latest.cache.ttl.sec=0, so a
-        // latest resolution is never cached and each resolve asks the registry; a pinned version stays cached
+        // schema.zero.cache.ttl=0s (test application.properties) reaches Confluent as latest.cache.ttl.sec=0, so
+        // a resolution of the latest version is never cached and each resolve asks the registry; a pinned version
+        // stays cached
         String subject = "zero-ttl-value";
         int id = codec.client().register(subject, new JsonSchema(
                 "{\"type\":\"object\",\"properties\":{\"zero\":{\"type\":\"string\"}},\"additionalProperties\":true}"));

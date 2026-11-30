@@ -71,7 +71,7 @@ class GraphTaskTest {
     /**
      * A minimal polyglot peer: an /api/event endpoint that decodes the relayed
      * event envelope and answers with a standard-format reply envelope - the
-     * same wire contract a python or node.js function host speaks.
+     * same wire contract a Python or Node.js function host speaks.
      */
     private static void startStubPeer(int port) throws IOException {
         stubPeer = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
@@ -687,7 +687,6 @@ class GraphTaskTest {
                 "help file for graph.task is missing");
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     void theProviderNamedOnTheNodeWinsAndGetsTheDefaultPath() throws TimeoutException {
         // 'v1.demo.task' exists locally, but the node names its provider: the call goes to the stub peer, and
@@ -709,7 +708,7 @@ class GraphTaskTest {
         var results = (List<?>) response.getBody();
         assertEquals(3, results.size());
         for (var item : results) {
-            var mm = new MultiLevelMap((Map<String, Object>) item);
+            var mm = new MultiLevelMap(asMap(item));
             assertEquals("stub", mm.getElement("language"));
             assertEquals("polyglot.header.function", mm.getElement("route"));
             assertEquals("Bearer unit-token", mm.getElement("authorization"));
@@ -729,7 +728,13 @@ class GraphTaskTest {
     }
 
     private static MultiLevelMap bodyMap(EventEnvelope response) {
-        return new MultiLevelMap((Map<String, Object>) response.getBody());
+        return new MultiLevelMap(asMap(response.getBody()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asMap(Object value) {
+        assertInstanceOf(Map.class, value, String.valueOf(value));
+        return (Map<String, Object>) value;
     }
 
     private EventEnvelope runGraph(String graphId, Map<String, Object> body, Map<String, String> headers)

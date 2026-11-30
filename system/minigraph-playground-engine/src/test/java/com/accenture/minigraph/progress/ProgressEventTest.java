@@ -297,7 +297,7 @@ class ProgressEventTest {
         assertEquals("The run's input is a JSON object with an optional body and header", refusal.get("message"));
     }
 
-    /** A session's text frames, joined from their parts, and its close. */
+    /** A session's text frames, joined from their parts, and the close of the session. */
     private static final class Frames implements java.net.http.WebSocket.Listener {
         final List<String> frames = new CopyOnWriteArrayList<>();
         final java.util.concurrent.CountDownLatch closed = new java.util.concurrent.CountDownLatch(1);

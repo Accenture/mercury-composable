@@ -51,7 +51,7 @@ class EmbeddedKafkaTest {
     @Test
     void startServerWithMissingResourceThrows() throws Exception {
         EmbeddedKafka kafka = new EmbeddedKafka(true);
-        setPropPath(kafka, "/no-such-server.properties");
+        pointAtAMissingServerProperties(kafka);
         Exception ex = assertThrows(IllegalArgumentException.class, kafka::startServer);
         assertTrue(ex.getMessage().contains("not available as resource"));
     }
@@ -88,10 +88,10 @@ class EmbeddedKafkaTest {
         }
     }
 
-    private static void setPropPath(EmbeddedKafka kafka, String path) throws Exception {
+    private static void pointAtAMissingServerProperties(EmbeddedKafka kafka) throws Exception {
         Field field = EmbeddedKafka.class.getDeclaredField("serverPropPath");
         field.setAccessible(true);
-        field.set(kafka, path);
+        field.set(kafka, "/no-such-server.properties");
     }
 
     private static void invokeFormatStorage(EmbeddedKafka kafka, Properties config) throws Exception {

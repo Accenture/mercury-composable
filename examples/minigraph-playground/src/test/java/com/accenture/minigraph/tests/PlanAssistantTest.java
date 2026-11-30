@@ -55,6 +55,8 @@ class PlanAssistantTest {
     private static final String MESSAGE = "message";
     private static final String CALLS = "calls";
     private static final String TURN = "turn";
+    private static final String APPROVAL = "approval";
+    private static final String MIGRATION = "Ship the payment-service migration";
     private static String target;
 
     @BeforeAll
@@ -75,11 +77,11 @@ class PlanAssistantTest {
     }
 
     @Test
-    void theOwnerPicksAPlanAndTheAssistantWritesIt() throws TimeoutException {
+    void theModelAsksTheOwnerAndTheRunWaits() throws TimeoutException {
         var cid = Utility.getInstance().getUuid();
-        // run 1: the model drafts the plans and asks - the ask row waits, and the owner is told
-        var advice = body(runGraph(cid, Map.of(TASK, "Ship the payment-service migration")));
-        assertEquals("approval", advice.getElement(TYPE), String.valueOf(advice.getMap()));
+        // run 1: the model drafts the plans and asks - the ask row waits
+        var advice = body(runGraph(cid, Map.of(TASK, MIGRATION)));
+        assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
         assertEquals("fresh", advice.getElement("run"));
         assertEquals(1, advice.getElement(TURN), "the question is asked on the first model turn");
         assertTrue(String.valueOf(advice.getElement(MESSAGE)).contains("owner"), String.valueOf(advice.getElement(MESSAGE)));
@@ -96,6 +98,13 @@ class PlanAssistantTest {
         assertEquals(3, options.size(), String.valueOf(options));
         assertTrue(String.valueOf(advice.getElement("link")).startsWith(MockAskPerson.REPLY_URL + "/ask/t-"));
         assertEquals(Map.of("x-graph-id", GRAPH, "x-node", "plan"), MockLlmChat.lastGraphContext());
+    }
+
+    @Test
+    void theOwnerIsToldOfTheQuestionThroughPersonAsk() throws TimeoutException {
+        var cid = Utility.getInstance().getUuid();
+        var advice = body(runGraph(cid, Map.of(TASK, MIGRATION)));
+        assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
         var told = MockAskPerson.messagesFor(cid);
         assertEquals(1, told.size(), String.valueOf(told));
         var message = new MultiLevelMap(told.getFirst());
@@ -104,6 +113,16 @@ class PlanAssistantTest {
         assertEquals("plan", message.getElement("node"));
         assertEquals("2d", message.getElement("ttl"));
         assertEquals(true, asList(message.getElement(CALLS)).getFirst().get("ask"));
+    }
+
+    @Test
+    void theOwnerPicksAPlanAndTheAssistantWritesIt() throws TimeoutException {
+        var cid = Utility.getInstance().getUuid();
+        // run 1: the model drafts the plans and asks - the ask row waits, and the owner is told
+        var advice = body(runGraph(cid, Map.of(TASK, MIGRATION)));
+        assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
+        var question = calls(advice).getFirst();
+        var options = asStrings(new MultiLevelMap(asMap(question.get("input"))).getElement("options"));
         // run 2: the owner answers - the answer is the ask call's result and the model writes the plan
         var chosen = options.get(1);
         var answer = body(runGraph(cid, Map.of(TURN, 1, DECISIONS,
@@ -128,9 +147,9 @@ class PlanAssistantTest {
     void aResumeWithoutAnAnswerAsksAgainWithoutTellingTheChannels() throws TimeoutException {
         var cid = Utility.getInstance().getUuid();
         var advice = body(runGraph(cid, Map.of(TASK, "Rotate the signing keys")));
-        assertEquals("approval", advice.getElement(TYPE), String.valueOf(advice.getMap()));
+        assertEquals(APPROVAL, advice.getElement(TYPE), String.valueOf(advice.getMap()));
         var again = body(runGraph(cid, Map.of("note", "still thinking")));
-        assertEquals("approval", again.getElement(TYPE), String.valueOf(again.getMap()));
+        assertEquals(APPROVAL, again.getElement(TYPE), String.valueOf(again.getMap()));
         assertEquals("resume", again.getElement("run"));
         assertEquals(advice.getElement("link"), again.getElement("link"), "the same link, kept in the model");
         assertEquals(1, MockAskPerson.messagesFor(cid).size(), "a re-advice never tells the channels again");

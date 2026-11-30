@@ -97,6 +97,9 @@ class ResettableRedisBackendTest extends RedisTestBase {
         commands.set("reset-test-outage", "before");
         redisServer.stop();
         try {
+            // the client learns of the closed socket asynchronously. A command sent before it has would fail
+            // with the socket's own exception (connection reset), so wait until the connection is not open
+            awaitDisconnected();
             // Lettuce buffers the command for its own reconnect; the caller sees the command timeout, and
             // the connection is not open - so the very first timeout resets it
             assertThrows(RedisCommandTimeoutException.class, () -> commands.get("reset-test-outage"));
@@ -125,6 +128,15 @@ class ResettableRedisBackendTest extends RedisTestBase {
         assertEquals(0L, commands.exists("reset-test-outage"), "the restarted server is empty");
         assertTrue(backend.connected());
         assertEquals(1, backend.resets());
+    }
+
+    /** Wait until the client has noticed that the server closed the shared connection. */
+    private void awaitDisconnected() {
+        long deadline = System.currentTimeMillis() + 5000;
+        while (backend.connected() && System.currentTimeMillis() < deadline) {
+            Utility.getInstance().sleep(20);
+        }
+        assertFalse(backend.connected(), "the client noticed the closed connection");
     }
 
     @Test

@@ -89,6 +89,13 @@ class GraphSetLoaderTest {
                 """, Map.class);
     }
 
+    /** The set a graph was registered with, for a graph that is expected to belong to one. */
+    private static CompiledGraphs.DeployedSet setOf(String graphId) {
+        var set = CompiledGraphs.getGraphSet(graphId);
+        assertNotNull(set, graphId + " belongs to no set");
+        return set;
+    }
+
     private static void pack(Path folder, String setName, String version, Map<String, Map<String, Object>> graphs)
             throws IOException {
         Files.createDirectories(folder);
@@ -201,7 +208,7 @@ class GraphSetLoaderTest {
         compile(manifest(tmp.resolve("m2.yaml"), file(tmp.resolve("packs")), List.of(), List.of("dup-set"),
                 file(tmp.resolve("unpack"))));
         assertEquals(file(tmp.resolve("unpack")), CompiledGraphs.getGraphLocation("unit-test-set-dup"));
-        assertEquals("dup-set", CompiledGraphs.getGraphSet("unit-test-set-dup").name());
+        assertEquals("dup-set", setOf("unit-test-set-dup").name());
         assertEquals("set", run("unit-test-set-dup").getBody());
         // a later loose copy wins over the set's, and the graph no longer belongs to a set
         compile(manifest(tmp.resolve("m3.yaml"), file(loose), List.of("unit-test-set-dup"), List.of(), null));
@@ -259,7 +266,7 @@ class GraphSetLoaderTest {
         assertFalse(Files.exists(unpack.resolve("unit-test-set-dropped.json")), "the dropped graph's file is removed");
         assertTrue(Files.isRegularFile(unpack.resolve("unit-test-set-kept.json")));
         assertTrue(Files.isRegularFile(unpack.resolve("notes.txt")), "a file the loader did not write stays");
-        assertEquals("2", CompiledGraphs.getGraphSet("unit-test-set-kept").version());
+        assertEquals("2", setOf("unit-test-set-kept").version());
     }
 
     @Test
@@ -280,7 +287,7 @@ class GraphSetLoaderTest {
                 List.of("absent-set", "present-set"), file(tmp.resolve("unpack"))), "unit-test-set-present");
         assertTrue(CompiledGraphs.graphExists("unit-test-set-present"));
         // a set without a version field deploys with an empty version
-        assertEquals("", CompiledGraphs.getGraphSet("unit-test-set-present").version());
+        assertEquals("", setOf("unit-test-set-present").version());
         var generated = Files.readString(tmp.resolve("unpack/graphs.yaml"), UTF_8);
         assertTrue(generated.contains("# set absent-set not deployed - " + file(tmp.resolve("packs"))
                 + "/absent-set.pack not found\n"), generated);
