@@ -35,8 +35,10 @@ public class AccountDetails implements TypedLambdaFunction<AsyncHttpRequest, Obj
 
     @Override
     public Object handleEvent(Map<String, String> headers, AsyncHttpRequest input, int instance) {
-        var token = input.getHeader("Authorization");
-        log.info("Got request parameters {} and Authorization='{}'", input.getBody(), token);
+        var parameters = input.getBody();
+        // The header's value is a credential: the log says whether it arrived, never what it holds.
+        var authorization = input.getHeader("Authorization") == null ? "absent" : "present";
+        log.info("Got request parameters {} - Authorization header {}", parameters, authorization);
         if (input.getMethod().equals("POST") && input.getBody() instanceof Map<?, ?> map && map.containsKey("account_id")) {
             var accountId = String.valueOf(map.get("account_id"));
             try {
