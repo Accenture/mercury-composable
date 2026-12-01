@@ -4526,7 +4526,12 @@ capabilities and reuse logic. <strong>Discover the valid targets with <code>list
   the <strong>deadline for the delegated call</strong> — a shorter child deadline lets the sub-graph or flow
   time out first, so this node's <code>exception=</code> route catches the timeout and can retry within the
   parent graph's remaining budget (same parameter as <a href="#api-fetcher"><code>graph.api.fetcher</code></a> and
-  <a href="#task"><code>graph.task</code></a>).</li>
+  <a href="#task"><code>graph.task</code></a>). The target's flow runs under that deadline plus one second: a flow's
+  timeout has to be larger than the timeout of the task that waits for it, so the node's own wait
+  always expires first, and a target that does not answer in time is this node's <code>408</code>
+  <code>Timeout for N ms</code>, never the target's own <code>Flow timeout</code>. The target therefore sees a
+  <code>model.ttl</code> one second above the node's deadline. An asynchronous node is not waited for and
+  keeps the rule of its own section.</li>
 <li>The delegated graph or flow <strong>inherits the caller's business correlation ID</strong> (<code>model.cid</code>),
   the same way an Event Script sub-flow does — so a sub-graph that suspends persists its record
   under the shared cid scoped by its own graph id, and re-invoking with the same cid resumes it
