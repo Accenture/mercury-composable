@@ -12,7 +12,7 @@ this application. `-Dllm.peer.port=8087` selects the Node.js helper. In the test
 to a scripted mock (`MockLlmChat`), so the graphs are tested without tokens. The Rust port's Playground example
 (`examples/minigraph-playground` of mercury) ships these JSON models unchanged, compiled by that engine, and drove
 every one of them live - the hold path's call to a person and `plan-assistant` with the others, on both engines
-through both language packs before the 4.12.31 release (its `docs/test-reports/agent-graphs-live-drive.md` and
+through both language packs at 4.12.31 (its `docs/test-reports/agent-graphs-live-drive.md` and
 `release-4-12-31-live-drive.md`).
 
 ### `support-triage` - one AI node, the graph decides
