@@ -6,7 +6,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>platform-core</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.30</version>
+    <version>4.12.31</version>
     <name>Mercury platform-core module</name>
     <description>
         The foundation of Mercury Composable: an in-memory event bus on Eclipse Vert.x where self-contained
@@ -119,14 +119,14 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>minimalist-jsonpath</artifactId>
-            <version>4.12.30</version>
+            <version>4.12.31</version>
         </dependency>
 
         <!-- The MessagePack codec: a zero-dependency module of this repository (system/minimalist-msgpack). -->
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>minimalist-msgpack</artifactId>
-            <version>4.12.30</version>
+            <version>4.12.31</version>
         </dependency>
 
         <dependency>
