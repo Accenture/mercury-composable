@@ -440,6 +440,22 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
     **Upgrade note:** none - an application that repackages the engine's jar carries the notices with it; one that
     copies the bundle's files out of the jar copies `THIRD-PARTY-LICENSES.md` with them.
 
+12. **The Playground webapp builds with React Router 8.5.1 - three advisories closed (#698).** React Router 8.3.0 was
+    affected by GHSA-2rq8-3rm6-2w8f (high: a denial of service through unbounded route-manifest path expansion while
+    a server renders a document), GHSA-qhgm-jj2j-75wj (high: prototype pollution through the vendored turbo-stream
+    deserializer) and GHSA-mjj8-rxh9-q8f5 (medium: cross-site scripting through the attributes of a meta refresh);
+    8.5.1 fixes all three. The first and the third are in the router's server rendering, the second in its decoding
+    of framework data. The Playground uses the client-side router alone - `BrowserRouter`, `Routes`, `Route`,
+    `Navigate`, `NavLink` and `useNavigate` - defines no loader, fetches no route data and renders nothing on a
+    server. A dependency scanner reads the lock file all the same, which named the affected version, and the bundle
+    in the engine's jar was built from it. The bundle is rebuilt for both engines: the router chunk, the index chunk
+    that imports it and the entry page change, every other file is byte for byte the previous build, and the notices
+    file names React Router 8.5.1. The router's new dependency, `@remix-run/route-pattern`, is not compiled into the
+    bundle, so the notices stay at 92 packages. In a Chromium browser the rebuilt and the previous bundle behave the
+    same at every step: the two routes, the Tools menu's links and their active state, back and forward, the
+    fallback for an unknown route, and *Send to JSON-Path*, the one call of `navigate`. Both engines.
+    **Upgrade note:** none.
+
 ### Documentation
 
 1. **The mini-scheduler's MongoDB worked example says where the job's `_id` comes from.** An upsert builds the
