@@ -573,6 +573,16 @@
       "quote": "the log shows that an auth feature inserted the header and never holds the credential",
       "test": "system/minigraph-playground-engine::LogRequestHeadersTest#theAuthorizationHeaderIsLoggedByNameWithItsValueMasked",
       "since": "4.12.32+"
+    },
+    {
+      "id": "extension-target-outlives-node-wait",
+      "claim": "A synchronous graph.extension target's flow runs under the node's deadline plus one second, for a single call and for each element of a for_each, so the node's own wait expires first.",
+      "pages": [
+        "docs/guides/knowledge-graph/skills-reference.md"
+      ],
+      "quote": "The target's flow runs under that deadline plus one second",
+      "test": "system/minigraph-playground-engine::DeadlineEnforcementTest#aSynchronousTargetOutlivesTheNodeThatWaitsForIt",
+      "since": "4.12.32+"
     }
   ]
 }

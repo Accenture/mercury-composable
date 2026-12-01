@@ -46,6 +46,10 @@ public class GraphExtension extends GraphLambdaFunction {
     // an asynchronous run is waited on (to start the next element of a fan-out and to log its end)
     // for its own TTL plus this margin; the target answers 408 itself when its TTL expires
     private static final long ASYNC_MARGIN_MS = 5000;
+    // A synchronous target's flow runs under the node's deadline plus this margin. A flow's timeout must be
+    // larger than the timeout of the task that waits for it. With the same value the two timers race, and the
+    // target's own 408 "Flow timeout" can answer before the node's wait expires with its "Timeout".
+    private static final long TARGET_MARGIN_MS = 1000;
     private static final int DEFAULT_CONCURRENCY = 3;
     private static final int MAX_CONCURRENCY = 30;
 
@@ -131,7 +135,8 @@ public class GraphExtension extends GraphLambdaFunction {
             // subgraph's suspend/resume key includes it, so N iterations of one subgraph no
             // longer collide on one record. Only the for_each path sets it - a single
             // delegation has no index and keeps its existing store key.
-            stack.add(forwardEvent(graphInstance, extension, parameters, stack.size(), timeout, returnPath));
+            stack.add(forwardEvent(graphInstance, extension, parameters, stack.size(),
+                    timeout + TARGET_MARGIN_MS, returnPath));
         }
         // a failed fan-out maps nothing onward: the node's status and error say why
         if (runConcurrentRequests(po, graphInstance, node, extension, concurrency, stack, timeout)) {
@@ -229,8 +234,9 @@ public class GraphExtension extends GraphLambdaFunction {
         if (extension.startsWith(FLOW_PROTOCOL) && Flows.getFlow(extension.substring(FLOW_PROTOCOL.length())) == null) {
             throw new IllegalArgumentException(NODE_NAME + nodeName + " -  "+extension+" does not exist");
         }
-        var forward = forwardEvent(graphInstance, extension, fetchedParameters(stateMachine, nodeName), null, ttl,
-                returnPathFor(graphInstance, node));
+        // the target's flow outlives this node's wait, so a target that does not answer in time is this node's 408
+        var forward = forwardEvent(graphInstance, extension, fetchedParameters(stateMachine, nodeName), null,
+                ttl + TARGET_MARGIN_MS, returnPathFor(graphInstance, node));
         // clean up working area
         stateMachine.removeElement(nodeName + FETCH);
         // issue the request on the worker thread so the outbound event carries this span
