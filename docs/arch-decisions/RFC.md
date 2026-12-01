@@ -847,8 +847,8 @@ spec's section 14); the page extended here (#645, merged 2026-11-17). **Step 3 B
 through both packs on Haiku 4.5 (`docs/test-reports/agent-tools-live-drive.md`; #647, merged 2026-11-17). **Step 5 BUILT 2026-11-18:** the page
 `docs/guides/tools-from-mcp-servers.md` (seven recipes - Git, Time, Fetch, Filesystem, Neo4j's Cypher server, GitHub's
 hosted server, Playwright's browser - with the digests of 95 tools read from the pinned server versions through both
-packs' `describe`, GitHub's with a maintainer's token), the packs' `mcp-recipes.yml` with the shared digest vector and the gated live test (mercury-python
-#66, mercury-nodejs #132 and #648 here, all merged 2026-11-18; the spec's section 16). The build plan is complete. **PROMOTED → ADR-0036 (2026-11-18, Eric: "since we have demonstrated that we can use existing
+packs' `describe`, GitHub's with a maintainer's token), the packs' `mcp-recipes.yml` with the shared digest vector and the gated live test
+(mercury-python #66, mercury-nodejs #132 and #648 here, all merged 2026-11-18; the spec's section 16). The build plan is complete. **PROMOTED → ADR-0036 (2026-11-18, Eric: "since we have demonstrated that we can use existing
 MCP servers, please promote RFC-0013 as ADR")**, after the build of steps 1-5 in all three repositories, the live drives of
 2026-11-17 and the recipes' live digest checks of 2026-11-18.
 
@@ -887,8 +887,8 @@ extras; another database behind the published schema.
 **Resolution.** Promoted → ADR-0035 (2026-11-17, Eric), after the live drive through both packs
 (`docs/test-reports/transcript-audit-live-drive.md`, #642). Reviewed by Eric on 2026-11-17: rulings R1-R8 and his notes
 recorded in the spec's section 11 and applied (round 2); the defaults set without a ruling (its section 12) confirmed by
-him the same day; built as mercury-python #59, mercury-nodejs #126, the engines' #641 and mercury #414, the schema page
-#639, with the build precisions in the spec's section 14.
+him the same day; built as mercury-python #59, mercury-nodejs #126, the engines' #641 and mercury #414, the schema
+page #639, with the build precisions in the spec's section 14.
 
 ---
 
@@ -939,32 +939,34 @@ decision would commit the project to:
 5. **State stays small, and the settings are on the node.** `model.*` holds the status, the decision, the usage, the
    references and any waiting calls. The settings are constant input mappings on the loop's node, each with a global
    default in `application.properties`:
-   - `max_turns`, the run's budget and a proxy for its cumulative input tokens; there is no separate token limit;
-   - `result_limit`;
-   - `transcript_ttl`;
-   - `retention`, the audit policy, `0` by default.
+    - `max_turns`, the run's budget and a proxy for its cumulative input tokens; there is no separate token limit;
+    - `result_limit`;
+    - `transcript_ttl`;
+    - `retention`, the audit policy, `0` by default.
 
-   Telemetry is mandatory and carries no content.
+    Telemetry is mandatory and carries no content.
+
 6. **A graph with an agent loop is asynchronous.**
-   - **Unattended:** `graph.extension` gains `async=true`. The node starts a subgraph or a flow and returns at once,
-     taking no `output[]`, which CompileGraph refuses. With `for_each`, it fans out in parallel: `concurrency` bounds the
-     active runs, and the `for_each` suspension rules apply unchanged. The parent answers an HTTP 202 advice, and the
-     subgraph notifies at its end, spanning days with suspend and resume. Event Script's deferred response
-     (`execution: response`) is the model for this. Build plan step 3 built it in Java on 2026-11-04; the spec's
-     section 8.1 marks what building it settled.
-   - **Watched:** progress events (`progress`, then a terminal `result` or `error`) carry `seq` per sender, `time`, `cid`,
-     the graph and the node, and `llm.run`'s run, turn, tool and approval events. They never carry content. They go to the
-     **caller's return route**:
-     - for REST, `async.http.response` (final result only) or the progressive-rendering reply lane;
-     - for any event, the route in its `x-return-path` header.
+    - **Unattended:** `graph.extension` gains `async=true`. The node starts a subgraph or a flow and returns at once,
+      taking no `output[]`, which CompileGraph refuses. With `for_each`, it fans out in parallel: `concurrency` bounds the
+      active runs, and the `for_each` suspension rules apply unchanged. The parent answers an HTTP 202 advice, and the
+      subgraph notifies at its end, spanning days with suspend and resume. Event Script's deferred response
+      (`execution: response`) is the model for this. Build plan step 3 built it in Java on 2026-11-04; the spec's
+      section 8.1 marks what building it settled.
+    - **Watched:** progress events (`progress`, then a terminal `result` or `error`) carry `seq` per sender, `time`, `cid`,
+      the graph and the node, and `llm.run`'s run, turn, tool and approval events. They never carry content. They go to the
+      **caller's return route**:
+        - for REST, `async.http.response` (final result only) or the progressive-rendering reply lane;
+        - for any event, the route in its `x-return-path` header.
 
-     `x-return-path` is generic: a function route name, served locally, over Event-over-HTTP, or by a wrapper that
-     publishes to a Kafka topic. The engine sends and never waits; a receiver orders a sender's events by `seq`; and only
-     routes the application declares (`return.path.routes`) are honoured (rules accepted in round 6). An entry ending
-     with `*` declares a family by prefix (`order.status.*`), as `invocation.observer.include` does, and a bare `*` is
-     refused. A node opts in with `progress=<text>`, and only then does its function receive `x-return-path`. Build plan
-     step 3 built it in Java on 2026-11-04, with the WebSocket entry; the spec's sections 8.2 and 8.4 mark what
-     building it settled.
+        `x-return-path` is generic: a function route name, served locally, over Event-over-HTTP, or by a wrapper that
+        publishes to a Kafka topic. The engine sends and never waits; a receiver orders a sender's events by `seq`; and only
+        routes the application declares (`return.path.routes`) are honoured (rules accepted in round 6). An entry ending
+        with `*` declares a family by prefix (`order.status.*`), as `invocation.observer.include` does, and a bare `*` is
+        refused. A node opts in with `progress=<text>`, and only then does its function receive `x-return-path`. Build plan
+        step 3 built it in Java on 2026-11-04, with the WebSocket entry; the spec's sections 8.2 and 8.4 mark what
+        building it settled.
+
 7. **MCP bindings live in the language packs** (Python, then Node.js). They use the official MCP SDK client, never a child
    process of an engine: a stdio server runs as a subprocess of the pack, which is why the MCP client lives there. Servers
    are named in the pack's configuration; there is one route per allowlisted remote tool, and
@@ -1003,6 +1005,7 @@ the accepted decision.
 **Proposal.** Replace Jayway JsonPath (`com.jayway.jsonpath:json-path` 3.0.0) with a module of this repository that implements
 [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535), the IETF JSONPath standard (February 2024), with no dependency beyond
 `java.base`. The module has two parts:
+
 - a parser that compiles a query into an immutable, thread-safe form;
 - an evaluator that runs it directly over the engine's own `Map`/`List` trees, with no conversion step.
 
@@ -1010,6 +1013,7 @@ platform-core's `MultiLevelMap` is the only caller; it evaluates every `$` path,
 the change unchanged.
 
 A decision commits the project to three things:
+
 - **RFC 9535 as Mercury's one JSONPath grammar, on both engines.** Eric's preference (2026-10-22): the standard gives
   cross-language predictability. Jayway was built long before it, on Stefan Gössner's 2007 proposal, so for Java the standard is
   a transition.
@@ -1017,29 +1021,31 @@ A decision commits the project to three things:
 - **The behaviour changes below.**
 
 **Why.**
+
 1. **Supply chain.** `json-smart` 2.6.0 is reported vulnerable (CVE-2026-113602, 5.3), by the IDE's dependency scan on
    2026-10-22; no details are published.
-   - No upgrade exists: 2.6.0 is the latest release (August 2025).
-   - json-path 3.0.0, the latest release (February 2026), calls json-smart's `JSONParser` directly in its filter engine
-     (`ValueNode.isJson`, `ValueNodes$JsonNode.parse`), whatever JSON provider is configured. So an exclusion cannot remove it.
-   - json-smart's earlier advisories (CVE-2023-1370, and the incomplete fix of it in 2.5.0 to 2.5.1) were in that same parser.
-   - The ASM 9.7.1 node that came through `accessors-smart` was closed by an exclusion in #576. This proposal removes the
-     whole chain.
+    - No upgrade exists: 2.6.0 is the latest release (August 2025).
+    - json-path 3.0.0, the latest release (February 2026), calls json-smart's `JSONParser` directly in its filter engine
+      (`ValueNode.isJson`, `ValueNodes$JsonNode.parse`), whatever JSON provider is configured. So an exclusion cannot remove it.
+    - json-smart's earlier advisories (CVE-2023-1370, and the incomplete fix of it in 2.5.0 to 2.5.1) were in that same parser.
+    - The ASM 9.7.1 node that came through `accessors-smart` was closed by an exclusion in #576. This proposal removes the
+      whole chain.
 2. **Parity.** The Rust engine evaluates `$` paths with `serde_json_path` 0.7, an RFC 9535 implementation, and shapes the
    result the way Jayway does (`crates/event-script/src/mlm.rs`).
-   - A path both grammars accept gives the same answer on both engines.
-   - A Jayway-only path is evaluated by Java but silently answers null on Rust, which discards the parse error. Examples: `in`,
-     `nin`, `subsetof`, `anyof`, `noneof`, `size`, `empty`, `=~`, or a trailing `.length()`, `.min()`, `.sum()` or `.keys()`.
-   - One grammar on both engines removes that difference.
+    - A path both grammars accept gives the same answer on both engines.
+    - A Jayway-only path is evaluated by Java but silently answers null on Rust, which discards the parse error. Examples: `in`,
+      `nin`, `subsetof`, `anyof`, `noneof`, `size`, `empty`, `=~`, or a trailing `.length()`, `.min()`, `.sum()` or `.keys()`.
+    - One grammar on both engines removes that difference.
 3. **Control.** The engine decides:
-   - the grammar it supports;
-   - the errors it reports;
-   - the limits it enforces;
-   - how a substituted value is checked before the query is parsed (see *The design*).
+    - the grammar it supports;
+    - the errors it reports;
+    - the limits it enforces;
+    - how a substituted value is checked before the query is parsed (see *The design*).
 
 The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is replaced by a module written from its specification.
 
 **Scope today.**
+
 - **The code.** One call, `JsonPath.read(multiLevels, path)` in `MultiLevelMap.getElementFromMap`, which also converts
   json-smart's `JSONArray` to an `ArrayList`. Two exception types: `PathNotFoundException` there, and `InvalidPathException` in
   the Playground's `GraphCommandService`. Nothing else in the code or the tests imports json-path.
@@ -1049,36 +1055,37 @@ The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is repla
   accepts.
 
 **The design.**
+
 - **Module.** `system/minimalist-jsonpath`, beside `minimalist-msgpack`, because platform-core depends on it; package
   `org.platformlambda.mini.jsonpath` (answer 1). Its API, with the class names settled in WP1:
-  - a compile call that returns an immutable query;
-  - a select call that returns the nodelist;
-  - one `JsonPathException extends IllegalArgumentException`, carrying the position and the reason.
+    - a compile call that returns an immutable query;
+    - a select call that returns the nodelist;
+    - one `JsonPathException extends IllegalArgumentException`, carrying the position and the reason.
   `MultiLevelMap` keeps a bounded cache of compiled queries, because a flow evaluates the same path on every event, as Jayway's
   path cache does.
 - **Grammar: RFC 9535 in full.**
-  - Selectors: name, wildcard, index (negative too), slice and filter.
-  - Segments: child and descendant.
-  - Filter expressions: `||`, `&&`, `!`, parentheses, the comparisons `==` `!=` `<` `<=` `>` `>=`, existence tests, and
-    relative (`@`) and absolute (`$`) queries.
-  - Literals: strings (single or double quoted), numbers, `true`, `false` and `null`.
-  - Functions: the standard's five, `length`, `count`, `match`, `search` and `value`, with its type checking. `match` and
-    `search` take I-Regexp ([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), mapped onto `java.util.regex` and pinned
-    by tests.
-  - Comparisons are type-strict, as the standard specifies: numbers compare by value (`1 == 1.0`), strings by Unicode scalar
-    value, and `"5" == 5` is false.
+    - Selectors: name, wildcard, index (negative too), slice and filter.
+    - Segments: child and descendant.
+    - Filter expressions: `||`, `&&`, `!`, parentheses, the comparisons `==` `!=` `<` `<=` `>` `>=`, existence tests, and
+      relative (`@`) and absolute (`$`) queries.
+    - Literals: strings (single or double quoted), numbers, `true`, `false` and `null`.
+    - Functions: the standard's five, `length`, `count`, `match`, `search` and `value`, with its type checking. `match` and
+      `search` take I-Regexp ([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), mapped onto `java.util.regex` and pinned
+      by tests.
+    - Comparisons are type-strict, as the standard specifies: numbers compare by value (`1 == 1.0`), strings by Unicode scalar
+      value, and `"5" == 5` is false.
 - **Two Mercury rules are kept, declared and identical on both engines.**
-  1. **The result shape is Jayway's rule, as Mercury documents it.** RFC 9535 returns a nodelist and leaves shaping to the
-     application, so this is Mercury's shaping layer, as it already is on Rust:
-     - a definite path yields the value, or null;
-     - an indefinite path always yields a list;
-     - a missing member name before the first indefinite step yields null.
-  2. **A dot-notation name may contain a hyphen** (`$.fetcher-ext.result`), because graph node names carry hyphens. RFC 9535's
-     shorthand does not allow one, so this is the one declared extension. Rust already rewrites such names to bracket notation.
+    1. **The result shape is Jayway's rule, as Mercury documents it.** RFC 9535 returns a nodelist and leaves shaping to the
+       application, so this is Mercury's shaping layer, as it already is on Rust:
+        - a definite path yields the value, or null;
+        - an indefinite path always yields a list;
+        - a missing member name before the first indefinite step yields null.
+    2. **A dot-notation name may contain a hyphen** (`$.fetcher-ext.result`), because graph node names carry hyphens. RFC 9535's
+       shorthand does not allow one, so this is the one declared extension. Rust already rewrites such names to bracket notation.
 - **Refusal, never a silent null.** A query outside the grammar fails by name, with its position:
-  - when it is evaluated;
-  - at deployment, because CompileGraph and the flow compiler parse every `$` source, so a graph with an unsupported path is
-    refused, and a flow loses the task that carries one, before it runs (the WP3 rulings below).
+    - when it is evaluated;
+    - at deployment, because CompileGraph and the flow compiler parse every `$` source, so a graph with an unsupported path is
+      refused, and a flow loses the task that carries one, before it runs (the WP3 rulings below).
   The Rust engine moves from its silent null to the same refusal; it already has the parse error.
 - **Limits.** A nesting bound on filter expressions (parentheses, nested queries) and an iterative descendant walk, so that no
   query text exhausts the stack.
@@ -1088,32 +1095,35 @@ The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is repla
   (`GraphLambdaFunction.substituteMappingSource`). For example, `$.input.body.{model.key}` with `model.key` = `item` is the
   query `$.input.body.item`.
 
-  Each substituted value is checked where it lands, so that it cannot change the query's structure:
-  - **in a path,** it must be a plain key path or an integer index. A plain key path is member names joined by single dots,
-    each name RFC 9535's shorthand plus the hyphen of rule 2.
-  - **inside a string literal the author wrote** (`'{model.team}'`), it is escaped for that literal: its quote and its
-    backslash.
-  - **bare inside a filter,** a text value becomes a string literal, as the knowledge graph quotes it today, and a number or a
-    boolean is inserted as written.
-  - **a list or a map** cannot be substituted into a `$` source, because RFC 9535 has no array or object literals.
+    Each substituted value is checked where it lands, so that it cannot change the query's structure:
 
-  A value that fails its check fails the mapping by name.
+    - **in a path,** it must be a plain key path or an integer index. A plain key path is member names joined by single dots,
+      each name RFC 9535's shorthand plus the hyphen of rule 2.
+    - **inside a string literal the author wrote** (`'{model.team}'`), it is escaped for that literal: its quote and its
+      backslash.
+    - **bare inside a filter,** a text value becomes a string literal, as the knowledge graph quotes it today, and a number or a
+      boolean is inserted as written.
+    - **a list or a map** cannot be substituted into a `$` source, because RFC 9535 has no array or object literals.
 
-  This closes two gaps found on 2026-10-22:
-  - **A value next to a dot is inserted as written,** so a value carrying query syntax can add segments, a wildcard or a filter
-    to the query. In a graph, that value can come from the request. The guides' advice to put a fixed prefix before a request
-    value does not prevent it.
-  - **The knowledge graph's quoting escapes the quote but not the backslash,** so a value that ends with `\` escapes the closing
-    quote, and the literal runs on into the rest of the query.
+    A value that fails its check fails the mapping by name.
+
+    This closes two gaps found on 2026-10-22:
+
+    - **A value next to a dot is inserted as written,** so a value carrying query syntax can add segments, a wildcard or a filter
+      to the query. In a graph, that value can come from the request. The guides' advice to put a fixed prefix before a request
+      value does not prevent it.
+    - **The knowledge graph's quoting escapes the quote but not the backslash,** so a value that ends with `\` escapes the closing
+      quote, and the literal runs on into the rest of the query.
 
 **Behaviour changes a decision accepts.**
+
 1. **Jayway-only syntax is refused.**
-   - The refused forms: the filter operators `in`, `nin`, `subsetof`, `anyof`, `noneof`, `size`, `empty` and `=~`; the path
-     functions `.length()`, `.min()`, `.max()`, `.avg()`, `.stddev()`, `.sum()`, `.keys()`, `.first()`, `.last()`, `.index()`,
-     `.concat()` and `.append()`; and array or object literals in a filter.
-   - Where the standard has a form, it replaces them: `match(@.code, '…')` or `search(…)` for `=~`; `length(@.list)` and
-     `count(@.list[*])` inside a filter; `@.code == 'a' || @.code == 'b'` for a small `in`.
-   - All of these already answer null on Rust.
+    - The refused forms: the filter operators `in`, `nin`, `subsetof`, `anyof`, `noneof`, `size`, `empty` and `=~`; the path
+      functions `.length()`, `.min()`, `.max()`, `.avg()`, `.stddev()`, `.sum()`, `.keys()`, `.first()`, `.last()`, `.index()`,
+      `.concat()` and `.append()`; and array or object literals in a filter.
+    - Where the standard has a form, it replaces them: `match(@.code, '…')` or `search(…)` for `=~`; `length(@.list)` and
+      `count(@.list[*])` inside a filter; `@.code == 'a' || @.code == 'b'` for a small `in`.
+    - All of these already answer null on Rust.
 2. **Filter comparisons are type-strict.**
 3. **A substituted value cannot change a query's structure** (see *The design*). Every value a working flow or graph
    substitutes today (a key name, a key path, an index, a filter value) gives the same query as before. A value carrying query
@@ -1127,11 +1137,12 @@ The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is repla
 6. **The Playground's error for a bad path changes:** it states the position and the reason, in place of Jayway's message.
 
 **Evidence plan.**
+
 1. **The compliance suite.** The JSONPath Compliance Test Suite
    ([jsonpath-standard/jsonpath-compliance-test-suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite),
    BSD-2) holds 715 cases; 249 of them are invalid selectors that must be refused.
-   - It is vendored as one file in the module's tests, with its licence: the independent oracle, the RFC-0006 method.
-   - The Rust repository runs `serde_json_path` against the same file, so the two engines answer from one test file.
+    - It is vendored as one file in the module's tests, with its licence: the independent oracle, the RFC-0006 method.
+    - The Rust repository runs `serde_json_path` against the same file, so the two engines answer from one test file.
 2. **The shared fixture.** `unit-test-jsonpath-1` and the claim `json-path-result-shape` stay unchanged on both engines.
 3. **A differential run.** Jayway and the new engine evaluate every `$` path in the repository's flows, graph models, fixtures,
    tutorials and tests, over a seeded corpus of documents, and every difference is listed. The run is kept outside the reactor,
@@ -1143,6 +1154,7 @@ The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is repla
 2,000 lines of code (a parser, an evaluator and the five functions), with the compliance suite carrying most of the test weight.
 
 **Work packages.**
+
 - **WP1.** The module and the compliance suite.
 - **WP2.** The swap in `MultiLevelMap` and the Playground, the dependency removal, the differential run and the benchmark.
 - **WP3.** Refusal at deployment (CompileGraph and the flow compiler), on both engines.
@@ -1151,6 +1163,7 @@ The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is repla
 - **WP5.** The guides, the help pages, the claims and the upgrade note.
 
 **WP3 rulings (Eric, 2026-10-22).**
+
 1. **A flow keeps its compiler's unit.** A task whose `$` source is not RFC 9535 is dropped, as for any other invalid mapping
    entry, with an ERROR that names RFC 9535 and the position. A graph is rejected: CompileGraph, the packager and the
    Playground's `run` refuse it.
@@ -1166,6 +1179,7 @@ The precedent is RFC-0006 (ADR-0028): a flagged library at a foundation is repla
 
 **WP4 rulings (Eric, 2026-10-22).** The checks where each value lands follow *The design*, with two refinements that keep every
 query that works today:
+
 1. **Bare inside a filter, Event Script keeps a text value that is already one literal as written** - a number, `true`,
    `false`, `null`, or a quoted string - and quotes any other text as a string literal. Event Script has always inserted text as
    written, so `@.price > {model.min}` with the text `10` compares as a number, and quoting it would make the comparison
@@ -1178,6 +1192,7 @@ time, although the two engines' brace scans differ outside `$` sources; and the 
 `graph.math` expression escapes the backslash too, because the expression lexer reads a backslash as an escape.
 
 **Options.**
+
 - **(a) The in-house RFC 9535 engine. Recommended.** One standard grammar on both engines, the json-smart chain gone for good, and
   the limits and the substitution rule under the project's control. Cost: owning a parser and an evaluator, with the
   compliance suite as their guard.
@@ -1188,6 +1203,7 @@ time, although the two engines' brace scans differ outside `$` sources; and the 
 - **(d) Wait for a json-smart fix.** It has no date, and json-path would still carry the parser.
 
 **Open questions, answered (Eric, 2026-10-22).**
+
 1. **Names.** The module is `minimalist-jsonpath` (`system/minimalist-jsonpath`). Its package follows the `minimalist-msgpack`
    precedent: `org.platformlambda.mini.jsonpath`, because a Java package name cannot carry the hyphen.
 2. **Release vehicle: v4.12.26, the next release.** One release swaps the engine and refuses Jayway-only syntax, with no
@@ -1199,9 +1215,9 @@ time, although the two engines' brace scans differ outside `$` sources; and the 
    knowledge graphs and event scripts must not break. A model reference yields a concrete value, and it is replaced before the
    query is parsed: `$.input.body.{model.key}` with `model.key` = `item` is the query `$.input.body.item`. This holds in both
    layers and on both engines.
-   - The flow-compiler refusal first proposed under this question is dropped.
-   - The checks where each value lands (*The design*) keep that compatibility, while preventing a value from changing the
-     query's structure. **Accepted by Eric the same day.**
+    - The flow-compiler refusal first proposed under this question is dropped.
+    - The checks where each value lands (*The design*) keep that compatibility, while preventing a value from changing the
+      query's structure. **Accepted by Eric the same day.**
 5. **Agreed.** The thread on json-path's version under the Spring Boot parent (`json-path-boot-bom-override`, raised with #576)
    becomes moot, and closes when the swap ships.
 
@@ -1459,6 +1475,7 @@ every hostile-header shape, every ext format skipped, a seeded random corpus tha
 refused, JaCoCo 90% line and branch gate) and three regression tests in platform-core for the behaviour changes.
 
 **Evidence.**
+
 - *Byte identity.* The canonical package vectors (an independent oracle, byte-identical with the Rust engine) pass unchanged
   on the new codec, as do `MsgPackTest`, `CanonicalPackagerTest` and `EventEnvelopeTest`. A 20,000-document seeded random
   corpus (16.9 MB; every integer boundary, all four UTF-8 widths, unpaired surrogates, nulls in maps and lists, nesting to
@@ -1573,33 +1590,34 @@ is a `file:/` folder with read and write access, `classpath:` rejected. Promotio
 
 1. **The packager.** A small utility beside `MsgPack` in platform-core (and its Rust twin) that turns maps into one byte array. It first converts every map to an **ordered map with keys sorted recursively** (at every depth, including maps inside lists; list order is kept), then writes the result as MsgPack under the canonical profile (item 3). **The ordering is done by the packager itself** (Eric, 2026-10-01): the Gson serializer has no ordered-keys option, and an ordered-keys option such as Jackson's sorts by `String` order (UTF-16), which differs from another engine's byte order above U+FFFF. The input map may be of any kind; its own order never reaches the bytes. The bytes are written through the MsgPack library directly, not through the platform's general `MsgPack.pack`, which drops nulls unless configured, packs a `Float` as float32 and writes a `BigDecimal` zero as `"0.00"` - none of which the profile allows. The same content gives the same bytes, in either engine.
 2. **Package structure: a manifest metadata map plus the maps.** The package is one MsgPack map with two parts:
-   - `manifest`, a metadata map. The packager writes `format` and `format_version`; everything else is caller-defined string fields, recorded but never interpreted by the engine. For graphs, the convention is that **`graph_id` holds the graph ID** of the graph the package delivers (the id the deployment manifest lists, `POST /api/graph/{graph_id}` serves, and the file `<graph_id>.json` holds), with the other maps as its subgraphs. A set name, a version or a certification state can sit beside it;
-   - `maps`, the packed maps, keyed by entry name.
+    - `manifest`, a metadata map. The packager writes `format` and `format_version`; everything else is caller-defined string fields, recorded but never interpreted by the engine. For graphs, the convention is that **`graph_id` holds the graph ID** of the graph the package delivers (the id the deployment manifest lists, `POST /api/graph/{graph_id}` serves, and the file `<graph_id>.json` holds), with the other maps as its subgraphs. A set name, a version or a certification state can sit beside it;
+    - `maps`, the packed maps, keyed by entry name.
 
-   ```text
-   { "manifest": { "format": "mercury-package", "format_version": "1", "graph_id": "quote", ... },
-     "maps":     { "quote-fees.json": { ...keys sorted recursively... }, "quote.json": { ... } } }
-   ```
+    ```text
+    { "manifest": { "format": "mercury-package", "format_version": "1", "graph_id": "quote", ... },
+      "maps":     { "quote-fees.json": { ...keys sorted recursively... }, "quote.json": { ... } } }
+    ```
 
-   **Multiple maps are saved in sorted filename order.** Entry names are file names, ordered by their UTF-8 bytes (never OS listing order or locale collation). Because `maps` is keyed by name and every map is key-sorted, that order needs no separate rule. `manifest` sorts before `maps`, so a reader can read the metadata before decoding any map. A duplicate entry name, or a caller field named `format` or `format_version`, is an error.
+    **Multiple maps are saved in sorted filename order.** Entry names are file names, ordered by their UTF-8 bytes (never OS listing order or locale collation). Because `maps` is keyed by name and every map is key-sorted, that order needs no separate rule. `manifest` sorts before `maps`, so a reader can read the metadata before decoding any map. A duplicate entry name, or a caller field named `format` or `format_version`, is an error.
+
 3. **Canonical MsgPack profile, identical in every engine.**
-   - **Keys** are text, in ascending order of their UTF-8 bytes (not Java's UTF-16 `String` order, which differs for supplementary characters). A non-text key is converted to text, as the existing serializer does; a collision after conversion, or a null key, is an error.
-   - **Null values** are written as nil and never dropped (the general serializer omits null-valued entries unless `supportNulls` is set).
-   - **Integers** use the smallest encoding, fixints first.
-   - **Floats** are float64 and finite only: NaN and Infinity are rejected. *(Amended 2026-10-01: a `Float`, which `MsgPack.java` packs as float32, is accepted and widened through its shortest decimal text; see the Resolution.)*
-   - **Text and bytes** are MsgPack str and bin, each with the shortest header.
-   - **Exact numbers** travel as strings, following RFC-0001 including its zero rule, a zero of any scale being `"0"` (the existing serializer already packs `BigInteger` and `BigDecimal` as strings, but writes a `BigDecimal` zero as `"0.00"`, so the packager applies the rule itself), and a date is an ISO-8601 string. No extension types, no timestamps; booleans and nil use their single forms.
-   - **Any other type** is rejected, naming its path, rather than stringified.
+    - **Keys** are text, in ascending order of their UTF-8 bytes (not Java's UTF-16 `String` order, which differs for supplementary characters). A non-text key is converted to text, as the existing serializer does; a collision after conversion, or a null key, is an error.
+    - **Null values** are written as nil and never dropped (the general serializer omits null-valued entries unless `supportNulls` is set).
+    - **Integers** use the smallest encoding, fixints first.
+    - **Floats** are float64 and finite only: NaN and Infinity are rejected. *(Amended 2026-10-01: a `Float`, which `MsgPack.java` packs as float32, is accepted and widened through its shortest decimal text; see the Resolution.)*
+    - **Text and bytes** are MsgPack str and bin, each with the shortest header.
+    - **Exact numbers** travel as strings, following RFC-0001 including its zero rule, a zero of any scale being `"0"` (the existing serializer already packs `BigInteger` and `BigDecimal` as strings, but writes a `BigDecimal` zero as `"0.00"`, so the packager applies the rule itself), and a date is an ISO-8601 string. No extension types, no timestamps; booleans and nil use their single forms.
+    - **Any other type** is rejected, naming its path, rather than stringified.
 4. **Integrity is outside the packager, entirely the user application's decision (Eric, 2026-10-01).** Nothing inside the package refers to how it is protected: no signature, hash, key id or timestamp, and the framework carries no hash mode, no verifier seam and no key. The packager produces deterministic bytes; the application chooses whether to protect those **exact stored bytes**, with which algorithm (SHA-256 recorded in a release record or a sidecar, a detached signature from its own signer, a KMS, `openssl`, or nothing), and where the proof is kept. An earlier draft had the engine implement `none` and `hash` and call a route-addressed verifier for `signature`; that is withdrawn so that the framework owns no algorithm, key rotation or fail-closed policy, which belong to the field.
 5. **Reading.** `unpack` returns ordered maps (insertion order preserved, never a hash-ordered map) and the manifest. A **strict** read, the default, also re-encodes the decoded content canonically and rejects the package if the bytes differ, so an accepted package has exactly one byte form; a non-strict read decodes anything that is valid in the profile's types. The decoder rejects a non-text key, a duplicate key, an extension type, bytes after the value and nesting beyond a fixed bound (64), so untrusted bytes cannot exhaust the stack.
 6. **Tooling.** *Deferred.* A `pack` that builds a package from a folder or a list of files (JSON to start with) and an `unpack` that writes the maps back as readable JSON, exact numbers kept as text, are the natural next step; the source files remain what people read and certify, and the package is only the deployment artifact.
 7. **Parity, and the Rust interop.** One vector file, `canonical-package-vectors.json`, is **byte-identical in the Java and Rust repositories** and run by both engines' suites. Its expected bytes come from an **independent encoder written from this specification**, not from either engine, so an engine that matches the file matches every other engine that does. It holds:
-   - values: integers at every encoding boundary, float64 including `-0.0`, str and bin header boundaries, Unicode (and an unnormalized `e` + combining accent), map and list header boundaries (15 and 16), nulls kept, keys sorted at depth, keys whose UTF-8 and UTF-16 orders differ, exact numbers as strings (the RFC-0001 zero rule included);
-   - packages: the graph-set example in both entry orders (same bytes), entry names ordered by UTF-8 bytes, manifest fields sorted, an empty package, each with its expected hex and SHA-256;
-   - a **generated corpus** of 60 packages of random nested documents from a seeded generator, a differential test that shows a divergence in a rarely used corner of the profile as a byte difference;
-   - rejection cases: `Float`, NaN, Infinity, an unsupported type, a duplicate entry name, a caller field named `format` or `format_version`; and on read, non-canonical integer width, out-of-order keys, a float32, trailing bytes, a non-map, a missing or extra top-level key, a wrong format or version, a non-text manifest field, an entry that is not a map, a duplicate key, a non-text key, an extension type, a truncated package, and the nesting bound (sixty-four nested lists decode, sixty-five are refused). The cases only a strict read rejects are marked.
+    - values: integers at every encoding boundary, float64 including `-0.0`, str and bin header boundaries, Unicode (and an unnormalized `e` + combining accent), map and list header boundaries (15 and 16), nulls kept, keys sorted at depth, keys whose UTF-8 and UTF-16 orders differ, exact numbers as strings (the RFC-0001 zero rule included);
+    - packages: the graph-set example in both entry orders (same bytes), entry names ordered by UTF-8 bytes, manifest fields sorted, an empty package, each with its expected hex and SHA-256;
+    - a **generated corpus** of 60 packages of random nested documents from a seeded generator, a differential test that shows a divergence in a rarely used corner of the profile as a byte difference;
+    - rejection cases: `Float`, NaN, Infinity, an unsupported type, a duplicate entry name, a caller field named `format` or `format_version`; and on read, non-canonical integer width, out-of-order keys, a float32, trailing bytes, a non-map, a missing or extra top-level key, a wrong format or version, a non-text manifest field, an entry that is not a map, a duplicate key, a non-text key, an extension type, a truncated package, and the nesting bound (sixty-four nested lists decode, sixty-five are refused). The cases only a strict read rejects are marked.
 
-   The Rust twin runs the same file; an engine-to-engine drive (the same documents packed by each engine, the bytes compared, and each engine's strict read accepting the other's bytes) follows with it.
+    The Rust twin runs the same file; an engine-to-engine drive (the same documents packed by each engine, the bytes compared, and each engine's strict read accepting the other's bytes) follows with it.
 
 A decision would commit every engine to the canonical profile as a wire contract, the `manifest` + `maps` structure, and the rule that integrity never lives inside the package. It adds one packager per engine and no dependency.
 
@@ -1608,6 +1626,7 @@ A decision would commit every engine to the canonical profile as a wire contract
 **Deferred until field use asks for it:** the folder `pack` and `unpack` tooling; trusted timestamps; per-entry records or hashes in the manifest, to show which map changed between versions; hot reload; two versions loaded side by side; compression.
 
 **Options.**
+
 - *(a) A generic canonical packager, integrity external and optional (above).* One artifact, and the framework owns no signature scheme. **Recommended.**
 - *(b) An embedded signature envelope, `[payload, signature]`.* One file carries its own signature, but the format is bound to one scheme and the framework owns algorithms, key rotation and timestamps; the `none` and `hash` modes need a degenerate envelope.
 - *(c) Canonical JSON (RFC 8785) plus an external hash.* Human-readable and diffable, but it needs a canonicalizer in each engine, its number rules conflict with strings for exact numbers (RFC-0001), and MsgPack is already the bus format in Java and Rust.
@@ -1617,6 +1636,7 @@ A decision would commit every engine to the canonical profile as a wire contract
 **Settled (Eric, 2026-10-01).** Digital signature, the hash mode and the verifier seam are out of the packager and left to the user application (item 4); the work is the key ordering and the packaging into MsgPack; byte-for-byte compatibility with the Rust engine is a requirement and is enforced by the shared vector file and a later engine-to-engine drive (item 7).
 
 *Implemented as proposed in the first Java PR, to confirm at review:*
+
 - `graph_id` stays a documented convention that the packager never interprets, because a graph-set loader can check it against the packed entry names.
 - A strict read is the default.
 - Non-finite doubles are rejected; a `Float` was rejected here and is now widened (see the Resolution). The packager is faithful to a value's type, so the integer 1 and the float 1.0 are different content, and strings are written as given (no Unicode normalization); both are declared in the class documentation.
@@ -1664,6 +1684,7 @@ A decision would commit every engine to the canonical profile as a wire contract
 A decision would commit every executing engine to one written decimal specification (the `DECIMAL:` statement, result scales, division context, rounding modes, canonical string form, strings at rest, the numeric-string comparison rule), a shared conformance-vector file maintained in lock-step, and one new `Value` variant plus a plugin family per engine.
 
 **Options.**
+
 - *(a) A `DECIMAL:` statement (above).* Explicit and declared where it is needed, like `CONDITION:`; no graph-level state, and existing graphs untouched. **Recommended.**
 - *(b) Replace double with decimal everywhere.* Simplest to reason about, but it changes every statement's result from a number to a string and the rendering of every existing result.
 - *(c) Leave the core unchanged and ship a decimal function library for `graph.task`* (the existing ruling). No engine change, but formulas become opaque code again, and every adopter reinvents rounding and serialization.
@@ -1674,6 +1695,7 @@ A decision would commit every executing engine to one written decimal specificat
 **Settled (Eric, 2026-09-30).** A fixed decimal128 division context (34 digits, HALF_EVEN) with no configuration; the computed scale kept in canonical output, and a zero of any scale written `"0"`; a `Double` accepted in a `DECIMAL:` statement through its shortest decimal text, declared in the guide as a conscious decision (lenient); scope stays `graph.math`, so `graph.data.mapper` arithmetic and `f:lookup` numeric keys are unchanged; delivery in three separate PRs against the same vectors, Java `graph.math` first, then the `f:decimal*` plugins, then the Rust twin; decimals stored as canonical strings at rest, because `graph.suspend` and every hop serialize the state (item 6); numeric strings comparing as numbers (item 3); and the `DECIMAL:` statement, the high-precision `COMPUTE:`, in place of a graph-level mode (item 1), with rounding always explicit and no graph-level default.
 
 *Still open:*
+
 - **The comparison rule and existing statements.** Implemented as proposed in the first PR: IF, CONDITION and `COMPUTE:` get the rule too, so `'9.5' > '10.25'` and `'1.0' == '1'` change for existing graphs (a READ item at release). The alternative leaves them as they are today, and `{model.status} == '200'` keeps failing there; confirm at review.
 - **Rust type.** The Rust twin would use an arbitrary-precision crate. `bigdecimal` matches Java `BigDecimal` semantics best and is already in that workspace's lockfile (0.4.10, through `apache-avro`); a fixed 96-bit type (e.g. `rust_decimal`, about 28 digits) cannot reproduce a 34-digit context. *(verify `bigdecimal`'s rounding-mode coverage and result-scale behaviour against the shared vectors when the Rust PR starts)*
 - **Exponent bound.** Proposed 999 for `**` and `pow`; confirm when the evaluator lands.
