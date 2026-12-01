@@ -1,5 +1,6 @@
 ---
 name: mercury-platform
+license: Apache-2.0
 description: Use when implementing or reviewing Mercury Composable functions, REST automation routes, Event Script flows, or MiniGraph models against the contracts shipped with the installed Mercury release. Not for unrelated Java or generic workflow questions.
 ---
 

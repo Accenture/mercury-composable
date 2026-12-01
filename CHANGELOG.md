@@ -251,10 +251,24 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    and `<developers>` (Accenture Technology). The nine modules that had no `<description>` - `platform-core`,
    `event-script-engine`, `mini-scheduler`, `minigraph-playground-engine`, `reactive-postgres`, `cloud-connector`,
    `service-monitor`, `kafka-connector` and `kafka-presence` - inherited the description of Spring Boot's parent
-   pom and now say what they are. The retired `rest-spring-3` placeholder and the standalone `api-playground`
-   application are left as they are. Nothing changes in Mercury's API or behaviour, and a rebuilt jar differs only
-   in the copy of the pom it carries. **Upgrade note:** none - pom metadata only; an artifact already in a registry
-   keeps the pom it was published with.
+   pom and now say what they are. The five modules under `helpers/` and the reactor's aggregator pom, which had no
+   parent and so no license from any source, declare the same five elements. The retired `rest-spring-3`
+   placeholder and the standalone `api-playground` application are left as they are, and so are the examples and
+   the starter templates. Nothing changes in Mercury's API or behaviour, and a rebuilt jar differs only in the copy
+   of the pom it carries. **Upgrade note:** none - pom metadata only; an artifact already in a registry keeps the
+   pom it was published with.
+
+5. **Every library and helper jar carries the license text, every main source its header, and the exported skill
+   its license.** A jar held no copy of the license: each module under `system/`, `extensions/`, `connectors/` and
+   `helpers/` now has `src/main/resources/META-INF/LICENSE`, a copy of the root `LICENSE`, so its jar and its sources
+   jar carry `META-INF/LICENSE`. Sixteen main sources had no license header - fourteen in
+   `minigraph-playground-engine` (the `math` package and `GraphSession`) and two in `platform-core`
+   (`ActuatorServices`, `TemporaryInbox`) - and carry it now, as the other 452 did. The exported `mercury-platform`
+   skill states `license: Apache-2.0` in its front matter. `LicenseStatementsTest` in `system/ai-contract-provider`
+   holds every module that the root pom lists under those four folders, and the root pom, to these statements and
+   to the pom elements of the entry above, so a new module cannot arrive without them; `CONTRIBUTING.md` says what
+   a new module needs. No code changed. **Upgrade note:** none - an application that shades Mercury's jars meets a
+   `META-INF/LICENSE` in each, as in most libraries it already shades.
 
 ### Removed
 

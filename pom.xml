@@ -10,6 +10,34 @@
     <packaging>pom</packaging>
     <version>4.12.30</version>
     <name>Parent Mercury</name>
+    <description>
+        The aggregator of the Mercury Composable reactor: it lists the modules that one build compiles, tests
+        and installs. It is no module's parent - each module takes spring-boot-starter-parent for dependency
+        management.
+    </description>
+    <url>https://accenture.github.io/mercury-composable/</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Accenture Technology</name>
+            <organization>Accenture</organization>
+            <organizationUrl>https://github.com/Accenture</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/Accenture/mercury-composable.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Accenture/mercury-composable.git</developerConnection>
+        <url>https://github.com/Accenture/mercury-composable</url>
+    </scm>
 
     <modules>
         <!-- Core libraries -->
