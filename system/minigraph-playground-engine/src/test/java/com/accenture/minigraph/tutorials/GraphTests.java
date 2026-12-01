@@ -372,6 +372,29 @@ class GraphTests {
         log.info("Fetcher cache key is scoped to dictionary-declared inputs");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void requestHeaderLogMasksTheAuthorizationHeader() throws TimeoutException {
+        // The provider declares demo-auth before log-request-headers: the first inserts the
+        // Authorization header, the second logs the request's headers into the fetcher's
+        // header.request section, which a mapper node then copies to the output.
+        var result = runGraph("unit-test-request-headers", Map.of("person_id", 100));
+        assertInstanceOf(Map.class, result);
+        var body = (Map<String, Object>) result;
+        // the provider received the header with its value
+        assertEquals("Bearer fetcher", body.get("auth"));
+        assertInstanceOf(Map.class, body.get("request_headers"));
+        var logged = (Map<String, Object>) body.get("request_headers");
+        // the log shows that the header was inserted, and holds *** in place of its value
+        assertEquals("***", logged.get("Authorization"));
+        assertEquals("application/json", logged.get("accept"));
+        assertEquals("application/json", logged.get("content-type"));
+        // no entry of the log holds the token, which is the fetcher's node name
+        assertTrue(logged.values().stream().noneMatch(value -> String.valueOf(value).contains("fetcher")),
+                "the log must not hold the token - " + logged.keySet());
+        log.info("The request-header log masks the Authorization header");
+    }
+
     private Object runGraph(String graphId, Map<String, Object> input) throws TimeoutException {
         var request = new AsyncHttpRequest().setMethod("POST").setTargetHost(target)
                 .setBody(input).setHeader("Content-Type", "application/json")

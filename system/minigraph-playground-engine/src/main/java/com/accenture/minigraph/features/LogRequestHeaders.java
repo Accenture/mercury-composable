@@ -26,6 +26,8 @@ import org.platformlambda.core.util.MultiLevelMap;
 
 @FetchFeature("log-request-headers")
 public class LogRequestHeaders implements FeatureRunner {
+    private static final String AUTHORIZATION = "authorization";
+    private static final String MASKED = "***";
 
     @Override
     public boolean runBefore() {
@@ -34,10 +36,14 @@ public class LogRequestHeaders implements FeatureRunner {
 
     @Override
     public void execute(AsyncHttpRequest request, EventEnvelope response, MultiLevelMap stateMachine, String nodeName) {
-        // this feature logs response headers to the state machine under the calling API fetcher's namespace
+        // This feature logs request headers to the state machine under the calling API fetcher's namespace.
+        // The value of the authorization header is a credential, and any later node can read the state and
+        // map it to the response. The log therefore shows that the header is there, under the name the
+        // auth feature gave it, and never what it holds.
         if (request != null && stateMachine != null) {
             for (var kv : request.getHeaders().entrySet()) {
-                stateMachine.setElement(nodeName + ".header.request." + kv.getKey(), kv.getValue());
+                var value = AUTHORIZATION.equalsIgnoreCase(kv.getKey()) ? MASKED : kv.getValue();
+                stateMachine.setElement(nodeName + ".header.request." + kv.getKey(), value);
             }
         }
     }

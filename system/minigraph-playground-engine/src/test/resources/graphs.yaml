@@ -69,6 +69,9 @@ graphs:
   - 'unit-test-join-retry'
   - 'unit-test-join-chain'
   - 'unit-test-cache-key'
+  # the request-header log of a provider that an auth feature serves: the authorization header
+  # reaches the provider, and the fetcher's header.request section holds *** in place of its value
+  - 'unit-test-request-headers'
   # generic exception handler: one island-anchored handler reads error.source/code/
   # message/stack for two different failing nodes
   - 'unit-test-error-context'
