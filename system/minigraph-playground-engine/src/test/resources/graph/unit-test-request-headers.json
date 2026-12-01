@@ -1,0 +1,102 @@
+{
+  "nodes": [
+    {
+      "types": ["Root"],
+      "alias": "root",
+      "properties": {
+        "purpose": "The request-header log of a provider that an auth feature serves: the header is logged by name, its value as ***",
+        "name": "unit-test-request-headers"
+      }
+    },
+    {
+      "types": ["Fetcher"],
+      "alias": "fetcher",
+      "properties": {
+        "skill": "graph.api.fetcher",
+        "input": ["input.body.person_id -> person_id"],
+        "dictionary": ["auth-check"],
+        "output": ["result.auth -> output.body.auth"]
+      }
+    },
+    {
+      "types": ["Mapper"],
+      "alias": "logged",
+      "properties": {
+        "skill": "graph.data.mapper",
+        "mapping": ["fetcher.header.request -> output.body.request_headers"]
+      }
+    },
+    {
+      "types": ["Dictionary"],
+      "alias": "auth-check",
+      "properties": {
+        "input": ["person_id"],
+        "output": ["response.auth -> result.auth"],
+        "provider": "auth-provider",
+        "purpose": "the authorization header as the provider received it"
+      }
+    },
+    {
+      "types": ["Provider"],
+      "alias": "auth-provider",
+      "properties": {
+        "method": "POST",
+        "url": "http://127.0.0.1:${rest.server.port:8080}/api/echo/auth",
+        "feature": [
+          "demo-auth",
+          "log-request-headers"
+        ],
+        "input": [
+          "text(application/json) -> header.accept",
+          "text(application/json) -> header.content-type",
+          "person_id -> body.person_id"
+        ],
+        "purpose": "mock endpoint that answers with the authorization header it received"
+      }
+    },
+    {
+      "types": ["Island"],
+      "alias": "dictionary",
+      "properties": {
+        "skill": "graph.island"
+      }
+    },
+    {
+      "types": ["End"],
+      "alias": "end",
+      "properties": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "root",
+      "relations": [{"type": "fetch", "properties": {}}],
+      "target": "fetcher"
+    },
+    {
+      "source": "fetcher",
+      "relations": [{"type": "then", "properties": {}}],
+      "target": "logged"
+    },
+    {
+      "source": "logged",
+      "relations": [{"type": "complete", "properties": {}}],
+      "target": "end"
+    },
+    {
+      "source": "root",
+      "relations": [{"type": "contains", "properties": {}}],
+      "target": "dictionary"
+    },
+    {
+      "source": "dictionary",
+      "relations": [{"type": "data", "properties": {}}],
+      "target": "auth-check"
+    },
+    {
+      "source": "auth-check",
+      "relations": [{"type": "provider", "properties": {}}],
+      "target": "auth-provider"
+    }
+  ]
+}

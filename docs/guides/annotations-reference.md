@@ -820,6 +820,12 @@ public class LogRequestHeaders implements FeatureRunner {
 - MiniGraph-specific: requires the `minigraph-playground-engine` module on the classpath.
 - Scanned and registered at startup by the playground loader; referenced by feature name from
   `graph.api.fetcher` configuration.
+- Optional by design: a provider gets a feature only by listing it in `feature[]`, and a feature class that also
+  carries `@OptionalService` is loaded only where its condition holds. The two built-in features,
+  `log-request-headers` and `log-response-headers`, are demonstrations; give a feature of your own its own name.
+- A feature reads and writes the request and the graph's state, so it handles a credential by design: it inserts
+  the credential into a header and never writes it to the application log
+  ([Credentials](knowledge-graph/skills-reference.md#credentials)).
 
 ---
 
