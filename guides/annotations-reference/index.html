@@ -6460,6 +6460,12 @@ registers each by its feature name.</p>
 <li>MiniGraph-specific: requires the <code>minigraph-playground-engine</code> module on the classpath.</li>
 <li>Scanned and registered at startup by the playground loader; referenced by feature name from
   <code>graph.api.fetcher</code> configuration.</li>
+<li>Optional by design: a provider gets a feature only by listing it in <code>feature[]</code>, and a feature class that also
+  carries <code>@OptionalService</code> is loaded only where its condition holds. The two built-in features,
+  <code>log-request-headers</code> and <code>log-response-headers</code>, are demonstrations; give a feature of your own its own name.</li>
+<li>A feature reads and writes the request and the graph's state, so it handles a credential by design: it inserts
+  the credential into a header and never writes it to the application log
+  (<a href="../knowledge-graph/skills-reference/#credentials">Credentials</a>).</li>
 </ul>
 <hr />
 <h2 id="annotation-combinations">Annotation combinations<a class="headerlink" href="#annotation-combinations" title="Permanent link">&para;</a></h2>

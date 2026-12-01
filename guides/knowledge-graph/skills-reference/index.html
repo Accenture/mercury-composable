@@ -1566,6 +1566,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="graph.api.fetcher">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credentials — security by design
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3661,6 +3678,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="graph.api.fetcher">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credentials — security by design
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4422,6 +4456,39 @@ grace) with the graph-side deadline, so a hung upstream's socket self-cancels in
 after the 408. When the target is another Mercury application, its ingress honors the inbound
 <code>x-ttl</code> over the endpoint's configured timeout — the caller's deadline propagates end-to-end.
 Details and gotchas: <a href="#task"><code>graph.task</code></a>.</p>
+<h3 id="credentials">Credentials — security by design<a class="headerlink" href="#credentials" title="Permanent link">&para;</a></h3>
+<p>How a credential is handled is a design decision of the application. The developer who takes it -
+a person or an AI assistant - needs to know where a value can go:</p>
+<ul>
+<li><strong>A credential in a graph's state is not the issue.</strong> The state lives in memory for the length
+  of the run and may well hold one: the caller's headers arrive as <code>input.header.*</code>, an
+  <code>Authorization</code> header among them, and a pre-processing feature or a function may hand a token
+  to a later step.</li>
+<li><strong>A credential in the application log is the issue.</strong> Three things write there, and the next
+  three items name them.</li>
+<li><strong>The fetcher logs each call's URL.</strong> At INFO it writes the method, the target URL with its path
+  and its query string, and the names of the parameters. It annotates the trace with the same URL,
+  so the URL is also in the trace record and, where telemetry forwarding is on, at the telemetry
+  backend. The request's headers and body are never in those lines. A credential therefore travels
+  in a <code>header.</code> target, never in a <code>query.</code> or <code>path_parameter.</code> one.</li>
+<li><strong>The platform's HTTP client logs everything at DEBUG.</strong> With the logger
+  <code>org.platformlambda.automation.http.AsyncHttpClient</code> at DEBUG, every outbound request and its
+  response are written in full - URL, headers and body. Keep it above DEBUG wherever real
+  credentials are in use.</li>
+<li><strong>Your own code logs what you tell it to.</strong> A composable function or a fetch feature that logs
+  its request, its headers or its input writes whatever they carry.</li>
+<li><strong>Two more ways out of a run</strong> deserve the same thought: an <code>output.</code> mapping returns its value
+  to the caller, and <a href="#suspend"><code>graph.suspend</code></a> saves the <code>model.</code> namespace to the state store.</li>
+<li><strong><code>log-request-headers</code> masks one header, as a best effort.</strong> It records a provider's request
+  headers at <code>{node}.header.request.{name}</code>, to show what a pre-processing feature inserted, and
+  saves <code>***</code> in place of the value of an <code>Authorization</code> header. It knows that header and no
+  other: a credential in a header of another name is recorded as it is.</li>
+<li><strong>A fetch feature is optional.</strong> A provider gets one only by listing it in <code>feature[]</code>; a
+  feature class marked <code>@OptionalService</code> is loaded only where its condition holds; and the two
+  built-in header features are demonstrations - leave them out, or put a <code>FeatureRunner</code> of your
+  own in their place, under its own name, that records what your security rules allow
+  (<a href="../../annotations-reference/#fetchfeature"><code>@FetchFeature</code></a>).</li>
+</ul>
 <h2 id="extension">graph.extension<a class="headerlink" href="#extension" title="Permanent link">&para;</a></h2>
 <p>Delegates to another <strong>graph model</strong> or an <strong>Event Script flow</strong>, so you can compose larger
 capabilities and reuse logic. <strong>Discover the valid targets with <code>list graphs</code> / <code>list flows</code></strong>

@@ -3882,6 +3882,13 @@ engines):</p>
       quotes text for you (<a href="../skills-reference/#math-dialect">the dialect</a>). Quotes make a string, not a text
       comparison: two strings that are both canonical numbers still compare as numbers (<code>'100.5' &gt;= '99.5'</code> is
       true), while a zero-padded code such as <code>'007'</code> compares as text.
+- [ ] <strong>A credential is handled by design.</strong> One in the graph's state is not the issue - the caller's
+      <code>Authorization</code> header is already there, as <code>input.header.authorization</code> - and one in the application log
+      is. Send it in a <code>header.</code> target, never in <code>query.</code> or <code>path_parameter.</code>: the fetcher logs each call's
+      URL. Map it to <code>output.</code> or to <code>model.</code> only on purpose: the first returns it to the caller, the second
+      is saved by a graph that suspends. Never log a request, a header or an input that carries one in a
+      composable function or a fetch feature. <code>log-request-headers</code> shows an <code>Authorization</code> header as <code>***</code>,
+      a best effort for that one header (<a href="../skills-reference/#credentials">credentials</a>).
 - [ ] A <code>$</code> source is an <strong>RFC 9535</strong> JSONPath query, used only as a data mapping's source: no Jayway forms
       (<code>in</code>, <code>=~</code>, <code>.length()</code>), and no JSONPath inside a <code>{reference}</code>
       (<a href="../../event-script/syntax/#json-path">JSON Path</a>).
