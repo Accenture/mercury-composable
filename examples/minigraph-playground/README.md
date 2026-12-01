@@ -35,9 +35,9 @@ drafts the plans and asks which to follow). Since RFC-0014, `order-assistant` an
 the wait through `person.ask` before they suspend, and the advice carries the resume link. See
 `src/main/resources/graph/README.md` for the setup and the protocols, and `OrderAssistantTest`, `PlanAssistantTest`
 and `AgentToolsGraphsTest` for the token-free end-to-end tests. The Rust port's Playground example
-(`examples/minigraph-playground` of mercury) ships these models unchanged, compiled by that engine and driven live
-there too (`docs/test-reports/agent-graphs-live-drive.md` in that repository); the hold path's call to a person and
-`plan-assistant` reach it in its next increment.
+(`examples/minigraph-playground` of mercury) ships these models unchanged, the hold path's call to a person and
+`plan-assistant` included, compiled by that engine and driven live there too
+(`docs/test-reports/agent-graphs-live-drive.md` and `release-4-12-31-live-drive.md` in that repository).
 
 ## Demo: an MCP server's tool in an agent loop, watched from the Playground
 
