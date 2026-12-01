@@ -23,6 +23,14 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          # This job saves the Maven repository of the whole reactor, under a cache key of
+          # its own: the poms and this workflow. It must not share the default key with the
+          # templates job below, which resolves a few modules and finishes first - the
+          # smaller repository would be saved, and this build would download the rest from
+          # Maven Central on every run.
+          cache-dependency-path: |
+            **/pom.xml
+            .github/workflows/ci.yml
 
       - name: Build and run unit tests
         run: mvn --batch-mode --no-transfer-progress verify
@@ -53,6 +61,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # The default cache key, for the engine modules this job installs. The reactor
+          # build above saves its repository under a key of its own.
           cache: maven
 
       # v5, not v6: both declare the Node 24 runtime, but v6 moves the action's caching
