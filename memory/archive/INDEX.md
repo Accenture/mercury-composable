@@ -312,3 +312,5 @@
 - agent-loop-tool-names-map-to-routes — The agent loop: `llm.run` in the engines maps tool names to routes; the model turn and the… — faded — 2026-Q4.md
 - graph-failed-resume-readvises — A graph that resumes an agent loop re-advises on a failed resume, because `graph.resume` c… — faded — 2026-Q4.md
 - agent-essential-tools — Essential built-in tools for agent loops (RFC-0013 → ADR-0036) - CLOSED 2026-11-18 (Eric:… — faded — 2026-Q4.md
+- scheduler-resolver-conditional-claim — The mini-scheduler's state resolver picks one instance with a conditional claim in `expire… — faded — 2026-Q4.md
+- transcript-audit-store — The transcript audit store (RFC-0012 → ADR-0035) - CLOSED 2026-11-17 (Eric, after the live… — completed thread, swept — 2026-Q4.md

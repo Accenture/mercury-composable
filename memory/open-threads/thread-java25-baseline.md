@@ -9,4 +9,4 @@
   until then, and `SimpleClassScanner` then enables class, annotation, method and field information and class
   visibility explicitly, since 6.x has no `enableAllInfo()` ([[conv-upgrade-check-java-baseline]]).
   → serves: vision-mercury-composable
-  <!-- id: java25-baseline | created: 2026-11-20 | last_used: 2026-11-25 | uses: 2 | tier: working | origin: 2026-11-20-104438 -->
+  <!-- id: java25-baseline | created: 2026-11-20 | last_used: 2026-11-30 | uses: 3 | tier: working | origin: 2026-11-20-104438 -->

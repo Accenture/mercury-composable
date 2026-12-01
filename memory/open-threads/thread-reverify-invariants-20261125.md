@@ -5,4 +5,4 @@
   next sprint). Lesson: a walk a week after a sprint is cheap when every PR of the sprint named the invariants it leaned
   on. origin: 2026-11-25-054937.md.
   → serves: vision-mercury-composable
-  <!-- id: reverify-invariants-20261125 | created: 2026-11-25 | last_used: 2026-11-25 | uses: 2 | tier: active | origin: 2026-11-25-053648 -->
+  <!-- id: reverify-invariants-20261125 | created: 2026-11-25 | last_used: 2026-11-25 | uses: 2 | tier: archive-candidate | origin: 2026-11-25-053648 -->

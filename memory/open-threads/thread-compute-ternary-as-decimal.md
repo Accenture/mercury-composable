@@ -5,4 +5,4 @@
   ([[math-text-value-one-value]]) and the same bundle (chunk `index-BuIypsdy`), help page and fixtures, compared
   after the merges. Lesson: an example written for a guide is a claim - probing it on both statements is what
   showed that `COMPUTE` stored the truth of a number. origin: 2026-11-27-204450.
-  <!-- id: compute-ternary-as-decimal | created: 2026-11-27 | last_used: 2026-11-27 | uses: 1 | tier: working | origin: 2026-11-27-204450 -->
+  <!-- id: compute-ternary-as-decimal | created: 2026-11-27 | last_used: 2026-11-27 | uses: 1 | tier: archive-candidate | origin: 2026-11-27-204450 -->

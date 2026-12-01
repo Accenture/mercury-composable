@@ -7,4 +7,4 @@
   body, and the timeout text. Lesson: reproduce before theorizing - a harness that tallied outcomes showed that the
   order the elements ended in played no part, and found four neighbours of the reported fault. origin: 2026-11-26-221000.
   → serves: vision-mercury-composable
-  <!-- id: for-each-failure-masked | created: 2026-11-26 | last_used: 2026-11-26 | uses: 1 | tier: working | origin: 2026-11-26-221000 -->
+  <!-- id: for-each-failure-masked | created: 2026-11-26 | last_used: 2026-11-26 | uses: 2 | tier: archive-candidate | origin: 2026-11-26-221000 -->

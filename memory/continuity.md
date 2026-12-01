@@ -67,7 +67,19 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-11-25 | through 2026-11-25-053648.md (ON COMMAND + CADENCE — 12 sessions since 2026-11-20-104438:
+- **last_review:** 2026-11-30 | through 2026-11-30-203747.md (CADENCE + SIZE — 10 sessions since 2026-11-25-053648 and
+  continuity at 1048 lines: `refresh-metadata` refreshed 19 footers, then 3 at a second pass once the review log
+  existed, tier changes 12; archived 1 faded fact (`scheduler-resolver-conditional-claim` - the window's commits
+  touched its paths only in poms and no log relied on it; its substance lives in ADR-0037 and the mini-scheduler
+  guide) and swept 1 completed thread (`transcript-audit-store`) → 2026-Q4; kept 1 as a declaration gap
+  (`node-version-statements-and-ci-runtime`: the session of 2026-11-24-202705 wrote the deployment scripts' Node
+  statement in the convention's form without declaring it - re-affirmed); the squash convention's seventeen clean
+  instances and this block's older entries condensed; invariants not due (10 of 40); stalled none; contradictions
+  none; one drift: [[date-month-year-plugins-rust-twin]] is delivered in Rust (mercury #420) while
+  `skills-reference.md` and the CHANGELOG still said the plugins were in the Java engine for now - corrected the same
+  day by #696, and the thread closed. Live facts 54 → 52;
+  continuity 1048 → 982 lines. Smoke test not run.)
+  Prior: 2026-11-25 | through 2026-11-25-053648.md (ON COMMAND + CADENCE — 12 sessions since 2026-11-20-104438:
   `refresh-metadata` refreshed 13 footers then 5 at a second pass once the review log existed, tier changes 8; archived 2 faded facts (`agent-loop-tool-names-map-to-routes`,
   `graph-failed-resume-readvises` - the window's commits and logs showed no reliance on either; their substance lives in
   ADR-0033 and in the order-assistant graph's own failure handler) and swept 1 completed thread (`agent-essential-tools`)
@@ -77,34 +89,10 @@
   ≥ 40) - the gate [[reverify-invariants-20261125]] raised for Eric; stalled none; contradictions none; the Vision's Track 2
   status row refreshed (hot deployment decided). Live facts 44 → 42 (one gate thread created); continuity 791 → 764
   lines. Smoke test not run.)
-  Prior: 2026-11-20 | through 2026-11-20-104438.md (CADENCE — 12 sessions since 2026-11-18-094338: `refresh-metadata`
-  refreshed 19 footers, tier changes 15; archived 7 faded facts (`playground-webapp-single-source`,
-  `pack-trace-records-engine-parity`, `decimal-result-precision-limit`, `help-edit-needs-bundle-release`,
-  `conv-config-key-not-value-and-parent`, `conv-one-copy-of-shared-tooling`, `conv-ports-adopt-java-release-number`) and swept 2
-  completed threads (`d-override-substitution`, `decimal-precision-rust-twin`) → 2026-Q4; kept 1 as a declaration gap
-  (`otel-optional-service-and-negative-control`: its negative-control method shaped the ask-a-person drive of 2026-11-19-085009);
-  `transcript-audit-store` condensed to its close stub; invariants not due (37 of 40 — due at the next review); stalled none;
-  contradictions none; the Vision's Track 2 status row refreshed (RFC-0014 built and driven). Live facts 46 → 37; continuity
-  860 → 738 lines. Smoke test not run.)
-  Prior: 2026-11-18 | through 2026-11-18-094338.md (CADENCE — 12 sessions since 2026-11-17-055029: `refresh-metadata`
-  refreshed 17 footers; archived 3 faded facts (`playground-panel-name-meta`, `conv-test-fixed-port-outside-ephemeral`,
-  `historical-releases-tags-and-pages`) and swept 3 completed threads (`ai-sdlc-document-ingestion`,
-  `close-stalled-threads-20261114`, `reverify-invariants-20261104`) → 2026-Q4; kept 1 as a declaration gap
-  (`graph-failed-resume-readvises`, applied by `site-notes` in 2026-11-17-113917); invariants not due (25 of 40); stalled none;
-  contradictions none; the Vision's Track 2 status row refreshed (sprint 4 built and accepted). Live facts 49 → 43; continuity
-  869 → 821 lines. Smoke test not run.)
-  Prior: 2026-11-17 | through 2026-11-17-055029.md (ON COMMAND + CADENCE — 10 sessions since 2026-11-14-074819:
-  `refresh-metadata` refreshed 20 footers; swept 3 threads closed 2026-11-05 (`release-4-12-29`, `release-4-12-30`,
-  `scheduler-conditional-claim`); archived 5 faded facts (`scheduler-example-mongodb`, `conv-template-version-sweep`,
-  `conv-library-pins-are-direct-dependencies`, `conv-lab-outside-root-reactor`, `snyk-retired-manifest-placeholders`); kept 4 as
-  declaration gaps (`playground-webapp-single-source`, `scheduler-resolver-conditional-claim`,
-  `conv-config-key-not-value-and-parent`, `conv-one-copy-of-shared-tooling`, each re-affirmed citing the session that relied
-  on it); invariants not due; stalled threads none; contradictions none, one drift note for Eric (the Vision's Track 2 row
-  still says "next the MCP bindings", shipped 2026-11-14); smoke test not run. Live facts 54 → 46; continuity 913 → 823 lines.)
-  Prior: 2026-11-14 | through 2026-11-14-074819.md (SIZE — continuity passed 1000 lines after the ADR work; 11 footers
-  refreshed, tier changes 4; `otel-optional-service-and-negative-control` KEPT as a declaration gap; `ai-sdlc-document-ingestion`
-  stalled → [[close-stalled-threads-20261114]] raised for Eric.)
-  Earlier reviews, each summarized in its own session log: 2026-11-13 (through 2026-11-13-030403; on command: 11 footers,
+  Earlier reviews, each summarized in its own session log: 2026-11-20-104438 (cadence; 7 faded facts archived, 2
+  threads swept; lines 860 → 738), 2026-11-18-094338 (cadence; 3 faded facts archived, 3 threads swept),
+  2026-11-17-055029 (on command + cadence; 5 faded facts archived, 3 threads swept, 4 kept as declaration gaps),
+  2026-11-14-074819 (size; the stalled-thread gate raised), 2026-11-13 (through 2026-11-13-030403; on command: 11 footers,
   6 tier changes, 1 superseded and 1 faded archived; `clean-knowledge-design-over-engine-coverage` promoted to `core` by
   Eric and back from the archive), 2026-11-10-015436 (on command + cadence; 23 footers, 10 tier
   changes, 1 superseded archived, 2 threads swept), 2026-11-04-050444 (cadence; the invariant gate raised), 2026-11-03-010235,
@@ -231,7 +219,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-11-24 | uses: 41 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-11-30 | uses: 44 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -314,34 +302,6 @@
   `hello.remote.relay`). Recorded in the progressive-rendering interop report.
   <!-- id: event-api-local-routes-only | created: 2026-08-30 | last_used: 2026-08-30 | uses: 1 | tier: core | origin: 2026-08-30-050040 -->
 
-- **The mini-scheduler's state resolver picks one instance with a conditional claim in `expires`, and its contract
-  changes only inside the existing `parameters`, where a key that starts with `_` is the system's (Eric, 2026-11-03 and
-  2026-11-04).** The field stores the resolver's requests in a database whose schema follows the contract, so a new
-  header would be a schema change in every field installation. The scheduler sends the asking instance's origin id
-  (`Platform.getInstance().getOrigin()`) as `_origin` in the parameters of `expires` and `start`, logged at startup;
-  it replaced 4.12.28's per-firing `_firing` (Eric's proposal). A slow resolver is retried (`RetryRequest`: 3 s, 3
-  retries, timeouts only, each logged) rather than given a longer timeout. **The claim:** `expires` claims the job in
-  ONE conditional write on a unique key on the job's name, succeeding only when the window has passed or `_origin`
-  already holds the claim, so the database picks one winner and the loser is answered at once. The README's worked
-  examples (PostgreSQL `INSERT ... ON CONFLICT ... DO UPDATE ... WHERE`, MongoDB `updateOne` upsert with the duplicate
-  key as the refusal) each won exactly once per round with 8 instances at the same instant. **What fails, measured
-  2026-11-04:** read-then-write ran a job twice in 10 of 11 simultaneous firings and in 12 of 240 with
-  `deferred.start` (the random delay picks the same second 1 time in 10); a write, a wait and a read-back (Fischer's
-  timed mutual exclusion, Eric's proposal) holds only while every write lands within the wait, and a 1.5 s pause ran
-  both in 20 of 20; an upsert without its condition, or a separate name field with a plain index, lets every instance
-  win, so ACID alone picks no winner; a record lock held while answering makes the loser wait into the scheduler's
-  timeout, the field's incident. **The window:** more than 18 s plus the database's latency (9 s of deferral, 9 s of
-  retries), less than the job's period minus 9 s. `deferred.start` only spreads the questions. **How to apply:**
-  before changing what the scheduler sends the state resolver or the environment store, ask whether a field
-  installation would have to change a schema to accept it; an additive key in `parameters` is the shape. A resolver
-  for more than one instance needs one conditional write, so a second read in it is the smell. **The claim is the ONLY
-  instance picker since 4.12.31 (Eric, 2026-11-20, PR #659, squash `0c60caf7d`, MERGED):** the older `leader.election` - lowest origin id among the
-  schedulers found over a service mesh - was retired because the claim answers the question with the database the
-  resolver already writes to, and a second switch beside it led an AI agent to read the two as combinable; the key is now
-  ignored with a startup warning. Two switches for one question: retire one, do not document the precedence. (ADR-0037,
-  which supersedes ADR-0030; the active environment's decision is carried in it unchanged.)
-  <!-- id: scheduler-resolver-conditional-claim | created: 2026-11-04 | last_used: 2026-11-20 | uses: 6 | tier: archive-candidate | supersedes: scheduler-resolver-contract-in-parameters | origin: 2026-11-04-234824 -->
-
 - **Hot deployment of graph sets: a certified set uploaded to a running engine, registered through the gate on every
   instance on demand through its own record, and removed by name (ADR-0038, accepted 2026-11-25 after the live drive of
   both engines; RFC-0017, Eric's sprint of 2026-11-24).** The unit is the set, named after its one main graph; its
@@ -364,7 +324,7 @@
   provider named on a node must publish the function; the open follow-ups are operational polish - an INFO line when the
   on-demand reconcile registers another instance's deploy, the list entry under off-for-this-run, a stray `.json` WARN,
   the caller address in the deploy line. (ADR-0038)
-  <!-- id: hot-deploy-set-record-on-demand | created: 2026-11-25 | last_used: 2026-11-25 | uses: 1 | tier: working | origin: 2026-11-25-052834 -->
+  <!-- id: hot-deploy-set-record-on-demand | created: 2026-11-25 | last_used: 2026-11-25 | uses: 1 | tier: archive-candidate | origin: 2026-11-25-052834 -->
 
 - **A synchronous fan-out fails as one node: the first failing element in list order decides (the maintainer's
   ruling, 2026-11-26, on a field report).** The three `for_each` skills (`graph.extension`, `graph.task`,
@@ -387,7 +347,7 @@
   first failure and never after; a new fan-out skill reuses `stageFanOutResponses`. `ForEachFailureTest` holds the
   contract (eight tests that failed before the fix) and four sentences of the command reference are pinned to it in the
   claims registry. The Rust twin is mercury #426 (merge `f8ac53f7`, MERGED 2026-11-27, its Increments 216 and 217).
-  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-11-26 | uses: 1 | tier: working | origin: 2026-11-26-223447 -->
+  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-11-27 | uses: 2 | tier: archive-candidate | origin: 2026-11-26-223447 -->
 
 - **A value rendered into a `graph.math` expression is one value where it lands, never more expression (a field
   report, 2026-11-27; #683, squash `c1bfc4fc2`, and the Rust twin mercury #429, merge `bbbc6feb`, both MERGED the
@@ -423,7 +383,7 @@
   AI agent guide's checklist carries both rules (#685, mercury #430). **How to apply:** before documenting what a
   statement does with a construct, probe it - the ternary example written for the guide was right for `DECIMAL`
   and silently wrong for `COMPUTE`, and the probe of both evaluators is what showed it.
-  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-11-27 | uses: 1 | tier: working | origin: 2026-11-27-204450 -->
+  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-11-27 | uses: 1 | tier: archive-candidate | origin: 2026-11-27-204450 -->
 
 - **Essential tools for agent loops: built into the packs with published rows and sandboxes in configuration, or
   bound from a product's own MCP server by recipe (ADR-0036, accepted 2026-11-18 after the live drives and the recipes).**
@@ -458,7 +418,7 @@
   in one form of at most 8192 characters; `robots.txt` is read by the tools' own RFC 9309 reader in a time
   bounded by its length; a `tools.*` setting that is no whole number or no switch stops the pack's start by the
   key's name. The catalog rows are unchanged. The packs' continuity holds the rule (`conv-one-rule-and-a-bound`).
-  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-11-25 | uses: 4 | tier: active | origin: 2026-11-18-094338 -->
+  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-11-30 | uses: 6 | tier: active | origin: 2026-11-18-094338 -->
 
 - **The transcript audit store: every model turn of an agent loop recorded by the pack's helper, off the turn's path,
   in a governed store with a published schema (ADR-0035, accepted 2026-11-17 after the live drive through both packs).**
@@ -502,7 +462,7 @@
   over `system`, `extensions` and `examples` main sources must find only comments.
   **The lift is planned (Eric, 2026-11-20):** the minimum Java moves to 25 once approved ([[java25-baseline]]); until that
   lands the rule holds, and the four refactors of 2026-11-20 (#661, #662) stay valid either way.
-  <!-- id: conv-reentrantlock-not-synchronized | created: 2026-09-14 | last_used: 2026-11-24 | uses: 9 | tier: active | origin: 2026-09-14-230259 -->
+  <!-- id: conv-reentrantlock-not-synchronized | created: 2026-09-14 | last_used: 2026-11-24 | uses: 9 | tier: archive-candidate | origin: 2026-09-14-230259 -->
 
 - **Glance at GitHub's pre-filled squash-dialog title before confirming a squash-merge
   (Eric's feedback, 2026-08-19).** GitHub pre-fills the dialog with title-plus-body text,
@@ -554,47 +514,22 @@
   sent: the agent opened the PR itself with `gh pr create` and announced it without the squash handoff. Guard: a PR the
   agent opens with `gh` still gets the handoff in the message that announces it - the title on its own line and the trailer
   rule for the commit count - and a later commit on the branch re-sends it.
-  Twelfth instance, clean (2026-11-20): PR #659's squash `0c60caf7d`, a two-commit PR, carries the title as handed off and
-  ONE trailer (GitHub's own). The handoff was re-sent in the message that announced the second commit, with the
-  `---------` rule for two commits; this is the shape that works, so keep sending it.
-  Thirteenth instance, clean by construction (2026-11-24): PR #665's squash `5a08d7313`, a one-commit PR, carries the
-  title as handed off and ONE trailer, the commit's own; with one commit the dialog has nothing to trim.
-  Fourteenth instance, clean (2026-11-25): PR #680's squash `0d6bbecc6`, a one-commit PR, carries the title as handed
-  off and ONE trailer; the handoff gave the title on its own line and said nothing needed trimming.
-  Fifteenth instance, clean (2026-11-26): PR #682's squash `1adb6fc5a`, a one-commit PR, carries the title as handed
-  off and ONE trailer. Its description was edited after the raise, on the maintainer's word, and the title was left
-  as it was, so the dialog pre-filled the title the handoff gave.
-  Sixteenth and seventeenth instances, clean (2026-11-27): #683's squash `c1bfc4fc2` and #684's `e9a5adc47`,
-  one-commit PRs the agent opened with `gh` on the maintainer's authorization, each carry the title as raised and
-  ONE trailer. Both were merged before the agent's message announcing them, so no handoff was sent; with one commit
-  the dialog had nothing to trim. The guard stands for a PR of more than one commit.
-  Eighteenth instance, clean (2026-11-27): #685's squash `6cf5a4945`, a three-commit PR, carries the title as
-  handed off and ONE trailer. The handoff was in the message that announced the later commits: the title on its
-  own line and the rule to delete every trailer above the `---------` line.
-  Nineteenth instance, clean (2026-11-27): #686's squash `45711a07a`, a one-commit PR, carries the title as handed
-  off and ONE trailer.
-  Twentieth instance, clean by construction (2026-11-29): #688's squash `54f362b49`, a one-commit PR raised with
-  `gh`, carries the title as raised and ONE trailer. It was one of two pull requests cut from one working tree, one
-  per kind of change (#687 the dependencies), so each dialog pre-filled its own title.
-  Twenty-first instance, clean (2026-11-29): #687's squash `8cbb23951`, a two-commit PR, carries the title as handed
-  off and ONE trailer. The second commit followed the maintainer's review, and the handoff - the title on its own
-  line, every trailer above the `---------` line deleted - was in the message that announced it.
-  Twenty-second instance, clean by construction (2026-11-29): #689's squash `7678f9f39`, a one-commit PR raised with
-  `gh`, carries the title as raised and ONE trailer.
-  Twenty-third instance, clean by construction (2026-11-30): #690's squash `5723c1aca`, a one-commit documentation
-  PR raised with `gh`, carries the title as raised and ONE trailer.
-  Twenty-fourth instance, clean by construction (2026-11-30): #691's squash `f190f0add`, a one-commit documentation
-  PR raised with `gh`, carries the title as raised and ONE trailer.
-  Twenty-fifth instance, clean (2026-11-30): #692's squash `9eb34b346`, a contributor's one-commit PR, carries the
-  commit's title as the review handed it off and ONE trailer, the commit's own. For a contributor's PR the handoff
-  also says what GitHub may add: a `Co-authored-by` line with the commit author's name and address when it cannot
-  link that address to the PR author's account (#570 and #571 carry one, #586 and #692 do not); whether it stays is
-  the maintainer's call in the dialog.
-  Twenty-sixth to twenty-eighth instances, clean by construction (2026-11-30): the squashes of #693 (`b57f75c0d`),
-  #694 (`2a35b4a6c`) and #695 (`ae10da184`), one-commit PRs raised with `gh`, each carry the title as handed off
-  and ONE trailer.
+  Twelfth to thirtieth instances, all clean (2026-11-20 to 2026-12-01; each squash carries the title as handed
+  off and ONE trailer; condensed at the 2026-11-30 review, the record of each is its session log): #659 (two
+  commits; the handoff re-sent in the message that announced the second one, with the `---------` rule - the shape
+  that works, so keep sending it), #665, #680, #682 (its description edited after the raise on the maintainer's
+  word, the title left as it was), #683 and #684 (merged before the agent's message announcing them; one commit
+  each, so nothing to trim), #685 (three commits; the title on its own line and the rule to delete every trailer
+  above the `---------` line, in the message that announced the later commits), #686, #688 and #687 (two pull
+  requests cut from one working tree, one per kind of change, so each dialog pre-filled its own title; #687's
+  second commit followed the maintainer's review and its handoff came with it), #689, #690, #691, #692 (a
+  contributor's one-commit PR, reviewed here: for such a PR the handoff also says what GitHub may add - a
+  `Co-authored-by` line with the commit author's name and address when it cannot link that address to the PR
+  author's account; #570 and #571 carry one, #586 and #692 do not; whether it stays is the maintainer's call in
+  the dialog), #693 to #696 and #697. One commit per PR is clean by construction; the guard stands for a PR of
+  more than one commit.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-11-25 | uses: 141 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-01 | uses: 150 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -623,7 +558,7 @@
   the same separator here (2026-11-27):** on `main` the `---` that closes Unreleased sat above two Documentation entries
   (4 and 5), found when a sixth was added; #684 put it back at the section's end. Relates [[conv-template-version-sweep]] (the
   sibling rule for the version sweep: re-derive, never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-11-25 | uses: 78 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-01 | uses: 87 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -751,7 +686,7 @@
     trusted once the same run has reproduced the findings on the files as they were. Here the round is two pull
     requests, one per kind (#687 the dependencies, #688 the findings).
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-11-24 | uses: 36 | tier: archive-candidate | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-11-30 | uses: 41 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -764,7 +699,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-11-25 | uses: 30 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-11-30 | uses: 37 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -781,7 +716,7 @@
   component, and its release notes say that upgrading accepts Gradle's Terms of Use for it. **How to apply:** when a Node
   line reaches end of life or a new LTS begins, update the stated version and keep the minimum the script's built-ins
   need; `agent-memory.yml` is installed by the agent-memory tool, so check its `actions/checkout` line after an upgrade.
-  <!-- id: node-version-statements-and-ci-runtime | created: 2026-11-24 | last_used: 2026-11-24 | uses: 1 | tier: archive-candidate | origin: 2026-11-24-011921 -->
+  <!-- id: node-version-statements-and-ci-runtime | created: 2026-11-24 | last_used: 2026-11-30 | uses: 2 | tier: active | origin: 2026-11-24-011921 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -818,7 +753,7 @@
   locked ones, in place of `npm ci`; a build of the unchanged sources then reproduced the 16 files. The Rust mirror
   was deployed the same day on the maintainer's word, from the notices branch before its merge (mercury #434,
   merge `93482b0d`).
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-11-26 | uses: 39 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-11-30 | uses: 42 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is a DIRECT
   dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix, 2026-10-12; v4.12.24).** The
@@ -858,7 +793,7 @@
   the verbose trees were compared with and without them ([[conv-upgrade-check-java-baseline]]).
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-11-30 | uses: 12 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-11-30 | uses: 13 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
   machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
@@ -888,7 +823,7 @@
   in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the forwarder's
   `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the test-scoped
   `junit-bom` literal (41 poms).
-  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-020048 -->
+  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 2 | tier: active | origin: 2026-11-30-020048 -->
 
 - **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
   SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
@@ -934,10 +869,26 @@
   change by Maven's model builder on the effective pom, never by reading the file; the notices file is generated,
   never edited, and changes with a package compiled into the bundle; it has no second copy at the project root,
   since the notices travel with the bundle and a root file would travel with no artifact - the License section of
-  the root README points to it (the maintainer, 2026-11-30: "Yes, add it"; #695, squash `ae10da184`). Publishing to Maven
-  Central stays not planned (the thread on it was closed 2026-09-16 and is in the 2026-Q3 archive). Open:
-  [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-195734 -->
+  the root README points to it (the maintainer, 2026-11-30: "Yes, add it"; #695, squash `ae10da184`).
+  **The open ends, ruled the same day (#697, squash `b65675f4e`; the packs' mercury-nodejs #154, merge `7978554`,
+  and mercury-python #93, merge `9745acb`; all MERGED 2026-12-01):**
+  the five `helpers/` modules and the aggregator pom declare the same five elements; each library and helper
+  module carries a copy of `LICENSE` in `src/main/resources/META-INF/`, committed and not copied by the build,
+  because no shared parent pom exists and a test can hold a committed file; every main source carries the
+  header; the exported skill states `license: Apache-2.0`; `LicenseStatementsTest` in
+  `system/ai-contract-provider` holds each module that the root pom lists under the four folders to all of it,
+  and `CONTRIBUTING.md` tells a contributor; the packs' question UI bundle carries its notices as the
+  Playground's does. The starter templates stay as they are (the maintainer: "The spring-boot-starter-parent is
+  used for package management. It is fine to keep."), and the downstream contributor re-runs the scanner for
+  each release. **The copyright holder (the maintainer, 2026-12-01): "Accenture is the organization. Accenture
+  Technology is its technology arm."** `LICENSE` reads `Copyright 2018-2026 Accenture Technology`, as every source
+  header does, in the family's five repositories: a copyright line names Accenture Technology; the organization -
+  a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. The root `LICENSE` and its
+  27 copies change in ONE commit, for the holder or the year: edited alone, the root file failed the guard on
+  every module. It went to `main` with the session memory on the maintainer's word for this touch-up, not as a rule.
+  Publishing to Maven Central stays not planned (the thread on it was closed 2026-09-16 and is in the 2026-Q3
+  archive). Closed: [[license-notices-loose-ends-20261130]].
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-01 | uses: 3 | tier: active | origin: 2026-11-30-195734 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

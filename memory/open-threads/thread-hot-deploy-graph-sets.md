@@ -8,4 +8,4 @@
   of 2026-11-24-235243, 2026-11-25-014915, 2026-11-25-050603 and 2026-11-25-052834).
   → proposal: RFC-0017
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-graph-sets | created: 2026-11-24 | last_used: 2026-11-25 | uses: 4 | tier: active | origin: 2026-11-24-202705 -->
+  <!-- id: hot-deploy-graph-sets | created: 2026-11-24 | last_used: 2026-11-25 | uses: 4 | tier: archive-candidate | origin: 2026-11-24-202705 -->
