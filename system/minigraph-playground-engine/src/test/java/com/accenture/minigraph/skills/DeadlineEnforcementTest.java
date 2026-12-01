@@ -26,6 +26,7 @@ import org.platformlambda.core.system.PostOffice;
 import org.platformlambda.core.util.AppConfigReader;
 import com.accenture.minigraph.start.PlaygroundLoader;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -33,7 +34,7 @@ import java.util.concurrent.TimeoutException;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Deployed-lane proof of the two deadline-alignment fixes:
+ * Deployed-lane proof of the deadline-alignment fixes:
  * <ol>
  * <li>graph.api.fetcher stamps x-ttl from its effective deadline (node ttl, else
  *     model.ttl), so the HTTP client's wire-level read timeout tracks the graph-side
@@ -41,6 +42,10 @@ import static org.junit.jupiter.api.Assertions.*;
  *     it observed on the wire.</li>
  * <li>graph.js arms a GraalVM context interrupt at the same effective deadline, so an
  *     endless script is killed instead of pinning a kernel thread forever.</li>
+ * <li>graph.extension gives a synchronous target's flow the node's deadline plus a margin:
+ *     a flow's timeout must be larger than the timeout of the task that waits for it, or the
+ *     two timers race and the target's "Flow timeout" may answer before the node's own wait
+ *     expires - the target answers with the deadline its flow runs under.</li>
  * </ol>
  */
 class DeadlineEnforcementTest {
@@ -118,6 +123,27 @@ class DeadlineEnforcementTest {
                 "the default script deadline must be 5000 ms: " + response.getBody());
         assertTrue(elapsed >= 5000 && elapsed < 9000,
                 "the default deadline must fire at ~5s (elapsed " + elapsed + " ms)");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aSynchronousTargetOutlivesTheNodeThatWaitsForIt() throws TimeoutException {
+        var response = runGraph("unit-test-ttl-extension", Map.of("items", List.of("a", "b")));
+        assertEquals(200, response.getStatus(), "the two calls must succeed: " + response.getBody());
+        assertInstanceOf(Map.class, response.getBody());
+        var body = (Map<String, Object>) response.getBody();
+        // Both nodes declare ttl 2s, which is how long each waits for its target. The target's flow is
+        // given one second more, so the node's wait always expires first and a target that does not answer
+        // in time is the node's 408 - with the same value the two timers raced
+        assertEquals("3000", String.valueOf(body.get("single")),
+                "a single call's target must run under the node's deadline plus the margin: " + body);
+        assertInstanceOf(List.class, body.get("each"));
+        var each = (List<Map<String, Object>>) body.get("each");
+        assertEquals(List.of("a", "b"), each.stream().map(element -> element.get("item")).toList());
+        for (var element : each) {
+            assertEquals("3000", String.valueOf(element.get("ttl")),
+                    "each element's target must run under the node's deadline plus the margin: " + body);
+        }
     }
 
     private EventEnvelope runGraph(String graphId, Map<String, Object> body) throws TimeoutException {

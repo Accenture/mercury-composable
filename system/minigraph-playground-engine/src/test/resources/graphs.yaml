@@ -22,6 +22,10 @@ graphs:
   - 'unit-test-1'
   - 'unit-test-ttl-wire'
   - 'unit-test-ttl-wire-default'
+  # a synchronous graph.extension target runs under the node's deadline plus a margin: a flow's timeout
+  # must be larger than the timeout of the task that waits for it, or the two timers race
+  - 'unit-test-ttl-sub'
+  - 'unit-test-ttl-extension'
   - 'unit-test-js-deadline'
   - 'unit-test-js-default-deadline'
   - 'unit-test-task-1'
