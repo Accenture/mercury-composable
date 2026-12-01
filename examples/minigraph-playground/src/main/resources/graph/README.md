@@ -11,8 +11,9 @@ provider SDK. Run one helper with `ANTHROPIC_API_KEY` in its environment (its RE
 this application. `-Dllm.peer.port=8087` selects the Node.js helper. In the test scope the same route names resolve
 to a scripted mock (`MockLlmChat`), so the graphs are tested without tokens. The Rust port's Playground example
 (`examples/minigraph-playground` of mercury) ships these JSON models unchanged, compiled by that engine, and drove
-every one of them live (its `docs/test-reports/agent-graphs-live-drive.md`); the hold path's call to a person and
-`plan-assistant` (2026-11-19) reach it in its next increment.
+every one of them live - the hold path's call to a person and `plan-assistant` with the others, on both engines
+through both language packs before the 4.12.31 release (its `docs/test-reports/agent-graphs-live-drive.md` and
+`release-4-12-31-live-drive.md`).
 
 ### `support-triage` - one AI node, the graph decides
 

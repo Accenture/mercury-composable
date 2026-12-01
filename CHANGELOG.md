@@ -616,7 +616,9 @@ entry carries its own note.
     packs, an outage repaired by the sweep, and a resume served by the other pack. `agent-question-ui-live-drive.md`:
     the React UI of the agent-question app through both packs' backends and sign-in against a Keycloak development
     issuer. The Playground example's README and its graph README name the Rust Playground example as the twin that
-    runs the same agent graphs. **Upgrade note:** none.
+    runs the same agent graphs, the hold path's call to a person and `plan-assistant` included, and the record of
+    this release's live drive - both engines, each through both language packs
+    (`docs/test-reports/release-4-12-31-live-drive.md` in that repository). **Upgrade note:** none.
 
 ---
 ## Version 4.12.30, 11/5/2026
