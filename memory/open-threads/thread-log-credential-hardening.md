@@ -15,8 +15,11 @@
     it is, and `log-response-headers` records every header of the answer;
   - no logging configuration shipped here filters or rewrites a message; the maintainer notes that an
     installation may put a credential and PII filter in its logger.
-  **Next:** the maintainer opens the sprint. A proposal goes to the RFC register first
-  ([[conv-proposals-not-in-adr-ledger]]); the Rust engine and the packs' helpers are part of the survey.
+  **Step one, done (2026-12-01, a session of its own on the maintainer's word):** the survey of both engines'
+  log sites and the proposal are RFC-0019 in the register (`docs/arch-decisions/RFC.md`, Open; #704, squash
+  `a90a4e01e`, MERGED the same day); no engine code changed. Its record is 2026-12-01-154609.md.
+  **Next:** the maintainer's ruling on RFC-0019; the packs' helpers and the libraries' own log lines are not
+  surveyed yet ([[conv-proposals-not-in-adr-ledger]]).
   - origin: 2026-12-01-023831
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-01 | uses: 1 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-01 | uses: 2 | tier: working | origin: 2026-12-01-023831 -->

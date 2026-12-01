@@ -314,3 +314,4 @@
 - agent-essential-tools — Essential built-in tools for agent loops (RFC-0013 → ADR-0036) - CLOSED 2026-11-18 (Eric:… — faded — 2026-Q4.md
 - scheduler-resolver-conditional-claim — The mini-scheduler's state resolver picks one instance with a conditional claim in `expire… — faded — 2026-Q4.md
 - transcript-audit-store — The transcript audit store (RFC-0012 → ADR-0035) - CLOSED 2026-11-17 (Eric, after the live… — completed thread, swept — 2026-Q4.md
+- conv-reentrantlock-not-synchronized — Use ReentrantLock, not synchronized, for locks while the build targets Java 21 (a blocked virtual thread pins its carrier inside synchronized; JEP 491 lifts that in JDK 24+) - left to fade on the maintainer's ruling of 2026-12-01; stack-language-java21 and the thread java25-baseline still name the rule — faded — 2026-Q4.md

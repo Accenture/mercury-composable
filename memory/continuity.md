@@ -37,7 +37,11 @@
   and npm. After the tag, on `main`: #700 and #701 - the Playground pages name the Rust twin's hold path, and the
   released CHANGELOG section, which #700 had touched, is the tag's again; #702 and #703 - an `Authorization`
   header's value is out of the tutorial mock's log and masked in the API fetcher's request-header log, with the
-  security-by-design guidance ([[log-credential-hardening]] is the sprint that follows). Origin 2026-12-01-023831.md.
+  security-by-design guidance ([[log-credential-hardening]] is the sprint that follows); #705 - a synchronous
+  `graph.extension` target outlives the node that waits for it ([[flow-timeout-above-task-timeout]]); #704 and
+  #706 - RFC-0019 in the register ([[log-credential-hardening]]), and the register's lists as the docs site reads
+  them; #707 - in CI the reactor build saves its Maven repository under a cache key of its own
+  ([[ci-maven-cache-key-per-job]]). Origin 2026-12-01-023831.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
   v4.12.30 (2026-11-05, lock-step with Rust 4.12.30: the Playground panel name [[playground-panel-name-meta]], the AI
   companion broker with `POST /subscribe` [[conv-one-copy-of-shared-tooling]], `websocket.idle.timeout` in seconds; #620
@@ -80,17 +84,15 @@
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
 - **last_review:** 2026-12-01 | through 2026-12-01-023831.md (SIZE — continuity at 1,068 lines, 3 sessions since
-  2026-11-30-203747: `refresh-metadata` refreshed 5 footers, tier changes 2; archived none and swept none - the
-  eight completed threads wait out the window as stubs; kept 1 as a declaration gap
+  2026-11-30-203747: `refresh-metadata` refreshed 5 footers, tier changes 2; archived 1 faded fact on the
+  maintainer's ruling, "Let it fade" (`conv-reentrantlock-not-synchronized`: 21 sessions without a declared use
+  and no lock code written in the window; the Java baseline fact and the thread `java25-baseline` still name the
+  rule), and swept none - the eight completed threads wait out the window as stubs; kept 1 as a declaration gap
   (`transcript-audit-published-contract`: this window's live drive read the audit store by correlation id and
-  compared its conversation and turn rows with the replies, and its log now declares it); 1 faded fact is NOT
-  archived and waits for the maintainer's ruling (`conv-reentrantlock-not-synchronized`: 21 sessions without a
-  declared use and no lock code written in the window, but the maintainer re-affirmed it on 2026-11-20 after an
-  earlier fade had let `synchronized` back in - whether it becomes `core` is the maintainer's call); the squash convention, the
-  changelog convention's later instances, the bundle convention's applications, the `graph.math` decision and the
-  blueprint's delivered-so-far condensed; invariants not due (13 of 40); stalled none; contradictions none. Live
-  facts 58, three threads created in the window's last session; continuity 1,068 → 956 lines. Smoke test
-  not run.)
+  compared its conversation and turn rows with the replies, and its log now declares it); the squash convention,
+  the changelog convention's later instances, the bundle convention's applications, the `graph.math` decision and
+  the blueprint's delivered-so-far condensed; invariants not due (13 of 40); stalled none; contradictions none.
+  Live facts 58 → 57; continuity 1,068 → 933 lines. Smoke test not run.)
   Prior: 2026-11-30 | through 2026-11-30-203747.md (cadence + size: 1 faded fact archived, 1 thread swept, 1 kept
   as a declaration gap, one drift corrected the same day by #696; lines 1,048 → 982).
   Earlier reviews, each summarized in its own session log: 2026-11-25-053648 (on command + cadence; 2 faded facts archived, 1 thread
@@ -224,7 +226,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-11-30 | uses: 44 | tier: archive-candidate | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-01 | uses: 45 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -376,7 +378,7 @@
   place where data meets a grammar gets the same question - what is this value allowed to be here - before it is
   inserted; a probe over the values a caller can send (a date, a code, an empty string, an operator) is the test,
   and before documenting what a statement does with a construct, probe both evaluators.
-  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-12-01 | uses: 2 | tier: active | origin: 2026-11-27-204450 -->
+  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-12-01 | uses: 3 | tier: active | origin: 2026-11-27-204450 -->
 
 - **Essential tools for agent loops: built into the packs with published rows and sandboxes in configuration, or
   bound from a product's own MCP server by recipe (ADR-0036, accepted 2026-11-18 after the live drives and the recipes).**
@@ -434,28 +436,23 @@
   never content; what a model extracts belongs in the agent's knowledge graph (RFC-0013), not here. (ADR-0035)
   <!-- id: transcript-audit-published-contract | created: 2026-11-17 | last_used: 2026-12-01 | uses: 4 | tier: active | origin: 2026-11-17-094416 -->
 
-## Conventions
+- **A flow's timeout is larger than the timeout of the task that waits for it (the maintainer, 2026-12-01; #705,
+  squash `3434c6be6`, and the Rust twin mercury #439, merge `575a9800`, both MERGED the same day).** `graph.extension` gave a synchronous target's flow exactly the deadline the node
+  waited for the answer, so two timers of one value raced: the node's wait (`Timeout for N ms`) against the
+  target's flow (`Flow timeout for N ms`), both a 408, the message decided by a few milliseconds of scheduling.
+  CI on `main` failed `ForEachFailureTest` on it once, on a commit that changed memory files only. The target's
+  flow now runs under the node's deadline plus `TARGET_MARGIN_MS` - one second, the size of the HTTP client's
+  grace over `x-ttl` - for a single call and for each `for_each` element; the node's wait always expires first,
+  and the target's run ends by its own timeout a second later. **How to apply:** when one party waits for another
+  under a deadline, the waited-for party's own timeout is the larger one, by a margin that scheduling cannot
+  close, never the same value; a test that asserts a timeout's message tests which timer fires, so pin the
+  relation - here the target answers with the `model.ttl` its flow runs under - and not a race's usual outcome;
+  a failure on a commit that cannot have caused it is a race until shown otherwise. Not changed: the asynchronous
+  path, whose wait is already the target's TTL plus its own margin, and the API fetcher's `x-ttl`, which another
+  Mercury application's ingress takes as its own timeout.
+  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-01 | uses: 1 | tier: working | origin: 2026-12-01-023831 -->
 
-- **Use `ReentrantLock`, not `synchronized`, for locks/critical sections while the build targets Java 21
-  (Eric's directive, 2026-09-14).** On Java 21 a virtual thread that blocks inside a `synchronized` block
-  PINS its carrier thread; JEP 491 lifts that only in JDK 24+, and the toolchain intentionally stays on 21
-  until the field runs Java 25 ([[stack-language-java21]]). So lazy-init and shared-state guards use a
-  `ReentrantLock` (try/finally) — it does not pin. Precedent: `RedisHealthProbe` (carries the explicit
-  comment) and the return-route coordinator; applied to the distributed cache's `CacheRuntime`. This
-  decays once the toolchain moves to Java 25 (JEP 491 makes `synchronized` non-pinning). Relates
-  [[virtual-threads-rpc]], [[kafka-clients-kernel-threads]]; applied in [[redis-connection-foundation]].
-  
-  **Re-affirmed 2026-11-20 (Eric), after the rule had faded from the live set:** new code had used `synchronized`
-  again - the snapshot accessor of `ai-contract-provider` (#661), the Playground engine's `ReturnChannel`
-  (2026-11-03), and older `StreamProducer` (sync-over-async demo) and `RedisStateConnection` (minigraph-state-redis);
-  all refactored to `ReentrantLock` with try/finally (#661 and #662, both MERGED 2026-11-20). The rule is live again and applies to every
-  Java source, examples included; test code may use `synchronized` only where pinning is the subject of the test
-  (`VirtualThreadPinningTest`). **How to apply:** a lazy init or a shared-state guard takes a `ReentrantLock`
-  (`lock(); try { ... } finally { unlock(); }`), a wait takes a `Condition`; `grep -rn synchronized --include='*.java'`
-  over `system`, `extensions` and `examples` main sources must find only comments.
-  **The lift is planned (Eric, 2026-11-20):** the minimum Java moves to 25 once approved ([[java25-baseline]]); until that
-  lands the rule holds, and the four refactors of 2026-11-20 (#661, #662) stay valid either way.
-  <!-- id: conv-reentrantlock-not-synchronized | created: 2026-09-14 | last_used: 2026-11-24 | uses: 9 | tier: archive-candidate | origin: 2026-09-14-230259 -->
+## Conventions
 
 - **Glance at GitHub's pre-filled squash-dialog title before confirming a squash-merge, and hand the title over so
   that it cannot go wrong (Eric's feedback, 2026-08-19; the guards grew out of eleven failed squashes to
@@ -475,13 +472,13 @@
   announces it, and a side session's PR needs the same; (7) for a contributor's PR the handoff also says what
   GitHub may add - a `Co-authored-by` line with the commit author's name and address when it cannot link that
   address to the PR author's account - and whether it stays is the maintainer's call in the dialog.
-  **One commit per PR is clean by construction:** the twenty-five squashes from 2026-11-20 to 2026-12-01 (#659 to
-  #703) carry the title as handed off, and all but #698 one trailer. A follow-up that builds on a PR still open
+  **One commit per PR is clean by construction:** the twenty-six squashes this agent handed off from 2026-11-20
+  to 2026-12-01 (#659 to #705) carry the title as handed off, and all but #698 one trailer. A follow-up that builds on a PR still open
   is a draft stacked on it, rebased onto `main` and amended to one commit once the first is merged (#703). Not
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-01 | uses: 151 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-01 | uses: 152 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -649,7 +646,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-01 | uses: 38 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-01 | uses: 39 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -741,7 +738,7 @@
   the verbose trees were compared with and without them ([[conv-upgrade-check-java-baseline]]).
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-11-30 | uses: 13 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-11-30 | uses: 13 | tier: archive-candidate | origin: 2026-10-12-221919 -->
 
 - **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
   machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
@@ -771,7 +768,7 @@
   in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the forwarder's
   `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the test-scoped
   `junit-bom` literal (41 poms).
-  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 2 | tier: active | origin: 2026-11-30-020048 -->
+  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 2 | tier: archive-candidate | origin: 2026-11-30-020048 -->
 
 - **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
   SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
@@ -871,6 +868,25 @@
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
   <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-01 | uses: 14 | tier: active | origin: 2026-10-23-215957 -->
+
+- **A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707, squash `03993bce0`,
+  MERGED the same day).** `actions/setup-java` keys the cache on a hash of the poms alone, has no restore keys and
+  saves nothing on an exact hit, and a cache entry cannot be overwritten. Both jobs of `ci.yml` used that default key,
+  so on every new key the templates job - a few engine modules, done in a minute and a half - saved its repository of
+  about 90 MB first, and the reactor build's save ten minutes later was refused (`Unable to reserve cache`). From the
+  templates job's arrival (#357, 2026-09-10) the reactor build downloaded most of its dependencies from Maven Central
+  on every run, and one failed download - a 502 while Surefire was resolved for the Kotlin example - failed the build
+  check of a docs-only pull request (#706). The build job's key is now the hash of every pom and of the workflow file
+  (`cache-dependency-path`); the templates job keeps the default key and its entry. On the pull request's own run the
+  build job saved 402 MB under the key computed beforehand, against the 89 MB of every earlier entry, and the first
+  run on `main` after the merge saved the same under `main`'s scope. The maintainer on the failure itself: "if it is a
+  maven download issue, it is a GitHub infrastructure issue. It happens occasionally. It is unrelated to our work."
+  **How to apply:** a new job that resolves less than the reactor gets a key of its own or `cache-read-only: true`; to
+  repair a shared key, change the larger job's key, never the smaller job's, since the stale entry otherwise stays
+  until the poms change; `gh cache list` shows each entry's size, and the action's key can be reproduced from the
+  tracked poms (SHA-256 over each file's SHA-256, in a sorted depth-first walk). Seen beside it and not changed:
+  `kotlin-example` alone declares Surefire 3.2.5 (33 poms 3.6.0, ten 3.5.4; Spring Boot 4.2.0 manages 3.6.1).
+  <!-- id: ci-maven-cache-key-per-job | created: 2026-12-01 | last_used: 2026-12-01 | uses: 1 | tier: working | origin: 2026-12-01-023831 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
