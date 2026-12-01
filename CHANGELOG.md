@@ -10,7 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## Unreleased
 
-Nothing yet. Each change merged to `main` after v4.12.31 is listed here; it moves under its release heading when the version is cut.
+Each change merged to `main` after v4.12.31 is listed here; it moves under its release heading when the version is cut.
+
+### Documentation
+
+1. **The Playground example's pages say that the Rust port's example carries the hold path and `plan-assistant`.**
+   The example's `README.md` and its graph `README.md` said that the hold path's call to a person and
+   `plan-assistant` would reach the Rust port's Playground example in its next increment. They are in the Rust
+   port's 4.12.31, so the two examples ship the same seven JSON models; both pages say so and name the record of
+   the live drive of 2026-12-01 - this engine at its 4.12.31 release and the Rust engine, each through the Python
+   pack and through the Node.js pack - which is the Rust repository's
+   `docs/test-reports/release-4-12-31-live-drive.md`. **Upgrade note:** none.
 
 ---
 ## Version 4.12.31, 11/30/2026
@@ -616,9 +626,7 @@ entry carries its own note.
     packs, an outage repaired by the sweep, and a resume served by the other pack. `agent-question-ui-live-drive.md`:
     the React UI of the agent-question app through both packs' backends and sign-in against a Keycloak development
     issuer. The Playground example's README and its graph README name the Rust Playground example as the twin that
-    runs the same agent graphs, the hold path's call to a person and `plan-assistant` included, and the record of
-    this release's live drive - both engines, each through both language packs
-    (`docs/test-reports/release-4-12-31-live-drive.md` in that repository). **Upgrade note:** none.
+    runs the same agent graphs. **Upgrade note:** none.
 
 ---
 ## Version 4.12.30, 11/5/2026
