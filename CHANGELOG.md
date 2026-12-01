@@ -10,7 +10,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## Unreleased
 
-Each change merged to `main` after v4.12.30 is listed here; it moves under its release heading when the version is cut.
+Nothing yet. Each change merged to `main` after v4.12.31 is listed here; it moves under its release heading when the version is cut.
+
+---
+## Version 4.12.31, 11/30/2026
+
+Lock-step with the Rust port, which releases 4.12.31 the same day; the Python and Node.js language packs take the same
+number for the pack half of the agent work. **Agents on the knowledge graph:** the Playground example ships its first
+graphs on the agent loop, each driven live through both language packs - `order-assistant` (Added 1),
+`diagram-assistant` on an MCP server's tool (Added 2), three graphs on the packs' built-in tools (Added 4) and the hold
+path that tells a person about a wait and takes the decision back (Added 5 and 6); `graph.task` carries the graph's id
+and the node's name to the function it calls, for the packs' transcript audit store (Added 3); and the agent loop, the
+transcript audit store and the essential tools are decisions of the ledger (Documentation 11). **Hot deployment:** a
+certified graph set is deployed to a running engine and removed by name, behind two switches that are off by default
+(Added 8, Documentation 5 and 6). **`graph.math` and the fan-out:** a `DECIMAL` result has a precision limit
+(Changed 1), a text value in a number expression is one number (Fixed 8), a `COMPUTE` with a ternary computes its
+branch's value (Fixed 9), four date plugins count in calendar months and years (Added 7), and a failing element of a
+`for_each` fan-out always fails its node (Fixed 7). **The platform:** Spring Boot 4.2.0 (Changed 3), a system property
+resolved as a file value is (Changed 2), the mini-scheduler's `leader.election` retired (Removed 1), and every library
+states its license in its pom, its jar and its sources, with the Playground bundle carrying the notices of the packages
+compiled into it (Changed 4 and 5, Fixed 11). The Playground bundle is rebuilt with React Router 8.5.1, which closes
+three advisories published while this release was prepared (Fixed 12). The guides recommend YAML 1.2.2 for every YAML
+file (Documentation 9).
+
+**Upgrade notes - READ:** a `DECIMAL` result with more than 6 decimal places is rounded to 6 unless its node sets
+`precision` (Changed 1); a graph that computed with text that is not one number fails at that statement (Fixed 8), and
+one that read the result of a `COMPUTE` ternary as a boolean reads a number (Fixed 9); a `for_each` node reports a
+failing element that a later success could mask before (Fixed 7); an application with `leader.election: true` needs the
+state resolver's conditional claim before it runs more than one instance (Removed 1); an application on
+`spring-boot-starter-parent` moves to 4.2.0 with the properties Changed 3 lists, and one that stays on an earlier
+Spring Boot keeps `kafka.version` at 4.4.0; a `-D` value that held a literal `${...}` is resolved (Changed 2). Each
+entry carries its own note.
 
 ### Added
 
@@ -168,7 +198,8 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    `--list`, `--graph`; the answer as the engine gives it; exit 0, 1 on a refusal, 2 on a usage error). Guides: the
    configuration reference's four keys, the AI agent guide's *Hot deployment* section, `server.url` in the skills and
    command references, the first-graph tutorial, the reserved headers, three claims. Design:
-   `draft-design-specs/hot-deploy-undeploy-graph-sets.md`; the Rust twin follows. **Upgrade note:** none - both switches are off,
+   `draft-design-specs/hot-deploy-undeploy-graph-sets.md`; the Rust engine carries the same (mercury #424).
+   **Upgrade note:** none - both switches are off,
    so an engine behaves exactly as before until an installation turns one on; a manifest whose `unpack` folder is the
    hot folder, inside it or above it has its sets skipped with an ERROR once a switch is on; a graph with `server.url`
    on a skill that consumes no `task`, or with a URL that does not resolve to an absolute `http`/`https` URL, is now
@@ -267,8 +298,9 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    skill states `license: Apache-2.0` in its front matter. `LicenseStatementsTest` in `system/ai-contract-provider`
    holds every module that the root pom lists under those four folders, and the root pom, to these statements and
    to the pom elements of the entry above, so a new module cannot arrive without them; `CONTRIBUTING.md` says what
-   a new module needs. No code changed. **Upgrade note:** none - an application that shades Mercury's jars meets a
-   `META-INF/LICENSE` in each, as in most libraries it already shades.
+   a new module needs. The copyright line of `LICENSE`, and so of each copy, names Accenture Technology, the holder
+   every source header names; it said Accenture. No code changed. **Upgrade note:** none - an application that
+   shades Mercury's jars meets a `META-INF/LICENSE` in each, as in most libraries it already shades.
 
 ### Removed
 
@@ -536,7 +568,7 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
    maintainer's ruling of 2026-11-29).** The Java engine's reader (SnakeYAML 2.7, measured through `ConfigReader`) is
    a YAML 1.1 reader: it takes `yes`, `no`, `on` and `off` as booleans, `010` as octal 8, `16_000` as 16000, `1:30`
    as 90, `0b101` as 5, an unquoted date as a moment written in the JVM's time zone, and the merge key. The Rust
-   engine reads YAML 1.2, and the Python and Node.js language packs do from their next release, so a file that uses
+   engine reads YAML 1.2, and the Python and Node.js language packs do from their 4.12.31, so a file that uses
    those forms reads one way in a Java application and another way in the other runtimes. The Configuration
    Reference gains *Writing a YAML file: YAML 1.2.2*, with what to write and what not to write; the AI developer
    guide's invariants, the pre-write checklists of the REST and the Event Script AI agent guides, the two
@@ -552,8 +584,39 @@ Each change merged to `main` after v4.12.30 is listed here; it moves under its r
     at most. A URL is read by the tools' own rules, the same in both packs, written back in one form and refused by
     name otherwise, with `robots.txt` read by the tools' own RFC 9309 reader. And a `tools.*` setting that is no whole
     number or no switch stops the pack's start by the key's name. The configuration table gains the key. **Upgrade
-    note:** none here - the packs' CHANGELOG entries carry it. The page describes the packs once those two pull
-    requests are merged.
+    note:** none here - the packs' CHANGELOG entries carry it. The page describes the packs as of their 4.12.31.
+
+11. **Three more proposals are decisions: ADR-0033 the agent loop, ADR-0035 the transcript audit store and ADR-0036
+    the essential tools for agent loops.** Each was promoted from its RFC after a live drive through both language
+    packs: RFC-0011 on 2026-11-14 (`llm.run` in the engines maps tool names to routes; the model turns and the MCP
+    bindings are the packs'), RFC-0012 on 2026-11-17 (every model turn recorded by the pack's helper, off the turn's
+    path, in a store with a published schema) and RFC-0013 on 2026-11-18 (a tool is built into the packs with a
+    published catalog row, or bound from a product's own MCP server by recipe). With ADR-0034 (Changed 1), ADR-0037
+    (Removed 1) and ADR-0038 (Documentation 6) the ledger gains six entries in this release. The register gains
+    RFC-0012 to RFC-0018; four stay open, each built in the language packs under its proposed defaults: RFC-0014
+    (ask a person), RFC-0015 (a single `llm.chat` call in the audit store), RFC-0016 (attachments on a single call)
+    and RFC-0018 (REST automation in the packs). **Upgrade note:** none - ledger and register entries.
+
+12. **Three guide pages for the agent work the language packs carry.** *Built-in Agent Tools* (`agent-tools.md`):
+    the twelve tools of a pack's `extensions/agent-tools` - files inside one workspace, the web inside an allowlist
+    of sites, a knowledge graph inside one database and a clock - each with its configuration, its catalog row, its
+    refusals and its limits (Documentation 7 and 10 are later changes to this page). *Tools from MCP Servers*
+    (`tools-from-mcp-servers.md`): recipes that give an agent loop a tool an existing MCP server already provides -
+    Git, Time, Fetch, Filesystem, Neo4j's Cypher server, GitHub's hosted server and Playwright - each with the
+    server entry for a pack's MCP binding, the input-schema digests the binding pins and a catalog row rewritten
+    for the graph. *Transcript Audit Schema* (`transcript-audit-schema.md`): the published contract of the
+    transcript audit store, so an installation can query it by transaction, by request and by time, and implement
+    the same contract on its own database. **Upgrade note:** none.
+
+13. **Four more records of live drives, and the agent-graph pages point at the Rust twin.**
+    `agent-loop-trace-lineage.md`: the loop's trace is continuous from the engine into both packs' LLM helper and
+    MCP binding, after the packs left the records a callee leaves. `agent-tool-use-live-drive.md`:
+    `diagram-assistant` on the MCP binding as reshaped on 2026-11-16, a `preload` function per tool.
+    `transcript-audit-live-drive.md`: every model turn of `order-assistant` recorded in PostgreSQL through both
+    packs, an outage repaired by the sweep, and a resume served by the other pack. `agent-question-ui-live-drive.md`:
+    the React UI of the agent-question app through both packs' backends and sign-in against a Keycloak development
+    issuer. The Playground example's README and its graph README name the Rust Playground example as the twin that
+    runs the same agent graphs. **Upgrade note:** none.
 
 ---
 ## Version 4.12.30, 11/5/2026

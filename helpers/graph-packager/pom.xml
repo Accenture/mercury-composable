@@ -9,7 +9,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>graph-packager</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.30</version>
+    <version>4.12.31</version>
     <name>Graph packager - pack, unpack and inspect graph sets</name>
     <description>
         A command line that packs graph models into a graph set: one deterministic .pack file that a build
@@ -82,7 +82,7 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>minigraph-playground-engine</artifactId>
-            <version>4.12.30</version>
+            <version>4.12.31</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.graalvm.polyglot</groupId>

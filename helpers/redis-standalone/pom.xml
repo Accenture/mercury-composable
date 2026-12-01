@@ -9,7 +9,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>redis-standalone</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.30</version>
+    <version>4.12.31</version>
     <name>Standalone redis server for dev</name>
     <description>
         A Redis server that runs standalone for local development and testing, with no Docker image: the
@@ -79,7 +79,7 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>platform-core</artifactId>
-            <version>4.12.30</version>
+            <version>4.12.31</version>
         </dependency>
 
         <!-- Bundles a real redis-server binary (macOS/Linux, arm64+amd64) and runs it as a subprocess,
