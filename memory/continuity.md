@@ -19,18 +19,30 @@
 - **project:** mercury-composable
 - **status:** active, mature framework (Maven reactor)
 - **repo:** github.com/Accenture/mercury-composable (official — source of truth)
-- **latest_release:** v4.12.30 (2026-11-05 23:41:17Z — lock-step with Rust 4.12.30: the Playground panel name from
-  `playground.panel.name` (#617, [[playground-panel-name-meta]]), the AI companion broker - renamed from the Playground session
-  broker, kept once in `templates/starter-graph`, with `POST /subscribe` - and the AI agent guide's recommended collaboration
-  start (#618, [[conv-one-copy-of-shared-tooling]]), `websocket.idle.timeout` documented in seconds (#619); release PR #620
-  squash `ea06d6bc` = tag; the GitHub release published, its notes the CHANGELOG section. **READ:** a note naming
-  `scripts/playground-session-broker.mjs` names `scripts/ai-companion-broker.mjs`, run from `templates/starter-graph`; a
-  `websocket.idle.timeout` written as minutes is multiplied by 60. Sweep 52 build files / 118 plus the lab's three literals.
-  Readiness: `mvn -o clean install` 277 suites, 3007 tests, 0 failures. Rust 4.12.30 the same day (mercury #409 merge
-  `852c2977` = tag, thirteen crates). The packs stay at 4.12.21. **Field result 2026-11-06: Sonar reported five new-code smells,
-  one a Blocker, and the field's pipeline rejected the build; closed by #622 (squash `4b92dd2b`, [[conv-sonar-gate-heuristics]]),
-  which Eric patches into the field's pipeline - no new release.** Origin 2026-11-05-234314.md.
+- **latest_release:** v4.12.31 (2026-12-01 04:10:11Z — lock-step with Rust 4.12.31 and the language packs' 4.12.31: the
+  Playground example's agent graphs with the hold path that tells a person about a wait (ADR-0033, ADR-0035, ADR-0036,
+  RFC-0014), hot deployment of graph sets ([[hot-deploy-set-record-on-demand]]), `graph.math` on text values and
+  ternaries with the `DECIMAL` precision limit ([[math-text-value-one-value]]), a fan-out's first failure
+  ([[fan-out-first-failure-decides]]), the month and year date plugins, Spring Boot 4.2.0
+  ([[conv-upgrade-check-java-baseline]]), the license statements ([[conv-artifacts-state-their-own-license]]) and React
+  Router 8.5.1 in the Playground bundle; release PR #699 squash `c3117185a` = tag; the GitHub release published, its notes
+  the CHANGELOG section. **READ:** a `DECIMAL` result with more than 6 decimal places is rounded unless its node sets
+  `precision`; text that is not one number fails a number expression; a `COMPUTE` with a ternary yields its branch's
+  number; a failing `for_each` element fails its node; `leader.election: true` needs the state resolver's conditional
+  claim before a second instance; Spring Boot 4.2.0 on `spring-boot-starter-parent`; a `-D` value holding a literal
+  `${...}` is resolved. Sweep 52 build files / 119 plus the lab's three literals. Readiness: `mvn -o clean install` 291
+  suites, 3,124 tests, 0 failures. Driven live the same day, after the tag, beside the Rust engine and through both
+  packs (the Rust repository's `docs/test-reports/release-4-12-31-live-drive.md`): every scenario passed, nothing found
+  in this engine. Rust 4.12.31 the same day (mercury #436 merge `94ac6176` = tag, thirteen crates); the packs on PyPI
+  and npm. After the tag, on `main`: #700 and #701 - the Playground pages name the Rust twin's hold path, and the
+  released CHANGELOG section, which #700 had touched, is the tag's again; #702 and #703 - an `Authorization`
+  header's value is out of the tutorial mock's log and masked in the API fetcher's request-header log, with the
+  security-by-design guidance ([[log-credential-hardening]] is the sprint that follows). Origin 2026-12-01-023831.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
+  v4.12.30 (2026-11-05, lock-step with Rust 4.12.30: the Playground panel name [[playground-panel-name-meta]], the AI
+  companion broker with `POST /subscribe` [[conv-one-copy-of-shared-tooling]], `websocket.idle.timeout` in seconds; #620
+  squash `ea06d6bc`; 3007 tests; the field's Sonar rejected it on five new-code smells, closed by #622 without a new
+  release; origin 2026-11-05-234314) ·
   v4.12.29 (2026-11-05, Java only: the scheduler's conditional claim keyed on `_origin` #612/#613/#615, the agent loop and
   RFC-0011 step 3 #605/#606/#609/#611, `TargetRoute` a record #614; #616 squash `39c90da8`; 3002 tests; origin 2026-11-05-065411) ·
   v4.12.28 (2026-11-03, Java only: the scheduler's `RetryRequest` and `_firing` #603, the LLM relay's folder #601; #604 squash
@@ -67,29 +79,22 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-11-30 | through 2026-11-30-203747.md (CADENCE + SIZE — 10 sessions since 2026-11-25-053648 and
-  continuity at 1048 lines: `refresh-metadata` refreshed 19 footers, then 3 at a second pass once the review log
-  existed, tier changes 12; archived 1 faded fact (`scheduler-resolver-conditional-claim` - the window's commits
-  touched its paths only in poms and no log relied on it; its substance lives in ADR-0037 and the mini-scheduler
-  guide) and swept 1 completed thread (`transcript-audit-store`) → 2026-Q4; kept 1 as a declaration gap
-  (`node-version-statements-and-ci-runtime`: the session of 2026-11-24-202705 wrote the deployment scripts' Node
-  statement in the convention's form without declaring it - re-affirmed); the squash convention's seventeen clean
-  instances and this block's older entries condensed; invariants not due (10 of 40); stalled none; contradictions
-  none; one drift: [[date-month-year-plugins-rust-twin]] is delivered in Rust (mercury #420) while
-  `skills-reference.md` and the CHANGELOG still said the plugins were in the Java engine for now - corrected the same
-  day by #696, and the thread closed. Live facts 54 → 52;
-  continuity 1048 → 982 lines. Smoke test not run.)
-  Prior: 2026-11-25 | through 2026-11-25-053648.md (ON COMMAND + CADENCE — 12 sessions since 2026-11-20-104438:
-  `refresh-metadata` refreshed 13 footers then 5 at a second pass once the review log existed, tier changes 8; archived 2 faded facts (`agent-loop-tool-names-map-to-routes`,
-  `graph-failed-resume-readvises` - the window's commits and logs showed no reliance on either; their substance lives in
-  ADR-0033 and in the order-assistant graph's own failure handler) and swept 1 completed thread (`agent-essential-tools`)
-  → 2026-Q4; kept 1 as a declaration gap (`agent-tools-built-or-bound`: the drive of 2026-11-25-050603 relied on the pack's
-  built-in tools as the `server.url` provider without declaring it - re-affirmed); `hot-deploy-graph-sets` closed with its stub
-  (ADR-0038 merged); invariants DUE (49 sessions since 2026-11-13-031614
-  ≥ 40) - the gate [[reverify-invariants-20261125]] raised for Eric; stalled none; contradictions none; the Vision's Track 2
-  status row refreshed (hot deployment decided). Live facts 44 → 42 (one gate thread created); continuity 791 → 764
-  lines. Smoke test not run.)
-  Earlier reviews, each summarized in its own session log: 2026-11-20-104438 (cadence; 7 faded facts archived, 2
+- **last_review:** 2026-12-01 | through 2026-12-01-023831.md (SIZE — continuity at 1,068 lines, 3 sessions since
+  2026-11-30-203747: `refresh-metadata` refreshed 5 footers, tier changes 2; archived none and swept none - the
+  eight completed threads wait out the window as stubs; kept 1 as a declaration gap
+  (`transcript-audit-published-contract`: this window's live drive read the audit store by correlation id and
+  compared its conversation and turn rows with the replies, and its log now declares it); 1 faded fact is NOT
+  archived and waits for the maintainer's ruling (`conv-reentrantlock-not-synchronized`: 21 sessions without a
+  declared use and no lock code written in the window, but the maintainer re-affirmed it on 2026-11-20 after an
+  earlier fade had let `synchronized` back in - whether it becomes `core` is the maintainer's call); the squash convention, the
+  changelog convention's later instances, the bundle convention's applications, the `graph.math` decision and the
+  blueprint's delivered-so-far condensed; invariants not due (13 of 40); stalled none; contradictions none. Live
+  facts 58, three threads created in the window's last session; continuity 1,068 → 956 lines. Smoke test
+  not run.)
+  Prior: 2026-11-30 | through 2026-11-30-203747.md (cadence + size: 1 faded fact archived, 1 thread swept, 1 kept
+  as a declaration gap, one drift corrected the same day by #696; lines 1,048 → 982).
+  Earlier reviews, each summarized in its own session log: 2026-11-25-053648 (on command + cadence; 2 faded facts archived, 1 thread
+  swept, the invariant gate raised and walked the same day), 2026-11-20-104438 (cadence; 7 faded facts archived, 2
   threads swept; lines 860 → 738), 2026-11-18-094338 (cadence; 3 faded facts archived, 3 threads swept),
   2026-11-17-055029 (on command + cadence; 5 faded facts archived, 3 threads swept, 4 kept as declaration gaps),
   2026-11-14-074819 (size; the stalled-thread gate raised), 2026-11-13 (through 2026-11-13-030403; on command: 11 footers,
@@ -219,7 +224,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-11-30 | uses: 44 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-11-30 | uses: 44 | tier: archive-candidate | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -350,40 +355,28 @@
   <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-11-27 | uses: 2 | tier: archive-candidate | origin: 2026-11-26-223447 -->
 
 - **A value rendered into a `graph.math` expression is one value where it lands, never more expression (a field
-  report, 2026-11-27; #683, squash `c1bfc4fc2`, and the Rust twin mercury #429, merge `bbbc6feb`, both MERGED the
-  same day).** A
-  `{selector}` is rendered into a statement before it is parsed (ADR-0025's first finding), and in a number
-  expression - a `DECIMAL`, or a `COMPUTE` or `IF` without a comparison or boolean operator - a text value was
-  inserted as written, so the evaluator parsed it as expression: an ISO date computed as a subtraction (`2025-07-15`
-  gave `2003`), a later date compared as the earlier one inside a `DECIMAL` ternary test, `max(1,2)` gave `2`, a
-  value carrying `>` turned a `COMPUTE` into a boolean, each without an error, on both engines. The rule,
-  `ExpressionSource` (the JSONPath source's rule of ADR-0031 applied to the math dialect): in a number expression a
-  text value is the one number it spells, in any form the lexer reads as a number literal, and any other text fails
-  the statement with a 400 naming the selector and not the value; inside quotes the author wrote, a value is that
-  literal's text, escaped; next to a `.` a text value is a name or digits; `true`, `false` and `null` as text keep
-  their reading; a `COMPUTE`'s kind is decided by the statement as written. Other text is REFUSED, not quoted:
-  quoted, a `DECIMAL` ternary test such as `{code} == 'A4352'` would work for an alphanumeric code and fail for an
-  all-digit one, a failure that depends on the data; refused, it fails on the first run and the author writes the
-  quotes. The report's third ask needed no change: on the REST path a failed evaluation is already logged at ERROR
-  by the flow's exception handler; INFO only is a Playground session, where the failure goes to the person.
+  report, 2026-11-27; #683 and #686, the Rust twins mercury #429 and #431, all MERGED the same day).** A
+  `{selector}` is rendered into a statement before it is parsed, and a text value used to be inserted as written,
+  so the evaluator parsed it as expression: an ISO date computed as a subtraction, `max(1,2)` gave `2`, a value
+  carrying `>` turned a `COMPUTE` into a boolean, each without an error, on both engines. The rule,
+  `ExpressionSource` (ADR-0031's rule for a JSONPath source applied to the math dialect): in a number expression -
+  a `DECIMAL`, or a `COMPUTE` or `IF` without a comparison or boolean operator - a text value is the one number
+  it spells, in any form the lexer reads as a number literal, and any other text fails the statement with a 400
+  naming the selector and not the value; inside quotes the author wrote, a value is that literal's text, escaped;
+  next to a `.` a text value is a name or digits; `true`, `false` and `null` as text keep their reading; a
+  `COMPUTE`'s kind is decided by the statement as written. Other text is REFUSED, not quoted: quoted, a ternary
+  test such as `{code} == 'A4352'` would work for an alphanumeric code and fail for an all-digit one, a failure
+  that depends on the data. **A statement that carries a ternary is a number statement in a `COMPUTE` as in a
+  `DECIMAL`** (the maintainer's ruling the same day): the branch's value, text one number or inside quotes, a
+  boolean result refused by name; quotes make a string, not a text comparison - two strings that are both
+  canonical numbers still compare as numbers. On the REST path a failed evaluation is logged at ERROR by the
+  flow's exception handler; INFO only is a Playground session, where the failure goes to the person.
   **How to apply:** a statement that evaluates an expression renders it through `ExpressionSource` with its kind,
   never through `substituteVarIfAny`, which stays for `RESET`, `DELAY`, jump targets and mapping sources; a new
   place where data meets a grammar gets the same question - what is this value allowed to be here - before it is
-  inserted; a number form is whatever the lexer reads, so nothing that computed changes; and a probe over the
-  values a caller can send (a date, a code, an empty string, an operator) is the test, since the engine's 312
-  earlier tests passed before and after.
-  **Extended the same day, on the maintainer's question and ruling ("for consistency, can we update the COMPUTE
-  module to handle ternary operator with the same behavior as DECIMAL?"; #686, squash `45711a07a`, and the Rust
-  twin mercury #431, merge `a400233f`, both MERGED 2026-11-27):** a `COMPUTE` whose text carried a comparison was a boolean statement whatever else it
-  held, so a number a ternary picked was read as its truth - `2 > 3 ? 100 : 50` stored `true`, where a `DECIMAL`
-  stored `50`. Now a statement that carries a ternary (a question mark outside a string literal,
-  `ExpressionSource.hasTernary`) is a number statement in a `COMPUTE` as in a `DECIMAL`: the branch's value, text
-  one number or inside quotes, a boolean result refused by name. Two things the pages now also say: quotes make a
-  string, not a text comparison (two strings that are both canonical numbers still compare as numbers), and the
-  AI agent guide's checklist carries both rules (#685, mercury #430). **How to apply:** before documenting what a
-  statement does with a construct, probe it - the ternary example written for the guide was right for `DECIMAL`
-  and silently wrong for `COMPUTE`, and the probe of both evaluators is what showed it.
-  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-11-27 | uses: 1 | tier: archive-candidate | origin: 2026-11-27-204450 -->
+  inserted; a probe over the values a caller can send (a date, a code, an empty string, an operator) is the test,
+  and before documenting what a statement does with a construct, probe both evaluators.
+  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-12-01 | uses: 2 | tier: active | origin: 2026-11-27-204450 -->
 
 - **Essential tools for agent loops: built into the packs with published rows and sandboxes in configuration, or
   bound from a product's own MCP server by recipe (ADR-0036, accepted 2026-11-18 after the live drives and the recipes).**
@@ -439,7 +432,7 @@
   audit must know at the end of a run travels in the working record, never in a second key or a second write; a new fact is
   a field of the turn's facts and a column in both packs' schema and the published page; the engine adds identity headers,
   never content; what a model extracts belongs in the agent's knowledge graph (RFC-0013), not here. (ADR-0035)
-  <!-- id: transcript-audit-published-contract | created: 2026-11-17 | last_used: 2026-11-24 | uses: 3 | tier: archive-candidate | origin: 2026-11-17-094416 -->
+  <!-- id: transcript-audit-published-contract | created: 2026-11-17 | last_used: 2026-12-01 | uses: 4 | tier: active | origin: 2026-11-17-094416 -->
 
 ## Conventions
 
@@ -464,72 +457,31 @@
   lands the rule holds, and the four refactors of 2026-11-20 (#661, #662) stay valid either way.
   <!-- id: conv-reentrantlock-not-synchronized | created: 2026-09-14 | last_used: 2026-11-24 | uses: 9 | tier: archive-candidate | origin: 2026-09-14-230259 -->
 
-- **Glance at GitHub's pre-filled squash-dialog title before confirming a squash-merge
-  (Eric's feedback, 2026-08-19).** GitHub pre-fills the dialog with title-plus-body text,
-  and stray words can survive into the immutable commit title — PR #283's squash
-  `1685842c` landed as "…cannot drop a span  Body (#283)" (a leaked "Body" + double
-  space). Trim the pre-filled title to the intended one-liner on every squash; same
-  review moment as the co-author-trailer dedup rule in AGENTS.md.
-  Second instance: PR #328's squash `fd7f14f5` landed the agent's PR-handoff PREAMBLE in the
-  title ("docs/deck-benchmark-study (e385eec2, 55ab58e1 + logs), title Deck slide 13 …").
-  Agent-side guard adopted 2026-09-07: in PR handoff text, give the title its own line/code
-  block — never inline after branch/commit metadata, so a dialog paste cannot drag it along.
-  Third instance, a new cause (2026-10-21): PR #571's squash `e269a3cb` landed with the PR's STALE
-  title, "…export the graph as a PNG or an SVG image". The review had dropped the SVG export, but
-  `gh pr edit` is refused for the EMU account, so the PR still carried the old title and the dialog
-  pre-filled it. Agent-side guard: when the agent cannot update a PR's title itself, the handoff
-  says that the title on GitHub is now wrong and must be replaced in the squash dialog.
-  Fourth instance, the trailer (2026-10-24): PR #586's squash `356b5190` carries the same `Co-Authored-By` line three
-  times, from the contributor's commit and the agent's two commits pushed onto the PR branch. The first guard recorded for
-  it, leaving the trailer off a commit on a PR branch, was WRONG: #588's squash `5b5cab91` then carried none, because
-  GitHub builds the squash message from the commits' messages and does not copy the PR body's footer. Guard: every commit
-  keeps the trailer, and the squash dialog trims the copies to one, the same review moment as the title.
-  Fifth instance, where the extra copy comes from (2026-10-24): PR #591's squash `ca2344ae` carries three - one from each of
-  its two commits and GitHub's own `Co-authored-by` below a `---------` line, which GitHub adds for a multi-commit squash. A
-  clean squash keeps that last line alone (`138ae1be`), so the dialog holds one copy per commit plus one; the handoff says
-  to delete everything above the `---------` line's trailer.
-  Sixth instance, a handoff that went stale (2026-10-29): PR #595's squash `f950a4bd` carries three. The handoff, given when
-  the PR held one commit, said to keep one `Co-Authored-By` line. A second commit was then pushed for round 5 without
-  re-sending the handoff, so it no longer named the `---------` rule. Guard: a commit pushed onto an open PR re-sends the
-  squash handoff, with the title on its own line and the trailer rule for the current commit count.
-  Seventh instance, a PR whose kind changed after it opened (2026-10-30): PR #598 was opened as docs-only, then gained a
-  `refactor` commit (the schema cache retired, a config key retired). The handoff gave a replacement title and the
-  `---------` rule, but squash `d6319a3a` landed with the earlier `docs(minimalist-kafka)` title and four trailers, so
-  `git log` shows a behaviour change as a docs change (the CHANGELOG states it correctly). Guard: once a PR is open, a
-  change of another kind - a behaviour change on a docs PR - goes in a PR of its own, so its title is right by
-  construction and the dialog has nothing to fix.
-  Eighth instance, the rule was in the handoff (2026-10-30): PR #599's squash `a5bd2bf6` carries three trailers. The
-  handoff, re-sent for the second commit, gave the title on its own line and said to delete everything above the
-  `---------` line; the title held, the trailer step did not. So a handoff alone does not reliably fix the body. What would
-  fix it by construction (not yet chosen by Eric): squash the PR branch to one commit before the merge handoff, so the dialog
-  pre-fills one trailer, or set the repository's squash-message default to the PR title and description, with the trailer
-  once in the PR body's footer (the fourth instance shows a commit-based default never copies it).
-  Ninth instance (2026-11-04): PR #605's squash `b4e0f35d` carries five trailers - one per commit of four, plus GitHub's -
-  with the `---------` rule in the handoff, after Eric chose to keep the commits rather than have the branch squashed.
-  The title held; the body's trim did not. The repository default (the PR title and description) remains the open fix.
-  Tenth instance (2026-11-04): PR #610's squash `89ffe5d9`, a two-commit PR that a side session opened, carries two
-  `Co-Authored-By` lines, one per commit; the title held. A side session's PR needs the same handoff rule.
-  Eleventh instance (2026-11-14): PR #628's squash `97c87145f`, a two-commit docs PR, carries three - one per commit plus
-  GitHub's below the `---------` line; the title held; Eric noted afterwards that he forgot to trim. The handoff was never
-  sent: the agent opened the PR itself with `gh pr create` and announced it without the squash handoff. Guard: a PR the
-  agent opens with `gh` still gets the handoff in the message that announces it - the title on its own line and the trailer
-  rule for the commit count - and a later commit on the branch re-sends it.
-  Twelfth to thirtieth instances, all clean (2026-11-20 to 2026-12-01; each squash carries the title as handed
-  off and ONE trailer; condensed at the 2026-11-30 review, the record of each is its session log): #659 (two
-  commits; the handoff re-sent in the message that announced the second one, with the `---------` rule - the shape
-  that works, so keep sending it), #665, #680, #682 (its description edited after the raise on the maintainer's
-  word, the title left as it was), #683 and #684 (merged before the agent's message announcing them; one commit
-  each, so nothing to trim), #685 (three commits; the title on its own line and the rule to delete every trailer
-  above the `---------` line, in the message that announced the later commits), #686, #688 and #687 (two pull
-  requests cut from one working tree, one per kind of change, so each dialog pre-filled its own title; #687's
-  second commit followed the maintainer's review and its handoff came with it), #689, #690, #691, #692 (a
-  contributor's one-commit PR, reviewed here: for such a PR the handoff also says what GitHub may add - a
-  `Co-authored-by` line with the commit author's name and address when it cannot link that address to the PR
-  author's account; #570 and #571 carry one, #586 and #692 do not; whether it stays is the maintainer's call in
-  the dialog), #693 to #696 and #697. One commit per PR is clean by construction; the guard stands for a PR of
-  more than one commit.
+- **Glance at GitHub's pre-filled squash-dialog title before confirming a squash-merge, and hand the title over so
+  that it cannot go wrong (Eric's feedback, 2026-08-19; the guards grew out of eleven failed squashes to
+  2026-11-14, each in its session log).** GitHub pre-fills the dialog from the commit or the PR title plus every
+  commit's message, and a stray word, a stale title or a trailer per commit survives into the immutable commit.
+  **What went wrong:** a leaked word in the title (#283); the handoff's preamble pasted into the title (#328); a
+  PR's stale title when `gh pr edit` was refused (#571); the same `Co-Authored-By` line once per commit plus
+  GitHub's own below a `---------` line (#586, #591, #595, #599, #605, #610, #628, and #572 and #698, Dependabot
+  pull requests that needed a second commit); no trailer at all when it was left off the commits (#588); a `docs`
+  title on a PR that had gained a behaviour change (#598).
+  **The guards:** (1) the handoff gives the title on its own line in a code block, never inline after branch or
+  commit metadata; (2) when the agent cannot update a PR's title, the handoff says that the title on GitHub is
+  wrong and must be replaced in the dialog; (3) every commit keeps the trailer, and for a PR of more than one
+  commit the handoff says to delete every trailer above the `---------` line; (4) a commit pushed onto an open PR
+  re-sends the handoff for the current commit count; (5) a change of another kind goes in a PR of its own, so its
+  title is right by construction; (6) a PR the agent opens with `gh` gets the handoff in the message that
+  announces it, and a side session's PR needs the same; (7) for a contributor's PR the handoff also says what
+  GitHub may add - a `Co-authored-by` line with the commit author's name and address when it cannot link that
+  address to the PR author's account - and whether it stays is the maintainer's call in the dialog.
+  **One commit per PR is clean by construction:** the twenty-five squashes from 2026-11-20 to 2026-12-01 (#659 to
+  #703) carry the title as handed off, and all but #698 one trailer. A follow-up that builds on a PR still open
+  is a draft stacked on it, rebased onto `main` and amended to one commit once the first is merged (#703). Not
+  chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
+  commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-01 | uses: 150 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-01 | uses: 151 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -547,18 +499,16 @@
   nodes carry one of the three skills"; re-counting before repeating it in the CHANGELOG gave **64**,
   and `e6447ceb~1` shows it was never 67 (the 65th at HEAD is a deliberate negative fixture from that
   PR). Both errors came from writing out of recollection of my own work instead of out of the
-  repository. Corrected in both places via PR #411. **Third instance, a placement error (2026-10-21):** #572 and #574 each
-  appended their entry to the first `### Fixed` below `## Unreleased`, which belonged to the SHIPPED 4.12.25 section, because
-  Unreleased had no Fixed heading yet; #575 moved both. Before adding an entry, confirm its heading lies between `## Unreleased`
-  and the first `## Version`, and add the heading when it is missing; after the edit, every released section still diffs empty
-  against `git show <its tag>:CHANGELOG.md`. **Fourth instance, a separator (2026-10-22, the Rust repo):** RFC-0010 WP3's
-  Changed 5, appended at the end of the Unreleased section, landed below the `---` that closes it (merged in mercury #391; WP4
-  moved it back). The released sections still diffed empty, so that check does not catch it. After an append at the end of
-  Unreleased, also confirm that the `---` directly precedes the first `## Version`, as it does at the tag. **Fifth instance,
-  the same separator here (2026-11-27):** on `main` the `---` that closes Unreleased sat above two Documentation entries
-  (4 and 5), found when a sixth was added; #684 put it back at the section's end. Relates [[conv-template-version-sweep]] (the
-  sibling rule for the version sweep: re-derive, never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-01 | uses: 87 | tier: active | origin: 2026-09-17-183008 -->
+  repository. Corrected in both places via PR #411. **Four placement errors since (2026-10-21 to 2026-12-01; #575, mercury #391,
+  #684 and #701 repaired them), and the checks they left:** an entry's heading lies between `## Unreleased` and the
+  first `## Version`, and is added when it is missing; after an append at the end of Unreleased the `---` still
+  directly precedes the first `## Version`; every released section diffs empty against
+  `git show <its tag>:CHANGELOG.md`, run against the NEWEST tag; and before a `## Version` section is edited the
+  remote is asked whether its tag exists (`git ls-remote --tags origin 'v<version>'`) - a merge message is not
+  evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
+  under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
+  never carry the prior count forward).
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-01 | uses: 88 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -686,7 +636,7 @@
     trusted once the same run has reproduced the findings on the files as they were. Here the round is two pull
     requests, one per kind (#687 the dependencies, #688 the findings).
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-11-30 | uses: 41 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-01 | uses: 42 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -699,7 +649,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-11-30 | uses: 37 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-01 | uses: 38 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -741,19 +691,17 @@
   the ignored `dist/`, which compares with the committed bundle (`public/assets`, `template/playground.html`) and with the Rust
   copy, maps excluded, without touching a tracked file; both were byte-identical. Relates [[minigraph-dev-mode-app-shape]] (the deploy layout:
   only the entry page moved out of `public/`).
-  **Applied 2026-11-26 (the fan-out failure fix, [[fan-out-first-failure-decides]]):** three help pages edited; a
-  build of the sources reproduced every other committed file, and `npm run release` changed one chunk, its map and
-  the entry page. The Rust mirror (`npm run release:rust`) waits for the twin.
-  **Applied 2026-11-27 ([[math-text-value-one-value]]):** one help page edited; `npm run release` changed one chunk
-  (`index-CHGht2_6`), its map and the entry page; `npm run release:rust` after the merge deployed the same chunk and
-  the 45 help pages to the Rust repository for the twin.
-  **Applied 2026-11-30 (the third-party notices, #693, [[conv-artifacts-state-their-own-license]]):** `build.license`
-  adds one file to the bundle, `THIRD-PARTY-LICENSES.md`, and no chunk changes. When nothing may be downloaded,
-  comparing `node_modules/.package-lock.json` with `package-lock.json` shows whether the installed packages are the
-  locked ones, in place of `npm ci`; a build of the unchanged sources then reproduced the 16 files. The Rust mirror
-  was deployed the same day on the maintainer's word, from the notices branch before its merge (mercury #434,
-  merge `93482b0d`).
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-11-30 | uses: 42 | tier: active | origin: 2026-10-02-015208 -->
+  **Applied (each in its session log):** 2026-11-26, three help pages for the fan-out failure fix; 2026-11-27,
+  one page for [[math-text-value-one-value]], with `release:rust` after the merge; 2026-11-30, the third-party
+  notices (#693, [[conv-artifacts-state-their-own-license]]) - `build.license` adds `THIRD-PARTY-LICENSES.md` and
+  changes no chunk, and comparing `node_modules/.package-lock.json` with `package-lock.json` stands in for
+  `npm ci` when nothing may be downloaded; 2026-12-01, a security update of React Router (#698, mercury #435) -
+  the lock file's diff shows what an install fetches, `npm ci --offline` names what the cache lacks,
+  `mvn install` without `clean` leaves the old chunks in `target/classes`, and a release preparation reads the
+  open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
+  request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
+  webapp's own Markdown renderer run in Node, in place of a browser.
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-01 | uses: 43 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is a DIRECT
   dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix, 2026-10-12; v4.12.24).** The
@@ -888,7 +836,41 @@
   every module. It went to `main` with the session memory on the maintainer's word for this touch-up, not as a rule.
   Publishing to Maven Central stays not planned (the thread on it was closed 2026-09-16 and is in the 2026-Q3
   archive). Closed: [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-01 | uses: 3 | tier: active | origin: 2026-11-30-195734 -->
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-01 | uses: 4 | tier: active | origin: 2026-11-30-195734 -->
+
+- **Release version sweeps must include the starter templates (2026-09-11).** The Java
+  sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
+  `templates/*` module carries a standalone pom (literal engine versions, like the Snyk
+  placeholders) AND a Gradle build with a single `def mercuryVersion = '<version>'`
+  literal. Mercury artifacts are NOT on Maven Central — the templates' Gradle builds
+  resolve engine artifacts from mavenLocal (the reactor `mvn install`), which is also why
+  ci.yml's templates-gradle job installs the engine modules first. Since v4.12.8 the sweep
+  is BUILD FILES ONLY (40 at that release): template READMEs and all guide prose use the
+  `x.y.z` placeholder with an explainer line (Eric's direction — prose never needs a
+  version bump again).
+  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-01 | uses: 41 | tier: active | origin: 2026-09-11-005808 -->
+
+- **Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team +
+  Eric).** Snyk keys a project on repository+branch+manifest path and never retires it —
+  deleting a module freezes its findings on the last resolved dependency tree, failing
+  the security gate forever. A parentless dependency-free `packaging=pom` placeholder
+  re-tests to an empty graph (zero findings). Live at `system/rest-spring-3/` +
+  `examples/rest-spring-3-example/` (PR #305) with relocation metadata to the Boot-4 twins;
+  **release version sweeps must include these non-reactor poms deliberately.** Relates
+  [[stack-integration-spring-boot4]]. **Reactivated 2026-10-23:** a lab stays out of the root reactor, so it never
+  needs a placeholder ([[conv-lab-outside-root-reactor]]).
+  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-01 | uses: 36 | tier: active | origin: 2026-09-01-022524 -->
+
+- **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
+  the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
+  becomes a long-term field scan target, and removing it later needs a placeholder pom, the reason the Spring Boot 3
+  placeholders stay ([[snyk-retired-manifest-placeholders]], archived). A module outside the root reactor is never
+  scanned and needs no placeholder.
+  **How to apply:** a lab gets its own aggregator in its folder, as `lab/dynatrace-oneagent/pom.xml` does. It lists by
+  relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
+  version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
+  Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
+  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-01 | uses: 14 | tier: active | origin: 2026-10-23-215957 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
@@ -904,47 +886,22 @@
   audit store ADR-0035, the tools ADR-0036, a person in the loop RFC-0014, hot deployment ADR-0038, all driven live on both
   engines); the gap stays open for GROWTH - additional tools in future iterations - and the next sprint revisits the
   documentation because Track 1 and Track 2 are converging ([[docs-tracks-converging]]).**
-  **Delivered so far.** E0 (2026-09-01, [[ot-agent-orchestration-e0]]): the support-triage graph on `llm.chat`, the first live
-  graph.task-to-wrapper drive; re-driven 2026-10-01 with real Claude through both engines and both packs
-  ([[llm-helper-certification-java]]). Q8's transport (2026-09-12, [[ot-streaming-return-route]]). **Sprint 1, AWS Bedrock
-  (2026-10-13/14):** the helper's `bedrock` backend over the AWS credential chain (mercury-python #43/#44, mercury-nodejs
-  #111/#112), driven live through IAM with negative controls first (the certification report, Scenario 8 and Finding 7); Bedrock
-  has two surfaces (`llm.aws.api`: `mantle` or `runtime`) and per-model agreements; the concept's Q2 Bedrock half is done. The
-  2026-10-14 hold for newer models was lifted 2026-10-29: the Claude API backend serves every current model. **The agent loop
-  (RFC-0011, 2026-10-28 to 2026-11-05):** `llm.run` in the engines maps tool names to routes, the model turn and the MCP
-  bindings in the packs, agent graphs asynchronous - shipped in Java 4.12.29 and Rust 4.12.30 ([[agent-loop-llm-run]]).
-  **Sprint 3 "the live loop" (Eric, 2026-11-14):** WP1 the first live drive of `llm.run` through the new `order-assistant` graph on
-  Haiku 4.5 and Opus 5.5 through both packs, negative control first (#624 merged; `docs/test-reports/agent-loop-live-drive.md`);
-  RFC-0011 PROMOTED to ADR-0033 (#625, [[agent-loop-tool-names-map-to-routes]]); WP2 the MCP bindings in both packs
-  (mercury-python #51, mercury-nodejs #118, merged); the engine-side drive with an MCP tool in a graph's catalog RAN the same
-  day on the public Mermaid Chart MCP server (Eric's choice) through the new `diagram-assistant` graph (#626 MERGED, squash
-  `f4c1c30f6`) - **sprint 3 COMPLETE**.
-  **The trace lineage (2026-11-14):** the loop's trace is continuous from the engine's REST edge into both packs and back
-  after the packs mirrored the engines' callee records (mercury-python #53, mercury-nodejs #120; the record
-  `docs/test-reports/agent-loop-trace-lineage.md`, #628 squash `97c87145f`; [[pack-trace-records-engine-parity]]).
-  **The packs' catch-up release SHIPPED 2026-11-16:** mercury-python and mercury-nodejs 4.12.30 on PyPI and npm, verified
-  against their tags, carrying the loop contract, the Bedrock backend and the MCP bindings. **Sprint 4 is a design sprint
-  (Eric, 2026-11-16):** the transcript audit store ([[transcript-audit-store]], RFC-0012: the working store's TTL as the
-  transaction's expiry, a durable PostgreSQL-first store with a published schema, written by the pack per turn and
-  queryable by trace id, correlation id and time) and the essential built-in tools ([[agent-essential-tools]],
-  RFC-0013: files in a workspace and the web in an allowlist, as pack functions with published rows). Round 1 landed as #634
-  (2026-11-16); Eric ruled on both 2026-11-17 (round 2): the audit is an asynchronous composable function behind a local
-  event per turn, with an end-of-run integrity check in the same mailbox before the Redis record is released; the tool
-  set gains `file.search`, and his knowledge-graph tools (openCypher over Bolt: schema, query, write, ingest - extract
-  once, query many), a clock, `file.extract` and the reference-server recipes agreed the same day - both papers settled (#635
-  merged 2026-11-17); **RFC-0012 BUILT and PROMOTED to ADR-0035 the same day** ([[transcript-audit-published-contract]]:
-  mercury-python #59, mercury-nodejs #126, #639, #641, mercury #414, the drive #642); **RFC-0013 BUILT 2026-11-17/18
-  (steps 1-5, all three repositories) and PROMOTED to ADR-0036 on 2026-11-18** ([[agent-tools-built-or-bound]]: the drives
-  `agent-tools-live-drive.md`, the recipes `tools-from-mcp-servers.md`); the promotion of an AI graph through the governance lifecycle, his first theme of the
-  day, stays queued behind them. **Sprint 5 opened 2026-11-24 (Eric): hot deploy and undeploy of graph sets (RFC-0017,
-  [[hot-deploy-graph-sets]]) - the engine side of that promotion: a certified set uploaded to a running engine, gated and
-  registered on every instance on demand through the set's own record, named after its main graph, removed by that name;
-  design settled in five rounds the same day (the fourth: a task node
-  names its function's provider with `server.url`, since the Event-over-HTTP map is static; the fifth: a deployment
-  dialog in the Playground and two Node template scripts); BUILT on both engines (#673 to #677, mercury #424) and DRIVEN
-  LIVE 2026-11-25 on one hot folder (`docs/test-reports/hot-deploy-live-drive.md`: every scenario held, three wording
-  corrections, four follow-ups); PROMOTED to ADR-0038 on 2026-11-25 (#681) - the sprint's engine side is complete, and the
-  promotion of an AI graph through the governance lifecycle has its mechanism.**
+  **Delivered so far (each in its ADR, its test report and its origin log).** E0, the support-triage graph on
+  `llm.chat` (2026-09-01, [[ot-agent-orchestration-e0]]; re-driven with real Claude through both engines and both
+  packs, [[llm-helper-certification-java]]), and Q8's transport ([[ot-streaming-return-route]]). Sprint 1
+  (2026-10-13/14): the helper's `bedrock` backend over the AWS credential chain, driven live through IAM with
+  negative controls first - the concept's Q2 Bedrock half is done, and the Claude API backend serves every
+  current model. The agent loop (RFC-0011 → ADR-0033, 2026-10-28 to 2026-11-14): `llm.run` in the engines maps
+  tool names to routes, the model turn and the MCP bindings are in the packs, agent graphs are asynchronous
+  ([[agent-loop-llm-run]]); sprint 3 drove it live through `order-assistant` and, with an MCP server's tool,
+  through `diagram-assistant` (`docs/test-reports/agent-loop-live-drive.md`), and its trace is continuous from the
+  engine's REST edge into both packs ([[pack-trace-records-engine-parity]]). Sprint 4 (2026-11-16 to 2026-11-18):
+  the transcript audit store, RFC-0012 → ADR-0035 ([[transcript-audit-published-contract]]), and the essential
+  tools for agent loops, RFC-0013 → ADR-0036 ([[agent-tools-built-or-bound]]). A person in the loop (RFC-0014,
+  2026-11-19/20, its promotion pending). Sprint 5 (2026-11-24/25): hot deployment of graph sets, RFC-0017 →
+  ADR-0038 ([[hot-deploy-set-record-on-demand]]) - the engine side of an AI graph's promotion through the
+  governance lifecycle, which stays queued as a theme. All of it is released by 4.12.31 on both engines and in
+  the packs, and was driven live once more at that release.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -960,7 +917,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-11-25 | uses: 49 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-01 | uses: 50 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;
