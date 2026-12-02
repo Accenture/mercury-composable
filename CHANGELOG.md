@@ -26,6 +26,14 @@ Each change merged to `main` after v4.12.31 is listed here; it moves under its r
    dropped. **Upgrade note:** a synchronous target sees a `model.ttl` one second above the calling node's
    deadline. A handler that tested the message for `Flow timeout` tests `error.code` for `408` instead. An
    asynchronous node (`async=true`) is unchanged.
+2. **The field's Sonar scan of 4.12.31: two findings in new code closed; no behaviour change.** In the
+   sync-over-async demo, `StreamProducer` created the pod's shared responder with `new` inside the `try` block that
+   guards its lock, and Sonar asked for a try-with-resources (S2093), which would close the responder as soon as it
+   was created. The responder now comes from a method of its own, so the lock's block holds no resource, and the
+   comment on the shared fields names the lock where it still spoke of `synchronized`. In `ai-contract-provider`,
+   `SkillSnapshot` kept its lazily built instance in a `volatile` field (S3077); it is a final `AtomicReference`
+   now, as elsewhere in the engine. Neither was a defect: the responder is closed by `closeSharedClients`, and the
+   snapshot is built once under a lock and does not change afterwards. **Upgrade note:** none.
 
 ### Security
 

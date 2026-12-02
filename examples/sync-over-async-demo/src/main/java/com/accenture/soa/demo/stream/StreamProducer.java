@@ -71,10 +71,10 @@ public class StreamProducer implements TypedLambdaFunction<Map<String, Object>, 
 
     // shared per pod, lazily built on first use: @PreLoad construction runs before the
     // @MainApplication bootstrap, so nothing configuration-derived is frozen in the constructor.
-    // Plain fields guarded by the class monitor: every write happens inside a synchronized ensure
-    // method, and every reader calls that method first on its own thread before touching the field.
-    // a ReentrantLock, not synchronized: the build targets Java 21, where a virtual thread blocking in a synchronized
-    // section pins its carrier; the lock guards the lazily created shared clients
+    // Plain fields guarded by the SHARED lock: every write happens inside an ensure method that holds
+    // the lock, and every reader calls that method first on its own thread before touching the field.
+    // A ReentrantLock, not synchronized: the build targets Java 21, where a virtual thread blocking in a
+    // synchronized section pins its carrier.
     private static final ReentrantLock SHARED = new ReentrantLock();
     private static StreamResponder responder;
     private static RedisClient chaosClient;
@@ -95,11 +95,19 @@ public class StreamProducer implements TypedLambdaFunction<Map<String, Object>, 
         SHARED.lock();
         try {
             if (responder == null) {
-                responder = new StreamResponder(RedisConfig.from(AppConfigReader.getInstance()));
+                responder = newResponder();
             }
         } finally {
             SHARED.unlock();
         }
+    }
+
+    /**
+     * Create the pod's shared responder, which {@link #closeSharedClients()} closes. A method of its own, so that
+     * the try block of the lock holds no resource: the responder outlives that block.
+     */
+    private static StreamResponder newResponder() {
+        return new StreamResponder(RedisConfig.from(AppConfigReader.getInstance()));
     }
 
     /** Chaos-mode plumbing: a store handle of our own, so a segment can be appended with NO wake-up. */

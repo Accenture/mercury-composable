@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 
@@ -71,7 +72,9 @@ public class SkillSnapshot {
     // built on first use, never in a static initializer: a snapshot that cannot be built fails every call with the
     // same explanation instead of an ExceptionInInitializerError once and a bare NoClassDefFoundError ever after
     private static final ReentrantLock BUILD = new ReentrantLock();
-    private static volatile SkillSnapshot instance;
+    // an AtomicReference, not a volatile field: it publishes the snapshot safely for the read without the lock in
+    // getInstance, and the snapshot it holds does not change once built.
+    private static final AtomicReference<SkillSnapshot> INSTANCE = new AtomicReference<>();
     private static IllegalStateException failure;
 
     private final Map<String, byte[]> rendered;
@@ -90,7 +93,7 @@ public class SkillSnapshot {
      * same explanation is thrown on every call - at startup, and in every test that touches the class.
      */
     public static SkillSnapshot getInstance() {
-        var ready = instance;
+        var ready = INSTANCE.get();
         if (ready != null) {
             return ready;
         }
@@ -98,18 +101,21 @@ public class SkillSnapshot {
         // synchronized section pins its carrier
         BUILD.lock();
         try {
-            if (instance == null) {
+            var built = INSTANCE.get();
+            if (built == null) {
                 if (failure != null) {
                     throw failure;
                 }
                 try {
-                    instance = new SkillSnapshot();
+                    built = new SkillSnapshot();
+                    INSTANCE.set(built);
                 } catch (RuntimeException e) {
-                    failure = new IllegalStateException("The AI contract snapshot cannot be built: " + e.getMessage(), e);
+                    failure = new IllegalStateException(
+                            "The AI contract snapshot cannot be built: " + e.getMessage(), e);
                     throw failure;
                 }
             }
-            return instance;
+            return built;
         } finally {
             BUILD.unlock();
         }
