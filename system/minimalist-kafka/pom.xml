@@ -49,6 +49,7 @@
         <java.version>21</java.version>
         <netty.version>4.2.21.Final</netty.version>
         <gson.version>2.15.0</gson.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
         <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
         <jackson-bom.version>3.3.0</jackson-bom.version>
         <!-- Provides the out-of-the-box Schema Registry serializers (interop with existing client

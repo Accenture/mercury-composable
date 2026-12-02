@@ -51,6 +51,24 @@ Each change merged to `main` after v4.12.31 is listed here; it moves under its r
    and three help pages carry the rule, and the Playground bundle is rebuilt. **Upgrade note:** a graph that reads
    `{node}.header.request.authorization` gets `***`. A call that needs the token declares the installation's auth
    feature on its own provider; the log is not a source of it.
+3. **`commons-codec` 1.23.0, for the field's Snyk gate on 4.12.31.** Snyk reported one high finding in
+   `commons-codec` 1.22.1 (CVE-2026-124077, CWE-158), once for each of the seven modules that resolve the library
+   at compile scope, and the field's pipeline stopped on it. No pom declares `commons-codec`. It reaches an
+   application through `minimalist-kafka`, whose Confluent Avro serializer brings `commons-compress`, and the AWS
+   KMS driver - optional in the library, added by an application that uses it for CSFLE - asks for it too. Spring
+   Boot's dependency management decides its version: Spring Boot 4.2.0 manages 1.22.1 where 4.1.2 managed 1.21.0,
+   so the finding arrived with the Spring Boot upgrade of 4.12.31. The flaw is in `GitIdentifiers`, a class of
+   1.22.0 and 1.22.1 that accepts a NUL byte in the name of a Git tree entry; 1.23.0 refuses such a name. Nothing
+   on the runtime classpath of those seven modules refers to the class, but a scanner judges the version.
+   `commons-codec.version` is now `1.23.0` in the ten poms whose dependency tree holds the library:
+   `minimalist-kafka`, `twin-kafka`, `kafka-demo`, `sync-over-async-demo`, `twin-kafka-demo` and the lab's
+   `lab-edge` and `lab-worker`, and, for their tests, `reactive-postgres`, `sync-over-async` and `pg-example`.
+   `dependency:tree -Dverbose` over the reactor, the lab and `pg-example` shows 1.23.0 alone, and no other entry
+   changed. **Upgrade note:** an application that depends on `minimalist-kafka` or `twin-kafka` and whose parent is
+   `spring-boot-starter-parent` 4.2.0 sets `commons-codec.version` to `1.23.0` in its own pom, as
+   `examples/kafka-demo/pom.xml` does: its parent's managed version takes precedence over the versions Mercury's
+   modules resolve. Drop the property when the Spring Boot parent manages 1.23.0 or later. Spring Boot 4.1.1 and
+   4.1.2 manage 1.21.0, which the finding does not cover.
 
 ### Documentation
 
