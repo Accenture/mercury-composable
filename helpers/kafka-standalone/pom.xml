@@ -6,7 +6,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>kafka-standalone</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.31</version>
+    <version>4.12.32</version>
     <name>Standalone kafka system for dev</name>
     <description>
         A Kafka server that runs standalone for local development and testing, with no Docker image. It keeps
@@ -77,7 +77,7 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>platform-core</artifactId>
-            <version>4.12.31</version>
+            <version>4.12.32</version>
         </dependency>
 
         <dependency>
