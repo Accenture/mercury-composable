@@ -10,7 +10,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## Unreleased
 
-Each change merged to `main` after v4.12.31 is listed here; it moves under its release heading when the version is cut.
+Nothing yet. Each change merged to `main` after v4.12.32 is listed here; it moves under its release heading when the version is cut.
+
+---
+## Version 4.12.32, 12/2/2026
+
+The field's Snyk gate rejected 4.12.31 on one high finding: `commons-codec` 1.22.1, the version that Spring Boot 4.2.0
+manages. This release sets `commons-codec.version` to 1.23.0 in the ten poms that resolve the library (Security 3),
+and a field rescan of that change passed Snyk and Sonar. That Sonar scan listed two findings in new code, neither of
+them a defect, and both are closed (Fixed 2). The same Snyk report's Medium findings on a header's value and on the
+YAML reader are answered by behaviour the engine already has - its header setters remove line breaks, and its YAML
+reader refuses a tag that names a class - and tests in `platform-core` now hold that behaviour (#709). **A credential
+and the log:** the tutorial mock `mock.account.details` writes whether an `Authorization` header arrived and never its
+value (Security 1); the API fetcher's `log-request-headers` feature saves `***` in place of that value, and the guides
+say how a credential is handled by design (Security 2); and RFC-0019 in the register surveys what both engines write
+to the application log and proposes the next steps (Documentation 2). **The knowledge graph:** a synchronous
+`graph.extension` target runs under the node's deadline plus one second, so the node's own timeout always reports
+first (Fixed 1). In lock-step with Rust 4.12.32, which carries the twins of Fixed 1 and of Security 1 and 2;
+`commons-codec` and the two Sonar findings have no counterpart there. The Python and Node.js language packs have
+nothing to catch up and stay at 4.12.31.
+
+**Upgrade notes - READ:** an application that depends on `minimalist-kafka` or `twin-kafka` and whose parent is
+`spring-boot-starter-parent` 4.2.0 sets `commons-codec.version` to `1.23.0` in its own pom, since its parent's managed
+version takes precedence over the versions Mercury's modules resolve (Security 3); a graph that reads
+`{node}.header.request.authorization` gets `***` (Security 2); a synchronous `graph.extension` target sees a
+`model.ttl` one second above the calling node's deadline, and a handler that tested the message for `Flow timeout`
+tests `error.code` for `408` (Fixed 1). Each entry carries its own note.
 
 ### Fixed
 
@@ -87,6 +112,17 @@ Each change merged to `main` after v4.12.31 is listed here; it moves under its r
    the live drive of 2026-12-01 - this engine at its 4.12.31 release and the Rust engine, each through the Python
    pack and through the Node.js pack - which is the Rust repository's
    `docs/test-reports/release-4-12-31-live-drive.md`. **Upgrade note:** none.
+2. **RFC-0019 joins the register: credentials and personal data in the application log.** After Security 1 and 2 the
+   maintainer set the principle - a credential in a graph's state is not the issue, a credential in the application
+   log is - and gave the subject a sprint of its own. RFC-0019 is that sprint's first step and changes no engine code.
+   It surveys every place where this engine and the Rust port write a URL, a header, a payload or a configured value
+   to the application log or to a trace annotation - the level, the value, and whether a credential or personal data
+   can reach it - names the differences between the two engines, and proposes what an engine masks by itself as a best
+   effort, what stays the application's design decision, and how an installation's filter reaches the logger. The
+   entry is open: its questions wait for a ruling. In the same file, the lists of five earlier entries gain the empty
+   lines and the indentation that the documentation site's Markdown reader needs, so the site shows the list structure
+   that GitHub shows, and two lines that the site read as headings are rewrapped; no word changes. **Upgrade note:**
+   none - a register entry.
 
 ---
 ## Version 4.12.31, 11/30/2026
