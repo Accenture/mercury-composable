@@ -19,30 +19,35 @@
 - **project:** mercury-composable
 - **status:** active, mature framework (Maven reactor)
 - **repo:** github.com/Accenture/mercury-composable (official — source of truth)
-- **latest_release:** v4.12.31 (2026-12-01 04:10:11Z — lock-step with Rust 4.12.31 and the language packs' 4.12.31: the
-  Playground example's agent graphs with the hold path that tells a person about a wait (ADR-0033, ADR-0035, ADR-0036,
-  RFC-0014), hot deployment of graph sets ([[hot-deploy-set-record-on-demand]]), `graph.math` on text values and
-  ternaries with the `DECIMAL` precision limit ([[math-text-value-one-value]]), a fan-out's first failure
-  ([[fan-out-first-failure-decides]]), the month and year date plugins, Spring Boot 4.2.0
-  ([[conv-upgrade-check-java-baseline]]), the license statements ([[conv-artifacts-state-their-own-license]]) and React
-  Router 8.5.1 in the Playground bundle; release PR #699 squash `c3117185a` = tag; the GitHub release published, its notes
-  the CHANGELOG section. **READ:** a `DECIMAL` result with more than 6 decimal places is rounded unless its node sets
-  `precision`; text that is not one number fails a number expression; a `COMPUTE` with a ternary yields its branch's
-  number; a failing `for_each` element fails its node; `leader.election: true` needs the state resolver's conditional
-  claim before a second instance; Spring Boot 4.2.0 on `spring-boot-starter-parent`; a `-D` value holding a literal
-  `${...}` is resolved. Sweep 52 build files / 119 plus the lab's three literals. Readiness: `mvn -o clean install` 291
-  suites, 3,124 tests, 0 failures. Driven live the same day, after the tag, beside the Rust engine and through both
-  packs (the Rust repository's `docs/test-reports/release-4-12-31-live-drive.md`): every scenario passed, nothing found
-  in this engine. Rust 4.12.31 the same day (mercury #436 merge `94ac6176` = tag, thirteen crates); the packs on PyPI
-  and npm. After the tag, on `main`: #700 and #701 - the Playground pages name the Rust twin's hold path, and the
-  released CHANGELOG section, which #700 had touched, is the tag's again; #702 and #703 - an `Authorization`
-  header's value is out of the tutorial mock's log and masked in the API fetcher's request-header log, with the
-  security-by-design guidance ([[log-credential-hardening]] is the sprint that follows); #705 - a synchronous
-  `graph.extension` target outlives the node that waits for it ([[flow-timeout-above-task-timeout]]); #704 and
-  #706 - RFC-0019 in the register ([[log-credential-hardening]]), and the register's lists as the docs site reads
-  them; #707 - in CI the reactor build saves its Maven repository under a cache key of its own
-  ([[ci-maven-cache-key-per-job]]). Origin 2026-12-01-023831.md.
+- **latest_release:** v4.12.32 (2026-12-02 23:12:49Z — lock-step with Rust 4.12.32, the language packs staying at
+  4.12.31: the field's Snyk fix for 4.12.31 - `commons-codec` 1.23.0, set by `commons-codec.version` in the ten poms
+  that resolve the library ([[conv-library-pins-are-direct-dependencies]]) - with what was merged after that tag:
+  the two findings of the field's Sonar scan in new code ([[conv-sonar-gate-heuristics]]), an `Authorization` value
+  out of the mock's log and masked in the API fetcher's request-header log ([[log-credential-hardening]] follows),
+  a synchronous `graph.extension` target under the node's deadline plus one second
+  ([[flow-timeout-above-task-timeout]]), RFC-0019 in the register, the tests of
+  [[snyk-code-medium-findings-answered]] and the CI cache key ([[ci-maven-cache-key-per-job]]); release PR #711
+  squash `a4254c0c7` = tag = the main head at the tag; the GitHub release published, its notes the CHANGELOG
+  section. **READ:** an application that depends on `minimalist-kafka` or `twin-kafka` and whose parent is
+  `spring-boot-starter-parent` 4.2.0 sets `commons-codec.version` to `1.23.0` in its own pom; a graph that reads
+  `{node}.header.request.authorization` gets `***`; a synchronous `graph.extension` target sees a `model.ttl` one
+  second above the calling node's deadline, and a handler that tested the message for `Flow timeout` tests
+  `error.code` for `408`. Sweep 52 build files / 119 plus the lab's three literals. Readiness: `mvn -o clean install`
+  293 suites, 3,139 tests, 0 failures. The fix had passed the field's Snyk and Sonar rescan as a patched 4.12.31
+  before the release (the maintainer, 2026-12-02). Rust 4.12.32 the same day (mercury #440 merge `8ec04217` = tag,
+  the GitHub release published; its thirteen crates on crates.io at 23:35Z, as tagged). Origin
+  2026-12-02-223444.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
+  v4.12.31 (2026-12-01, lock-step with Rust 4.12.31 and the packs' 4.12.31: the Playground example's agent graphs with
+  the hold path (ADR-0033, ADR-0035, ADR-0036, RFC-0014), hot deployment of graph sets
+  [[hot-deploy-set-record-on-demand]], `graph.math` on text values and ternaries [[math-text-value-one-value]], a
+  fan-out's first failure [[fan-out-first-failure-decides]], the month and year date plugins, Spring Boot 4.2.0
+  [[conv-upgrade-check-java-baseline]], the license statements [[conv-artifacts-state-their-own-license]]; #699 squash
+  `c3117185a`; 3,124 tests; driven live after the tag beside the Rust engine and through both packs; READ: a `DECIMAL`
+  result with more than 6 decimal places is rounded unless its node sets `precision`, text that is not one number
+  fails a number expression, a failing `for_each` element fails its node, `leader.election: true` needs the state
+  resolver's conditional claim before a second instance; REJECTED by the field's Snyk gate on `commons-codec`
+  1.22.1, the version Boot 4.2.0 manages, fixed in 4.12.32; origin 2026-12-01-023831) ·
   v4.12.30 (2026-11-05, lock-step with Rust 4.12.30: the Playground panel name [[playground-panel-name-meta]], the AI
   companion broker with `POST /subscribe` [[conv-one-copy-of-shared-tooling]], `websocket.idle.timeout` in seconds; #620
   squash `ea06d6bc`; 3007 tests; the field's Sonar rejected it on five new-code smells, closed by #622 without a new
@@ -83,30 +88,22 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-01 | through 2026-12-01-023831.md (SIZE — continuity at 1,068 lines, 3 sessions since
-  2026-11-30-203747: `refresh-metadata` refreshed 5 footers, tier changes 2; archived 1 faded fact on the
-  maintainer's ruling, "Let it fade" (`conv-reentrantlock-not-synchronized`: 21 sessions without a declared use
-  and no lock code written in the window; the Java baseline fact and the thread `java25-baseline` still name the
-  rule), and swept none - the eight completed threads wait out the window as stubs; kept 1 as a declaration gap
-  (`transcript-audit-published-contract`: this window's live drive read the audit store by correlation id and
-  compared its conversation and turn rows with the replies, and its log now declares it); the squash convention,
-  the changelog convention's later instances, the bundle convention's applications, the `graph.math` decision and
-  the blueprint's delivered-so-far condensed; invariants not due (13 of 40); stalled none; contradictions none.
-  Live facts 58 → 57; continuity 1,068 → 933 lines. Smoke test not run.)
-  Prior: 2026-11-30 | through 2026-11-30-203747.md (cadence + size: 1 faded fact archived, 1 thread swept, 1 kept
-  as a declaration gap, one drift corrected the same day by #696; lines 1,048 → 982).
-  Earlier reviews, each summarized in its own session log: 2026-11-25-053648 (on command + cadence; 2 faded facts archived, 1 thread
-  swept, the invariant gate raised and walked the same day), 2026-11-20-104438 (cadence; 7 faded facts archived, 2
-  threads swept; lines 860 → 738), 2026-11-18-094338 (cadence; 3 faded facts archived, 3 threads swept),
-  2026-11-17-055029 (on command + cadence; 5 faded facts archived, 3 threads swept, 4 kept as declaration gaps),
-  2026-11-14-074819 (size; the stalled-thread gate raised), 2026-11-13 (through 2026-11-13-030403; on command: 11 footers,
-  6 tier changes, 1 superseded and 1 faded archived; `clean-knowledge-design-over-engine-coverage` promoted to `core` by
-  Eric and back from the archive), 2026-11-10-015436 (on command + cadence; 23 footers, 10 tier
-  changes, 1 superseded archived, 2 threads swept), 2026-11-04-050444 (cadence; the invariant gate raised), 2026-11-03-010235,
-  2026-10-29-012834, 2026-10-24-030134, 2026-10-22-180311 (10 faded facts archived; lines 879 → 655), 2026-10-22-012004,
-  2026-10-14-000312, 2026-10-11-034330, 2026-10-09-032243, 2026-10-06-012541, 2026-10-05-230033 (the first step-6
-  declaration-gap run), 2026-10-02-185029, 2026-09-28-230310 (smoke test 12/12), 2026-09-25-014100 (`instant-serialization`
-  demoted from core and archived), 2026-09-24, 2026-09-23 (×2), 2026-09-22.
+- **last_review:** 2026-12-02 | through 2026-12-02-184959.md (ON COMMAND, the maintainer's word, with continuity at
+  its 1,000-line limit; 2 sessions since 2026-12-01-023831: every footer already matched the reference log; nothing
+  has faded past the window, so archived none and swept none - the nine completed threads wait as stubs; five
+  facts and two Project State lines condensed, the three archive-candidates left untouched so that they fade;
+  one contradiction raised, [[lab-poms-scanned-by-snyk]]; invariants not due (15 of 40); stalled none. Live facts
+  60 -> 61; continuity 1,000 -> 949 lines. Smoke test not run.)
+  Prior: 2026-12-01 | through 2026-12-01-023831.md (size: 1 faded fact archived on the maintainer's ruling, none
+  swept, 1 kept as a declaration gap; lines 1,068 -> 933).
+  Earlier reviews, each summarized in its own session log: 2026-11-30-203747, 2026-11-25-053648 (the invariant gate
+  raised and walked the same day), 2026-11-20-104438, 2026-11-18-094338, 2026-11-17-055029, 2026-11-14-074819 (the
+  stalled-thread gate raised), 2026-11-13 (through 2026-11-13-030403; `clean-knowledge-design-over-engine-coverage`
+  promoted to `core` by Eric), 2026-11-10-015436, 2026-11-04-050444 (the invariant gate raised), 2026-11-03-010235,
+  2026-10-29-012834, 2026-10-24-030134, 2026-10-22-180311, 2026-10-22-012004, 2026-10-14-000312, 2026-10-11-034330,
+  2026-10-09-032243, 2026-10-06-012541, 2026-10-05-230033 (the first step-6 declaration-gap run), 2026-10-02-185029,
+  2026-09-28-230310 (smoke test 12/12), 2026-09-25-014100 (`instant-serialization` demoted from core and archived),
+  2026-09-24, 2026-09-23 (twice), 2026-09-22.
 - **vision_evolved:** 2026-09-17 (Eric approved) — `memory/vision.md` now states **two tracks**: Track 1 *knowledge graph as
   application* (deterministic — rules, business logic, outcome; L3 leverages L2 + L1) and Track 2 *knowledge graph as AI SDLC*
   (governed AI processing for ambiguity a deterministic program cannot handle; L3 is the foundation and **AI is also the
@@ -398,22 +395,16 @@
   **How to apply:** a new capability is first a question of the rule - a pack function with a row, or a recipe for an
   existing server - never engine code, never a generic request tool, never a call argument as a boundary; an
   ingestion node declares `mode: auto` on the graph; a system of record gets a wrapper route. (ADR-0036)
-  **Extended 2026-11-27 (a field report; mercury-python #89 and mercury-nodejs #150, both MERGED, the page #684,
-  squash `e9a5adc47`):** `graph.ingest` matched a relationship's ends by `key` without a label, and a database index
-  belongs to a label, so each end read every node - 150 relationships took 9.6 s on a graph of 180,000 nodes and
-  67 ms on 300 (Neo4j 5, measured). Every ingested node now carries the label `_Ingested`, and a uniqueness
-  constraint on `(:_Ingested {key})` gives the index (about 30 ms) and makes a key name one node; the first ingest of
-  a process labels the nodes of an earlier graph and creates the constraint, and a 409, a 503 and a 408 name their
-  repair. The packs' continuity holds the rule (`graph-ingest-label-and-constraint`).
-  **Extended 2026-11-30 (the packs' loose-ends round, mercury-python #92 and mercury-nodejs #153, and the page
-  #691, squash `f190f0add`, all MERGED the same day):** no text that a model or a site writes decides how long a
-  tool runs. A `file.search` by
-  regular expression runs outside the pack's own loop and ends at `tools.file.search.timeout.ms` with a 408; a
-  list or a search looks at 20,000 entries at most; a URL is read by the tools' own rules, the same in both packs,
-  in one form of at most 8192 characters; `robots.txt` is read by the tools' own RFC 9309 reader in a time
-  bounded by its length; a `tools.*` setting that is no whole number or no switch stops the pack's start by the
-  key's name. The catalog rows are unchanged. The packs' continuity holds the rule (`conv-one-rule-and-a-bound`).
-  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-11-30 | uses: 6 | tier: active | origin: 2026-11-18-094338 -->
+  **Extended 2026-11-27 (a field report; mercury-python #89, mercury-nodejs #150, the page #684):** every ingested
+  node carries the label `_Ingested` with a uniqueness constraint on `(:_Ingested {key})`, because a database index
+  belongs to a label and `graph.ingest` had matched a relationship's ends by `key` alone (150 relationships: 9.6 s
+  on a graph of 180,000 nodes, about 30 ms with the index); the packs' continuity holds the rule
+  (`graph-ingest-label-and-constraint`). **Extended 2026-11-30 (mercury-python #92, mercury-nodejs #153, the page
+  #691):** no text that a model or a site writes decides how long a tool runs - a search by regular expression ends
+  at `tools.file.search.timeout.ms`, a list or a search looks at 20,000 entries at most, a URL has one form of at
+  most 8192 characters, `robots.txt` is read in a time bounded by its length, and a `tools.*` setting that is no
+  whole number or no switch stops the pack's start (`conv-one-rule-and-a-bound` in the packs).
+  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-12-02 | uses: 7 | tier: active | origin: 2026-11-18-094338 -->
 
 - **The transcript audit store: every model turn of an agent loop recorded by the pack's helper, off the turn's path,
   in a governed store with a published schema (ADR-0035, accepted 2026-11-17 after the live drive through both packs).**
@@ -478,7 +469,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-01 | uses: 152 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-02 | uses: 153 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -505,7 +496,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-01 | uses: 88 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-02 | uses: 89 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -632,8 +623,14 @@
     maintainer's ruling), and a round is re-scanned with the IDE's own analyzer run headless, its clean result
     trusted once the same run has reproduced the findings on the files as they were. Here the round is two pull
     requests, one per kind (#687 the dependencies, #688 the findings).
+  - **The field's scan of 4.12.31 (2026-12-02, #710):** S2093 reports a `new` of a closeable type inside a `try`
+    that has a `finally`, also when the `try` only guards a lock - a resource that outlives the block is created
+    by a method that returns it (`StreamProducer.newResponder`), or the method keeps the finding with its reason
+    (`PubSubManager.startProducer`). S3077 exempts primitives, enums, `String` and the JDK's immutable value types
+    and reports every other `volatile` reference, sound double-checked locking included (`SkillSnapshot`). The
+    "sonar.java.libraries is empty" warning is a scanner setting, not a finding in this code.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-01 | uses: 42 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-02 | uses: 43 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -646,7 +643,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-01 | uses: 39 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-02 | uses: 40 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -700,75 +697,61 @@
   webapp's own Markdown renderer run in Node, in place of a browser.
   <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-01 | uses: 43 | tier: active | origin: 2026-10-02-015208 -->
 
-- **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is a DIRECT
-  dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix, 2026-10-12; v4.12.24).** The
-  4.12.23 Guava pin in `minimalist-kafka`'s `dependencyManagement` converged that module's own build and nothing else: Maven's
-  nearest-wins in `twin-kafka`, the demos and every field application saw Confluent's Guava 32.0.1-jre two levels down and
-  `platform-core`'s 33.7.2 three levels down, picked the old one, and the field's Snyk gate - one project per pom
-  ([[snyk-retired-manifest-placeholders]]) - rejected the release on `twin-kafka`'s manifest. A direct dependency travels with the
-  library and sits one level below it in every consumer, ahead of any transitive declarer. The shape: declare the version in the
-  library that drags the old one in (`guava`, `failureaccess`, `tink` in `minimalist-kafka`), exclude it from the artifacts that
-  declare it so ONE version appears in the tree, and keep `failureaccess` explicit at the version Guava itself declares - this is the
-  SECOND Guava field incident; the first (4.6.2, archived `thread-guava-failureaccess-field-fix`) was a curated field resolver dropping
-  the deep transitive node (`NoClassDefFoundError` on `InternalFutureFailureAccess`), so the pin stays even though plain Maven brings
-  the artifact. `platform-core` declares no Guava (Caffeine is its cache; no source in the repo imports `com.google.common`). **The
-  verification that holds:** `mvn install` the edited modules first (a consumer's tree reads the INSTALLED pom), then
-  `mvn dependency:tree -Dincludes=<groups>` over the WHOLE reactor, counting versions - one of each - and the consuming modules' tests
-  (the CSFLE round trip exercises Tink). A module's own clean build proves nothing about its consumers. **Two more cases
-  (2026-10-21, the ASM/Vert.x/Netty fix):** (1) a direct pin that WINS still leaves the losing version in the verbose graph -
-  `accessors-smart`'s ASM 9.7.1 stayed "omitted for conflict" under platform-core's 9.10.1 and IntelliJ's dependency scanner
-  reported it - so exclude it from the artifact that declares it and check with `dependency:tree -Dverbose`; (2) every module's
-  parent is `spring-boot-starter-parent`, whose BOM overrides a transitive version for each consumer, which is why
-  `netty.version` is set in all 38 poms - and why `json-path` resolves 2.10.0 (Boot's) in 34 modules while platform-core
-  declares 3.0.0. **Both ways round (2026-10-26, the Tomcat fix for 4.12.26):** Caffeine 3.3.1, declared in platform-core,
-  reached no consumer (40 nodes stayed on Boot 4.1.2's 3.2.4) until `caffeine.version` joined `netty.version` in the 41 poms,
-  and Gson had shipped that way in 4.12.26 (the nine poms without `gson.version` resolved Boot's 2.13.2, 20 nodes, under the
-  2.14.0 the others set; now 2.15.0 in all 41); and an override written when it was ahead of Boot falls behind the next Boot - the Reactor BOM a pom imports itself
-  (2025.0.7, which takes precedence over the parent's), `httpcore5.version` 5.4.3 and the literal `r2dbc-postgresql`
-  1.1.2.RELEASE would each have held its library below Boot 4.1.2. So a Boot bump compares every property and pin the poms
-  set with the new `spring-boot-dependencies` properties, and a library bump in platform-core asks whether Boot manages it.
-  **A consumer's own pin hides an exclusion gap (2026-10-30):** the Guava pin five examples and lab modules kept after
-  4.12.24 rewrote the Guava 32.0.1 that two Confluent encryption artifacts (`encryption-tink`, `dek-registry-client`)
-  still declared to `version managed from 32.0.1`, so their verbose graphs looked clean while every application on
-  `minimalist-kafka` saw it `omitted for conflict`. Removing the pins exposed it, and the exclusion went into
-  `minimalist-kafka` itself. Before dropping a pin, compare `dependency:tree -Dverbose` with and without it. The same day
-  `httpcore5.version`, equal to Boot 4.1.2's managed 5.4.4, was retired from its eight poms.
-  **Applied 2026-11-29 (the Boot 4.2.0 round):** the comparison found the OpenTelemetry BOM and `commons-lang3` behind
-  Boot and four property pins equal to it; the four were retired the same round on the maintainer's ruling, after
-  the verbose trees were compared with and without them ([[conv-upgrade-check-java-baseline]]).
+- **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
+  a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
+  2026-10-12; v4.12.24).** The 4.12.23 Guava pin in `minimalist-kafka`'s `dependencyManagement` converged that
+  module's own build and nothing else: Maven's nearest-wins in `twin-kafka`, the demos and every field application
+  picked Confluent's Guava 32.0.1-jre, and the field's Snyk gate - one project per pom
+  ([[snyk-retired-manifest-placeholders]]) - rejected the release on `twin-kafka`'s manifest. The shape: declare
+  the version in the library that drags the old one in (`guava`, `failureaccess`, `tink` in `minimalist-kafka`),
+  exclude it from the artifacts that declare it so ONE version appears in the tree, and keep `failureaccess`
+  explicit at the version Guava itself declares (a curated field resolver once dropped that deep node, 4.6.2).
+  **The verification that holds:** `mvn install` the edited modules first (a consumer's tree reads the INSTALLED
+  pom), then `mvn dependency:tree -Dincludes=<groups>` over the WHOLE reactor, counting versions - one of each -
+  and the consuming modules' tests. A module's own clean build proves nothing about its consumers.
+  **What the later rounds added (2026-10-21 to 2026-11-29, each in its log):** a pin that WINS still leaves the
+  losing version in the verbose graph, where a scanner reads it, so exclude it at its declarer and check with
+  `dependency:tree -Dverbose`; every module's parent is `spring-boot-starter-parent`, whose BOM decides a
+  transitive version in each consumer, so a version this project controls is a property set in every consuming pom
+  (`netty.version`, `gson.version`), and a version declared in `platform-core` alone reaches no consumer; an
+  override written when it was ahead of Boot falls behind the next Boot, so a Boot bump compares every property
+  and pin the poms set with the new `spring-boot-dependencies`, and a property equal to Boot's is retired
+  ([[conv-upgrade-check-java-baseline]]); a consumer's own pin can hide an exclusion gap in the library, so before
+  dropping a pin compare the verbose trees with and without it.
+  **Boot's own managed version can be the one with the finding (2026-12-02, #708):** the field's Snyk gate rejected
+  4.12.31 on `commons-codec` 1.22.1 (CVE-2026-124077; 1.22.0 and 1.22.1 alone are affected). No pom declares it:
+  Boot 4.2.0 manages 1.22.1 where 4.1.2 managed 1.21.0, and it lowered a test dependency that asked for 1.23.0. The
+  fix is `commons-codec.version` in the ten poms that resolve the library, test scope included, with an upgrade note
+  for an application on that parent; the property is retired when Boot manages 1.23.0 or later. GitHub's advisory
+  database and OSV did not list the CVE, so no alert that release preparation reads could show it; after a Boot
+  bump, the managed versions that changed for libraries in our trees are worth a look in Snyk's database (my reading).
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-11-30 | uses: 13 | tier: archive-candidate | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-02 | uses: 14 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
   machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
-  fails only in CI's Java 21 job or in the field. ClassGraph 6.0.2 was the case: the IDE offered it as the latest, its
-  class files are major version 69 (its parent pom sets `maven.compiler.release` 25), `SimpleClassScanner` had been
-  adapted to its API and the tests passed. **How to apply:** after a version bump, read the jar's class-file version
-  (`javap -v -cp <jar> <class> | grep major`) or scan `BOOT-INF/lib` of the packaged applications: none above 65 while
-  the baseline is Java 21, `META-INF/versions/` exempt; a library's major-version jump gets this check before any code
-  is adapted to it; and a scan that reports "none" is trusted once it has been seen to catch one (the first run caught
-  a stale `pg-example` jar). ClassGraph stays on the 4.8 line (4.8.200) until [[java25-baseline]]: 5.x needs Java 17
-  and is the same multi-artifact line as 6.x. The same day's Spring Boot 4.2.0 round applied the comparison of
-  [[conv-library-pins-are-direct-dependencies]]: two pins behind Boot moved to it (the OpenTelemetry BOM,
-  `commons-lang3`), and `pg-example`, `api-playground` and the lab are built separately, since they are outside the
-  reactor. **A property equal to what Boot manages is retired, not kept (the maintainer's ruling on #687, squash
-  `8cbb23951`: "it is now managed correctly in spring-boot-parent bom"):** `caffeine.version`, `junit-jupiter.version`, `log4j2.version` and
-  `kafka.version` left the poms, and `kotlin-example` dropped `kotlin.version` for Boot's 2.4.21 - kept, such a
-  property holds its library at today's version when a later Boot moves on. A dependency still declared with
-  `${kafka.version}` reads Boot's property, so the client and the embedded test broker stay on one version. The
-  check before retiring: `mvn dependency:tree -Dverbose` over the reactor and each build outside it, before and
-  after, with the unchanged commit run TWICE as the baseline (a first run differed from a second by a note on 33
-  lines) - the trees were line for line the same but for `kotlin-stdlib`. Kotlin 2.4's Maven plugin compiles through
-  a daemon that outlives the build (`kotlin.compiler.daemon`, default true). **The direct `zstd-jni` pin of the three
-  Kafka modules went the same way the same day (#689, squash `7678f9f39`; the maintainer: "the following pin has no
-  effect and you can remove it"):** kafka-clients 4.4.0 ships the fixed 1.5.7-17 itself, the verbose trees lost only the pin's own nodes, and
-  no node of another version was left, resolved or omitted. What a pin did for a consumer on an earlier Boot moves
-  into the upgrade note (it keeps `kafka.version` at 4.4.0), not into a dependency. Still equal to Boot 4.2.0 and
-  in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the forwarder's
-  `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the test-scoped
-  `junit-bom` literal (41 poms).
-  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-11-30 | uses: 2 | tier: archive-candidate | origin: 2026-11-30-020048 -->
+  fails only in CI's Java 21 job or in the field. ClassGraph 6.0.2 was the case: its class files are major version
+  69, `SimpleClassScanner` had been adapted to its API and the tests passed. **How to apply:** after a version bump,
+  read the jar's class-file version (`javap -v -cp <jar> <class> | grep major`) or scan `BOOT-INF/lib` of the
+  packaged applications: none above 65 while the baseline is Java 21, `META-INF/versions/` exempt; a library's
+  major-version jump gets this check before any code is adapted to it; and a scan that reports "none" is trusted
+  once it has been seen to catch one. ClassGraph stays on the 4.8 line (4.8.200) until [[java25-baseline]]: 5.x
+  needs Java 17 and is the same multi-artifact line as 6.x. `pg-example`, `api-playground` and the lab are built
+  separately, since they are outside the reactor.
+  **A property equal to what Boot manages is retired, not kept (the maintainer's ruling on #687, squash
+  `8cbb23951`: "it is now managed correctly in spring-boot-parent bom"):** `caffeine.version`,
+  `junit-jupiter.version`, `log4j2.version`, `kafka.version` and `kotlin-example`'s `kotlin.version` left the poms -
+  kept, such a property holds its library at today's version when a later Boot moves on; a dependency still
+  declared with `${kafka.version}` reads Boot's property. The direct `zstd-jni` pin of the three Kafka modules went
+  the same way (#689, squash `7678f9f39`; the maintainer: "the following pin has no effect and you can remove it").
+  The check before retiring: `mvn dependency:tree -Dverbose` over the reactor and each build outside it, before
+  and after, with the unchanged commit run TWICE as the baseline (two runs differ by a note on some 33 lines). What
+  a pin did for a consumer on an earlier Boot moves into the upgrade note, not into a dependency. Still equal to
+  Boot 4.2.0 and in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the
+  forwarder's `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the
+  test-scoped `junit-bom` literal (41 poms).
+  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-12-02 | uses: 3 | tier: active | origin: 2026-11-30-020048 -->
 
 - **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
   SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
@@ -791,49 +774,38 @@
   library implements before asking: the answer to "keep the YAML 1.1 number spellings in the packs?" was "Keep
   them", reversed within the hour once that table was on the page. Moving this reader to a YAML 1.2 library would
   change how existing installations' files are read; it is a decision of its own, not taken.
-  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: working | origin: 2026-11-30-072305 -->
+  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-11-30 | uses: 1 | tier: archive-candidate | origin: 2026-11-30-072305 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
-  (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693, squash `b57f75c0d`; #694, squash `2a35b4a6c`; all
-  MERGED the same day; the notices' Rust twin is mercury #434, merge `93482b0d`, MERGED the same day).** Every module's parent is
-  `spring-boot-starter-parent`, and Maven fills a pom's missing `licenses`, `url`, `scm`, `developers` and
-  `description` from the parent. So a library pom that declares none shows Spring Boot's license entry, project
-  page, repository, developer and parent-pom description as its own to a reader that resolves the parent, and no
-  license at all to one that does not - a downstream license scanner reported "unknown". The 22 library poms under
-  `system/`, `extensions/` and `connectors/` declare a `<licenses>` block (Apache License, Version 2.0, `repo`)
-  and, by the maintainer's ruling on the contributor's question ("add Mercury's own url, scm, developers and
-  description"), `<url>` (the documentation site), `<scm>` (this repository), `<developers>` (Accenture Technology,
-  as the language packs' package metadata says; no person) and a `<description>` of their own. The Playground
-  bundle compiles in 92 npm packages under the MIT, ISC and BSD 3-Clause licenses, whose notices must accompany
-  every copy: Vite's `build.license` writes them to `public/assets/THIRD-PARTY-LICENSES.md` beside the chunks, and
-  `BundleNoticesTest` holds the committed bundle to it, since nothing in CI builds the webapp. **How to apply:** a
-  new module under those three folders takes the five elements from a sibling pom and a description that says
-  what it is; a child's `<licenses>` replaces the inherited list, so one entry; an empty `<developers/>` or
-  `<scm/>` does not stop the inheritance and `<scm>` merges field by field, so all three fields are declared; no
+  (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
+  #697 `b65675f4e`; the Rust twin mercury #434; the packs' mercury-nodejs #154 and mercury-python #93; all MERGED
+  by 2026-12-01).** Every module's parent is `spring-boot-starter-parent`, and Maven fills a pom's missing
+  `licenses`, `url`, `scm`, `developers` and `description` from the parent, so a library pom that declares none
+  shows Spring Boot's as its own to a reader that resolves the parent, and no license at all to one that does not -
+  a downstream license scanner reported "unknown". Each library and helper module (under `system/`, `extensions/`,
+  `connectors/` and `helpers/`, and the aggregator pom) declares the five elements - Apache License, Version 2.0;
+  the documentation site; this repository; Accenture Technology as developer, no person; a description of its own -
+  carries a committed copy of `LICENSE` in `src/main/resources/META-INF/`, and has the header on every main source;
+  the exported skill states `license: Apache-2.0`. The Playground bundle compiles in 92 npm packages under the MIT,
+  ISC and BSD 3-Clause licenses: Vite's `build.license` writes their notices to
+  `public/assets/THIRD-PARTY-LICENSES.md` beside the chunks, the root README's License section points to it, and
+  the packs' question UI bundle carries its notices the same way. Two tests hold it, since nothing in CI builds the
+  webapp: `BundleNoticesTest`, and `LicenseStatementsTest` in `system/ai-contract-provider` for each module the
+  root pom lists under the four folders; `CONTRIBUTING.md` tells a contributor.
+  **How to apply:** a new module under those folders takes the five elements from a sibling pom and a description
+  that says what it is; a child's `<licenses>` replaces the inherited list, so one entry; an empty `<developers/>`
+  or `<scm/>` does not stop the inheritance and `<scm>` merges field by field, so all three fields are declared; no
   project-level `<organization>`, which would write `Implementation-Vendor` into every manifest; judge a metadata
   change by Maven's model builder on the effective pom, never by reading the file; the notices file is generated,
-  never edited, and changes with a package compiled into the bundle; it has no second copy at the project root,
-  since the notices travel with the bundle and a root file would travel with no artifact - the License section of
-  the root README points to it (the maintainer, 2026-11-30: "Yes, add it"; #695, squash `ae10da184`).
-  **The open ends, ruled the same day (#697, squash `b65675f4e`; the packs' mercury-nodejs #154, merge `7978554`,
-  and mercury-python #93, merge `9745acb`; all MERGED 2026-12-01):**
-  the five `helpers/` modules and the aggregator pom declare the same five elements; each library and helper
-  module carries a copy of `LICENSE` in `src/main/resources/META-INF/`, committed and not copied by the build,
-  because no shared parent pom exists and a test can hold a committed file; every main source carries the
-  header; the exported skill states `license: Apache-2.0`; `LicenseStatementsTest` in
-  `system/ai-contract-provider` holds each module that the root pom lists under the four folders to all of it,
-  and `CONTRIBUTING.md` tells a contributor; the packs' question UI bundle carries its notices as the
-  Playground's does. The starter templates stay as they are (the maintainer: "The spring-boot-starter-parent is
-  used for package management. It is fine to keep."), and the downstream contributor re-runs the scanner for
-  each release. **The copyright holder (the maintainer, 2026-12-01): "Accenture is the organization. Accenture
-  Technology is its technology arm."** `LICENSE` reads `Copyright 2018-2026 Accenture Technology`, as every source
-  header does, in the family's five repositories: a copyright line names Accenture Technology; the organization -
-  a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. The root `LICENSE` and its
-  27 copies change in ONE commit, for the holder or the year: edited alone, the root file failed the guard on
-  every module. It went to `main` with the session memory on the maintainer's word for this touch-up, not as a rule.
-  Publishing to Maven Central stays not planned (the thread on it was closed 2026-09-16 and is in the 2026-Q3
-  archive). Closed: [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-01 | uses: 4 | tier: active | origin: 2026-11-30-195734 -->
+  never edited, and has no second copy at the project root. The root `LICENSE` and its 27 copies change in ONE
+  commit, for the holder or the year: edited alone, the root file failed the guard on every module. The starter
+  templates stay as they are (the maintainer: "The spring-boot-starter-parent is used for package management. It
+  is fine to keep."), and the downstream contributor re-runs the scanner for each release.
+  **The copyright holder (the maintainer, 2026-12-01): "Accenture is the organization. Accenture Technology is its
+  technology arm."** A copyright line names Accenture Technology, in the family's five repositories; the
+  organization - a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. Publishing
+  to Maven Central stays not planned. Closed: [[license-notices-loose-ends-20261130]].
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-02 | uses: 5 | tier: active | origin: 2026-11-30-195734 -->
 
 - **Release version sweeps must include the starter templates (2026-09-11).** The Java
   sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
@@ -856,37 +828,50 @@
   **release version sweeps must include these non-reactor poms deliberately.** Relates
   [[stack-integration-spring-boot4]]. **Reactivated 2026-10-23:** a lab stays out of the root reactor, so it never
   needs a placeholder ([[conv-lab-outside-root-reactor]]).
-  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-01 | uses: 36 | tier: active | origin: 2026-09-01-022524 -->
+  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-02 | uses: 37 | tier: active | origin: 2026-09-01-022524 -->
 
 - **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
   the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
   becomes a long-term field scan target, and removing it later needs a placeholder pom, the reason the Spring Boot 3
   placeholders stay ([[snyk-retired-manifest-placeholders]], archived). A module outside the root reactor is never
   scanned and needs no placeholder.
+  **Seen 2026-12-02 - for Snyk that sentence does not hold:** the field's Snyk project list for 4.12.31 holds
+  `lab-edge` and `lab-worker`, two of the seven projects that failed, so Snyk imports the lab's poms and they take
+  every dependency fix the reactor's poms take (#708). Whether a retired lab module needs a placeholder is not ruled.
   **How to apply:** a lab gets its own aggregator in its folder, as `lab/dynatrace-oneagent/pom.xml` does. It lists by
   relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
-  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-01 | uses: 14 | tier: active | origin: 2026-10-23-215957 -->
+  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-02 | uses: 15 | tier: active | origin: 2026-10-23-215957 -->
 
 - **A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707, squash `03993bce0`,
-  MERGED the same day).** `actions/setup-java` keys the cache on a hash of the poms alone, has no restore keys and
-  saves nothing on an exact hit, and a cache entry cannot be overwritten. Both jobs of `ci.yml` used that default key,
-  so on every new key the templates job - a few engine modules, done in a minute and a half - saved its repository of
-  about 90 MB first, and the reactor build's save ten minutes later was refused (`Unable to reserve cache`). From the
-  templates job's arrival (#357, 2026-09-10) the reactor build downloaded most of its dependencies from Maven Central
-  on every run, and one failed download - a 502 while Surefire was resolved for the Kotlin example - failed the build
-  check of a docs-only pull request (#706). The build job's key is now the hash of every pom and of the workflow file
-  (`cache-dependency-path`); the templates job keeps the default key and its entry. On the pull request's own run the
-  build job saved 402 MB under the key computed beforehand, against the 89 MB of every earlier entry, and the first
-  run on `main` after the merge saved the same under `main`'s scope. The maintainer on the failure itself: "if it is a
-  maven download issue, it is a GitHub infrastructure issue. It happens occasionally. It is unrelated to our work."
-  **How to apply:** a new job that resolves less than the reactor gets a key of its own or `cache-read-only: true`; to
-  repair a shared key, change the larger job's key, never the smaller job's, since the stale entry otherwise stays
-  until the poms change; `gh cache list` shows each entry's size, and the action's key can be reproduced from the
-  tracked poms (SHA-256 over each file's SHA-256, in a sorted depth-first walk). Seen beside it and not changed:
-  `kotlin-example` alone declares Surefire 3.2.5 (33 poms 3.6.0, ten 3.5.4; Spring Boot 4.2.0 manages 3.6.1).
-  <!-- id: ci-maven-cache-key-per-job | created: 2026-12-01 | last_used: 2026-12-01 | uses: 1 | tier: working | origin: 2026-12-01-023831 -->
+  MERGED the same day).** `actions/setup-java` keys the cache on a hash of the poms alone, has no restore keys,
+  saves nothing on an exact hit, and an entry cannot be overwritten. Both jobs of `ci.yml` used that key, so the
+  templates job - a few engine modules, done in a minute and a half - saved its 90 MB first and the reactor
+  build's save was refused: from #357 (2026-09-10) the build downloaded most dependencies on every run, and a 502
+  from Maven Central failed a docs-only pull request (#706). The build job's key is now the hash of every pom and
+  the workflow file (`cache-dependency-path`); the templates job keeps the default key. Seen working on #707 and
+  again on `main` with the key that #708's poms brought (402 MB, and 89 MB for the templates job). The maintainer
+  on the failure itself: "if it is a maven download issue, it is a GitHub infrastructure issue. It happens
+  occasionally. It is unrelated to our work." **How to apply:** a new job that resolves less than the reactor gets
+  a key of its own or `cache-read-only: true`; to repair a shared key, change the larger job's key, never the
+  smaller job's; `gh cache list` shows each entry's size, and the key can be reproduced from the tracked poms (the
+  origin log says how); two builds that start cold at once save one entry, and the other's refused save is
+  expected. Seen beside it and not changed: `kotlin-example` alone declares Surefire 3.2.5 (33 poms 3.6.0, ten
+  3.5.4; Spring Boot 4.2.0 manages 3.6.1).
+  <!-- id: ci-maven-cache-key-per-job | created: 2026-12-01 | last_used: 2026-12-02 | uses: 2 | tier: active | origin: 2026-12-01-023831 -->
+
+- **The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a code change (the
+  review of 2026-12-02; mine - the maintainer wrote "some are false alarms" and ruled on none).** Seven are CWE-113
+  on a `setHeader` - `EventConsumer` 328 to 331 in `kafka-connector`, `KafkaFlowConsumer` 260 and 436, `HttpRouter`
+  1091: the setter is `EventEnvelope`'s or `AsyncHttpRequest`'s, both strip CR and LF, also when an event is
+  restored from the wire; cookies pass Netty's strict check; Vert.x refuses a header value whose line break would
+  start a new header. `AppConfigReader` 118 (CWE-502): SnakeYAML 2.7 refuses a class tag by default.
+  `ai-companion-broker.mjs` 327 (CWE-319): a developer's script on 127.0.0.1 only. `useSchemaPanel.ts` 414 (CWE-79):
+  a download link, the text saved through a `Blob`. All ten lines predate 4.12.31. **How to apply:** the first eight
+  are held by `HeaderAndYamlDefenceTest` in `platform-core` (#709, squash `d8364a70e`, MERGED), each seen to fail
+  with its defence removed, so a green build answers them; for a new line of that kind, ask whose `setHeader` it is.
+  <!-- id: snyk-code-medium-findings-answered | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: working | origin: 2026-12-02-184959 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

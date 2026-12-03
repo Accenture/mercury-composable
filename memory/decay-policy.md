@@ -24,7 +24,7 @@
                              #    (30 → 35 by Eric, 2026-08-21: this mature multi-module reactor sat
                              #    chronically at the old cap — recurring the moment threads closed, only
                              #    aging out over the 20-session window; see memory-health-fact-cap-2026-08-14)
-- continuity_max_lines: 1000 # ...or this many lines (a coarse backstop; raised from 300 in v4.24.0 — a mature,
+- continuity_max_lines: 1200 # ...or this many lines (a coarse backstop; raised from 300 in v4.24.0 — a mature,
                              #    actively-developed layer legitimately sits ~450–600 lines even when healthy).
                              #    (Reviewed and deliberately KEPT at 1000 by Eric, 2026-09-01, after the
                              #    fresh-agent re-measure: healthy lean size is ~600, so the once-floated 600
@@ -35,6 +35,10 @@
                              #    nothing archivable. When lines exceed this but nothing has faded/superseded,
                              #    memory-lint says so (condense shipped decisions, or raise this) rather than
                              #    prescribing a review that can't help (v4.28.3).
+                             #    (1000 → 1200 by the maintainer, 2026-12-02: "relax continuity's line limit to
+                             #    1200 to support the current amount of work for framework improvement" -
+                             #    continuity stood at the old limit with nothing faded past the window, so the
+                             #    review of that day could only condense.)
 - closed_narrative_max_lines: 150  # ...or when completed [x] threads carry more narrative than this while
                              #    waiting out archive_window. Close records are 3–6-line stubs; the full
                              #    story lives in the origin session log (v4.38.0 — measured here 2026-08-21:
