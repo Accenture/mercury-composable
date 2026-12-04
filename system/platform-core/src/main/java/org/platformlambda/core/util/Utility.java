@@ -79,6 +79,8 @@ public class Utility {
             ".com1", ".com2", ".com3", ".com4", ".com5", ".com6", ".com7", ".com8", ".com9",
             ".lpt1", ".lpt2", ".lpt3", ".lpt4", ".lpt5", ".lpt6", ".lpt7", ".lpt8", ".lpt9"};
     private static final String ZEROS = "0000000000000000";
+    private static final String URL_SCHEME_END = "://";
+    private static final String MASKED = "***";
     private static final String[] intranetPrefixes = {
             "10.", "192.168.",
             "172.16.", "172.17.", "172.18.", "172.19.",
@@ -1274,6 +1276,52 @@ public class Utility {
      */
     public String encodeUri(String text) {
         return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /**
+     * Prepare a URL for a log line or a trace annotation: a user id and password are written as {@code ***},
+     * and the query string and a fragment are left out. Use it where a URL is formatted for a line of your
+     * own, a connection URL for example; the URL that is used for the call is never changed.
+     * <p>
+     * The rule works on the text and not through a URI parser, so a {@code redis://}, {@code mongodb://} or
+     * {@code jdbc:} URL is read as an {@code https://} one is. When the text holds {@code ://}, its authority
+     * is what follows the first {@code ://}, up to the first {@code /}, {@code ?} or {@code #}, or the end of
+     * the text; when the authority holds an {@code @}, the part of the authority before its last {@code @} is
+     * written as {@code ***}. Then the text is cut at its first {@code ?} or {@code #}.
+     * <p>
+     * This is a best effort for the shapes the rule can recognise, and not a promise that the result holds
+     * no credential. A path is written as it is. A password that holds an unencoded {@code /}, {@code ?} or
+     * {@code #} ends the authority early, as RFC 3986 reads it, and a text without {@code ://} has no
+     * authority for this rule. The shared vectors in {@code mask-url-vectors.json} hold those limits.
+     *
+     * @param url a URL, or a path with a query string
+     * @return the text to write; null or empty text is returned as it is
+     */
+    public String maskUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return url;
+        }
+        // the query string and the fragment end the authority too, so cutting first changes no result
+        int cut = firstQueryOrFragment(url);
+        var text = cut == -1? url : url.substring(0, cut);
+        int scheme = text.indexOf(URL_SCHEME_END);
+        if (scheme == -1) {
+            return text;
+        }
+        int authority = scheme + URL_SCHEME_END.length();
+        int slash = text.indexOf('/', authority);
+        int end = slash == -1? text.length() : slash;
+        int at = text.lastIndexOf('@', end - 1);
+        return at < authority? text : text.substring(0, authority) + MASKED + text.substring(at);
+    }
+
+    private int firstQueryOrFragment(String text) {
+        int question = text.indexOf('?');
+        int hash = text.indexOf('#');
+        if (question == -1) {
+            return hash;
+        }
+        return hash == -1? question : Math.min(question, hash);
     }
 
     /**
