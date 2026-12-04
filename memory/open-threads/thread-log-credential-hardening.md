@@ -21,11 +21,18 @@
     root reactor, in Rust a public logger that an extension crate wraps;
   - the packs get the same treatment, after the engines.
   Its record is 2026-12-04-215116.md; #712, squash `565dfe6b7`, MERGED the same day.
-  **Next:** the build, work package by work package as the spec's section 7 lists them, each starting with a
-  failing test - first the URL function and its vector file in both engines; a live drive; then promotion to an ADR
+  **The build, by work package (the spec's section 7):**
+  - WP1, the URL function and its vectors: `Utility.maskUrl` and `mask-url-vectors.json` (35 vectors, seven of
+    them the declared limits), test first; the Rust twin `util::mask_url` is its Increment 230. #713, squash
+    `b0116431c`, and mercury #442, merge `2e72fba6`, both MERGED 2026-12-04. No line of either engine passes
+    through the function yet. Record: 2026-12-04-222018.md.
+  **Next:** WP2, the trace path at the edge and the rule at its sites, on the maintainer's word; the further work
+  packages, each starting with a failing test; a live drive; then promotion to an ADR
   ([[conv-proposals-not-in-adr-ledger]]). Not surveyed yet: the packs' lines, which is the first step of their work
-  package, and the libraries' own lines.
+  package, and the libraries' own lines. Not answered yet: whether `Set-Cookie` stays in the always-masked base,
+  since the guides name `log-response-headers` as the way a graph reads a provider's response headers; it stays
+  until the maintainer says otherwise.
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-04 | uses: 3 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-04 | uses: 4 | tier: working | origin: 2026-12-01-023831 -->
