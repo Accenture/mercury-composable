@@ -1,0 +1,60 @@
+{
+  "nodes": [
+    {
+      "types": [
+        "Root"
+      ],
+      "alias": "root",
+      "properties": {
+        "purpose": "The server.url annotation of a task whose provider URL holds a user id, a password and a query string: the annotation holds none of them. The provider is this engine's own event endpoint, which does not serve the task's route, so the node fails",
+        "name": "unit-test-written-url-2"
+      }
+    },
+    {
+      "types": [
+        "Task"
+      ],
+      "alias": "provider-task",
+      "properties": {
+        "skill": "graph.task",
+        "task": "no.such.function.written",
+        "server.url": "http://someone:placeholder@127.0.0.1:${rest.server.port}/api/event?view=full",
+        "input": [
+          "input.body -> *"
+        ],
+        "output": [
+          "result -> output.body"
+        ]
+      }
+    },
+    {
+      "types": [
+        "End"
+      ],
+      "alias": "end",
+      "properties": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "root",
+      "relations": [
+        {
+          "type": "run",
+          "properties": {}
+        }
+      ],
+      "target": "provider-task"
+    },
+    {
+      "source": "provider-task",
+      "relations": [
+        {
+          "type": "complete",
+          "properties": {}
+        }
+      ],
+      "target": "end"
+    }
+  ]
+}

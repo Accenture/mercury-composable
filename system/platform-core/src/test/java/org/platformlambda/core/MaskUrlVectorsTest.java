@@ -68,7 +68,7 @@ class MaskUrlVectorsTest {
             checked++;
         }
         assertEquals(List.of(), differences);
-        assertEquals(35, checked);
+        assertEquals(36, checked);
     }
 
     @Test
@@ -88,9 +88,9 @@ class MaskUrlVectorsTest {
                 limits++;
             }
         }
-        assertEquals(24, changed);
+        assertEquals(25, changed);
         assertEquals(11, unchanged);
-        assertEquals(7, limits);
+        assertEquals(8, limits);
     }
 
     @Test

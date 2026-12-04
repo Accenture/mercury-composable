@@ -76,6 +76,11 @@ graphs:
   # the request-header log of a provider that an auth feature serves: the authorization header
   # reaches the provider, and the fetcher's header.request section holds *** in place of its value
   - 'unit-test-request-headers'
+  # a URL the engine writes to a log line or a trace annotation: the fetcher's line and its 'url'
+  # annotation hold no query string, and a task's 'server.url' annotation holds no user id,
+  # password or query string
+  - 'unit-test-written-url-1'
+  - 'unit-test-written-url-2'
   # generic exception handler: one island-anchored handler reads error.source/code/
   # message/stack for two different failing nodes
   - 'unit-test-error-context'

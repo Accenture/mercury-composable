@@ -280,8 +280,11 @@ public class SchemaCodec {
         extraSerdeConfig.putAll(serdeOverrides);
         // serdeOverrides counts the <prefix>.serde.* entries - KMS driver settings for CSFLE, or an identity
         // override for a consumer-side codec - so the label states what is known rather than inferring CSFLE
+        // the registry URL as the line writes it: the client may take its basic credentials from the URL,
+        // so a user id and password are written as *** and a query string is left out
+        String registryWritten = Utility.getInstance().maskUrl(registryUrl);
         log.info("Schema codec ready (registry={}, prefix={}, latestCacheTtlSec={}, types={}, serdeOverrides={}, "
-                        + "auth={})", registryUrl, keyPrefix, SchemaRegistryClientConfig.getLatestTTL(srConfig),
+                        + "auth={})", registryWritten, keyPrefix, SchemaRegistryClientConfig.getLatestTTL(srConfig),
                 List.of(SchemaType.values()), serdeOverrides.size(),
                 bearerAuthSource == null ? "none" : bearerAuthSource);
         return new SchemaCodec(client, registryUrl, extraSerdeConfig);

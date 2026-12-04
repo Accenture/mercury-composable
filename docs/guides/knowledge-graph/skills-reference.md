@@ -635,11 +635,14 @@ a person or an AI assistant - needs to know where a value can go:
   to a later step.
 - **A credential in the application log is the issue.** Three things write there, and the next
   three items name them.
-- **The fetcher logs each call's URL.** At INFO it writes the method, the target URL with its path
-  and its query string, and the names of the parameters. It annotates the trace with the same URL,
-  so the URL is also in the trace record and, where telemetry forwarding is on, at the telemetry
-  backend. The request's headers and body are never in those lines. A credential therefore travels
-  in a `header.` target, never in a `query.` or `path_parameter.` one.
+- **The fetcher logs each call's URL.** At INFO it writes the method, the target URL with its
+  path, and the names of the parameters. It annotates the trace with the same URL, so the URL is
+  also in the trace record and, where telemetry forwarding is on, at the telemetry backend. On its
+  way to those lines the URL passes through one rule: a user id and password are written as `***`,
+  and the query string is left out. A path parameter is part of the path and is written. The
+  request's headers and body are never in those lines. The rule is a best effort for the shapes it
+  recognises, and a URL is also what a proxy and the provider's own log write, so a credential
+  still travels in a `header.` target, never in a `query.` or `path_parameter.` one.
 - **The platform's HTTP client logs everything at DEBUG.** With the logger
   `org.platformlambda.automation.http.AsyncHttpClient` at DEBUG, every outbound request and its
   response are written in full - URL, headers and body. Keep it above DEBUG wherever real
