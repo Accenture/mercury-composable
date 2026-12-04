@@ -3826,25 +3826,34 @@ default token cost, the same footing as <code>ADR.md</code>).</p>
 <!-- id: rfc-0019 | status: open | thread: log-credential-hardening -->
 
 <p><strong>Proposal.</strong> On 2026-12-01, after two small fixes (#702 and #703), the maintainer set the principle below and set the
-subject aside for a sprint of its own. This entry is step one of that sprint: a survey of every place where the two
-engines write a URL, a header, a payload or a configured value to the application log or to a trace annotation, and a
-proposal drawn from it. It changes no engine code. What would change, once ruled:</p>
+subject aside for a sprint of its own. Round 1 of this entry, the same day, was a survey of every place where the two
+engines write a URL, a header, a payload or a configured value to the application log or to a trace annotation, with a
+proposal drawn from it. In round 2, on 2026-12-04, the maintainer ruled on its open questions. The survey's tables,
+the rulings and the design are in the design spec, <code>draft-design-specs/log-credentials-and-pii-masking.md</code>; this
+entry keeps the proposal as ruled. No engine code has changed. What changes:</p>
 <ol>
-<li><strong>One rule for a URL the engine writes.</strong> The user id and password of a URL and the values of its query string are
-   replaced with <code>***</code>, names kept, where the URL is formatted for a log line or a trace annotation. The request itself
-   is never changed.</li>
-<li><strong>The inbound trace path is built by that rule.</strong> This is the survey's widest finding: the HTTP edge puts the
-   caller's query string into the trace path, and the trace path is in every trace record of the request.</li>
-<li><strong>One rule says which header is a credential,</strong> and the places that write header values use it.</li>
+<li><strong>The trace path of an inbound request</strong> is the method and the URI path. The query string and a fragment are left
+   out, at the HTTP edge of both engines and both language packs. This was the survey's widest finding: the edge put
+   the caller's query string into the trace path, and the trace path is in every trace record of the request.</li>
+<li><strong>One rule for a URL the engine writes</strong> to a log line or a trace annotation: a user id and password become
+   <code>***</code>, and the query string and a fragment are left out. One public function in each runtime and one shared
+   vector file hold it. The request itself is never changed.</li>
+<li><strong>The API fetcher's two header logs</strong> always write <code>***</code> for <code>Authorization</code>, <code>Proxy-Authorization</code>, <code>Cookie</code> and
+   <code>Set-Cookie</code>, and <code>fetcher.mask.extra.headers</code> adds header names.</li>
 <li><strong>A refusal the engine writes names the key and not the value.</strong></li>
+<li><strong>The trace record is written whatever the log level says,</strong> with no parameter: in the Rust engine and both
+   packs and, as a nice-to-have, in the Java engine.</li>
+<li><strong>An elective log-masking module in each runtime</strong> filters the logger's lines by the patterns of a configuration
+   file. Here it ships as an extension in the root reactor; the Rust engine makes its logger public for an extension
+   crate to wrap.</li>
 <li><strong>The guides gain the table of what is written where,</strong> so that what the engine does not mask is declared.</li>
-<li><strong>The logger's filter.</strong> The Java guide says how an installation adds its own; the Rust engine, which owns the only
-   logger of its process, offers the smallest hook for one.</li>
+<li><strong>The language packs get the same treatment,</strong> after the engines.</li>
 </ol>
-<p>What a decision would commit the project to: the masks are a best effort for three shapes the engine can recognise - a
-URL's user id and password, a query string's values, a credential header - and never a promise that the log holds no
-credential, nor a detector of personal data; one rule and one shared vector file for both engines; and a page that
-says, line by line, what is not masked.</p>
+<p>What a decision would commit the project to: the masks are a best effort for shapes the engine can recognise - a
+URL's user id and password, a query string, a credential header in the fetcher's header logs - and never a promise
+that the log holds no credential; no detector of personal data in an engine; one rule and shared vector files for the
+four runtimes; a filter that is the installation's choice to adopt, extend or replace; and a page that says, line by
+line, what is not masked.</p>
 <p><strong>The principle (the maintainer, 2026-12-01).</strong></p>
 <ul>
 <li>A credential in a graph's state is not the issue: the state lives in memory for the length of a run. A credential in
@@ -3856,506 +3865,57 @@ says, line by line, what is not masked.</p>
 <li>An installation may put a credential and PII filter in its logger.</li>
 <li>Where presence is the point, the name stays and the value becomes <code>***</code> (the ruling on the request-header log).</li>
 </ul>
-<p><strong>Survey.</strong> Read on 2026-12-01 from the Java engine at <code>35983ca70</code> and the Rust port at <code>c6e5a051</code>, each the head of
-its <code>main</code>. Every logger call and every trace annotation of the main sources was listed by a script and read: 798 sites
-in <code>system/</code>, <code>extensions/</code> and <code>connectors/</code> here, 380 outside the tests in the Rust port's <code>crates/</code>, <code>extensions/</code>,
-<code>system/</code> and <code>tools/</code>. The rows below are the sites that can carry a URL, a header, a payload or a configured value;
-the others - the record the Event Script engine builds for a flow among them - carry route, flow and task names, ids,
-counts, file names and durations. "Probed" marks a fact seen in a run; everything else is read from the code. A Rust
-file is named within <code>crates/platform-core/src</code> unless its crate or extension is given. A trace annotation is not a
-line of its own: it is part of the trace record of the first table, so it reaches the log at INFO and, with forwarding
-on, the telemetry backend.</p>
-<p><em>The trace record - what every traced request writes.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Telemetry.java:81</code>: one record for each function a traced request runs, and the edge's own record (<code>HttpRouter.recordRoundTrip</code>)</td>
-<td>INFO. The three shipped log4j2 files name this logger at INFO, so the record is written whatever <code>LOG_LEVEL</code> says (probed with <code>LOG_LEVEL=WARN</code>)</td>
-<td><code>path</code>, <code>service</code>, <code>from</code>, <code>status</code>, <code>exception</code> (the failing function's error text) and the annotations</td>
-<td>Yes: the next rows say what <code>path</code> and the annotations hold; an error text is whatever its author wrote</td>
-<td>The same record (<code>telemetry.rs:115</code>). It follows the one process level, so <code>log.level=warn</code> drops it</td>
-</tr>
-<tr>
-<td><code>HttpRouter.java:742</code> builds the trace path of an inbound request: the method, the URI path and the query string as received</td>
-<td>Not a line. It is the <code>path</code> of every record above, it travels with the event to every function of the request - a peer over Event-over-HTTP or Kafka included - and it is the <code>trace_path</code> column of the transcript audit store</td>
-<td>The path parameters and the whole query string</td>
-<td>Yes: whatever the caller puts in the URL - an API key or a token in a query parameter, a signed URL's signature, a name or an e-mail address as a search term, an account number as a path parameter. Seen in the test output of <code>platform-core</code>: <code>path=GET /api/hello/world?hello%20world=abc&amp;x1=y&amp;x2=a&amp;x2=b</code>. No guide shows it: every example path is without a query</td>
-<td>The same, by intent (<code>automation/server.rs:831</code>, whose comment names the Java rule)</td>
-</tr>
-<tr>
-<td>The log context (<code>LogContext.java</code>, <code>default-log-context.yaml</code>): <code>trace_path</code> in the <code>context</code> block</td>
-<td>Every line a traced function writes, at that line's own level, with <code>log.format=json</code> or <code>compact</code>. On by default (<code>app.log.context</code>)</td>
-<td>The same trace path</td>
-<td>Yes, as above - on the application's own lines too</td>
-<td>The same default template</td>
-</tr>
-<tr>
-<td><code>TraceMetricsSpanData.java:136</code> (<code>opentelemetry-forwarder</code>, with <code>otel.forwarding</code> on)</td>
-<td>Leaves the process as the span attributes <code>path</code>, <code>exception</code> and <code>annotation.*</code></td>
-<td>The same values</td>
-<td>Yes, at the telemetry backend</td>
-<td>The same (<code>opentelemetry-forwarder</code>: <code>span.rs:154</code>)</td>
-</tr>
-<tr>
-<td>The journal (<code>journal.yaml</code>): <code>Telemetry</code> sends a journaled route's input and output to <code>transaction.journal.recorder</code></td>
-<td>Not logged by the engine, and sent only where the installation provides the recorder</td>
-<td>Whole payloads</td>
-<td>Yes, by purpose; the code's own comment says so</td>
-<td>The same</td>
-</tr>
-</tbody>
-</table>
-<p><em>Outbound calls.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>GraphApiFetcher.java:488</code> and its annotation <code>url</code> (<code>:490</code>)</td>
-<td>INFO, and the annotation</td>
-<td>The method, the target host, the path and the query string; the parameters' names</td>
-<td>Yes: the value of a <code>query.</code> or <code>path_parameter.</code> target, and a user id and password written into the provider's URL - <code>HostUri</code> keeps them in the host (probed: <code>https://user:pw@api.example.com</code>). A <code>header.</code> target and the body are not written</td>
-<td>The same (<code>knowledge-graph</code>: <code>fetcher.rs:356</code>, <code>:364</code>)</td>
-</tr>
-<tr>
-<td><code>GraphApiFetcher.java:282</code> (<code>for_each</code>) and its annotation <code>url</code> (<code>:285</code>)</td>
-<td>INFO, and the annotation</td>
-<td>The line: the method, the path and the query string of the batch's first request, without the host. The annotation: with the host</td>
-<td>Yes, as above</td>
-<td>The same (<code>knowledge-graph</code>: <code>fetcher.rs:496</code>, <code>:505</code>)</td>
-</tr>
-<tr>
-<td><code>AsyncHttpClient.java:199</code>, the annotation <code>destination</code></td>
-<td>The annotation</td>
-<td>The target host and the path; the query string is cut off at the last <code>?</code></td>
-<td>A user id and password in the target host; a path parameter</td>
-<td>The same (<code>automation/http_client.rs:753</code>)</td>
-</tr>
-<tr>
-<td><code>AsyncHttpClient.logHttpRequest</code> (<code>:570</code>) and <code>logHttpResponse</code> (<code>:1179</code>)</td>
-<td>DEBUG. On with the logger's own level, or with <code>LOG_LEVEL=DEBUG</code>, which is the root level of the shipped files (probed)</td>
-<td>Each outbound request: the method, the URL with its query string, every request header, the body (JSON and text in full, bytes as a length). A fixed-length response: the status, every header, the body</td>
-<td>Yes, all of it: <code>Authorization</code>, an API key header, <code>Set-Cookie</code>, payloads. Every caller of <code>async.http.request</code> is covered: the fetcher, Event-over-HTTP with its configured headers, a node's <code>server.header[]</code>, the REST relay, application code</td>
-<td>None: the Rust client has no such line</td>
-</tr>
-<tr>
-<td><code>GraphTask.java:199</code> and <code>GraphStateSkill.java:83</code>, the annotation <code>server.url</code></td>
-<td>The annotation</td>
-<td>The node's provider endpoint as written</td>
-<td>Only when the URL holds a user id and password, or a key in its query</td>
-<td>The same (<code>knowledge-graph</code>: <code>skills.rs:507</code>, <code>suspend.rs:398</code>, <code>:568</code>)</td>
-</tr>
-<tr>
-<td><code>EventEmitter.java:280</code> at start-up; <code>:283</code>, <code>:829</code>, <code>:834</code>, <code>:877</code> on a failure</td>
-<td>INFO once, ERROR</td>
-<td>An Event-over-HTTP target URL as configured; the count of its headers, never their values; the peer's error text</td>
-<td>Only when the URL holds one</td>
-<td>The same (<code>automation/event_api.rs:505</code>, <code>:579</code> to <code>:710</code>)</td>
-</tr>
-<tr>
-<td><code>RoutingEntry.java:622</code>, <code>:626</code> at start-up; <code>:407</code>, <code>:572</code>, <code>:580</code> for an invalid entry</td>
-<td>INFO, ERROR</td>
-<td>A REST entry's URL and services, an <code>http(s)://</code> relay target among them; an invalid entry in full</td>
-<td>Only when a relay target's URL holds a user id and password; a query string is refused there</td>
-<td>The Rust port has no relay; its refusal quotes the target (<code>automation/routing.rs:426</code>)</td>
-</tr>
-<tr>
-<td><code>PersistentWsClient.java:97</code>, <code>:128</code>, <code>:146</code>, <code>:156</code></td>
-<td>INFO, ERROR</td>
-<td>The configured WebSocket target URLs</td>
-<td>Only when a URL holds one</td>
-<td>None: no such client</td>
-</tr>
-</tbody>
-</table>
-<p><em>The HTTP edge and WebSocket.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>HttpRouter.java:503</code>, <code>:1029</code> and <code>AsyncHttpRequest.java:449</code>: a cookie the strict encoder refuses</td>
-<td>WARN</td>
-<td>The cookie's name and the encoder's message</td>
-<td>The message holds the cookie's value when its wrapping quotes are not balanced (probed), and one character of it otherwise</td>
-<td>None: no such line</td>
-</tr>
-<tr>
-<td><code>HttpRouter.java:582</code>: a refused path traversal</td>
-<td>ERROR</td>
-<td>The path of a static file request</td>
-<td>No</td>
-<td>None</td>
-</tr>
-<tr>
-<td><code>WsRequestHandler.java:91</code>: the open event hands the client's address, the path, the query string and the URL's last segment (<code>token</code>) to the WebSocket function. The engine's own functions write them: <code>GraphUserInterface.java:70</code>, <code>JsonPathHandler.java:76</code> (both <code>app.env=dev</code> only), <code>MonitorService.java:188</code>, <code>PresenceConnector.java:166</code></td>
-<td>INFO</td>
-<td>The address, the path, the query string, the last segment</td>
-<td>A browser cannot set a header on a WebSocket, so a token often travels in that query string. The Playground's own client sends none, and the two presence lines carry an instance's id and address</td>
-<td>The same for the Playground (<code>knowledge-graph</code>: <code>ws_ui.rs:79</code>, <code>:173</code>)</td>
-</tr>
-<tr>
-<td><code>GraphUserInterface.java:105</code>, <code>JsonPathHandler.java:103</code>: an event of an unknown type</td>
-<td>ERROR, dev mode only</td>
-<td>The event's headers and body</td>
-<td>Whatever the event holds</td>
-<td>Headers only (<code>knowledge-graph</code>: <code>ws_ui.rs:136</code>, <code>:202</code>)</td>
-</tr>
-</tbody>
-</table>
-<p><em>Errors.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>WorkerHandler.java:402</code>, <code>:404</code>: a function's exception when no caller waits for it</td>
-<td>ERROR with the stack from status 500, WARN with the message below it</td>
-<td>The exception's message</td>
-<td>Whatever the function's author wrote into it</td>
-<td>WARN with the status and the message, no stack (<code>platform.rs:928</code>)</td>
-</tr>
-<tr>
-<td><code>TaskExecutor.java:311</code>, <code>:339</code>; <code>SimpleExceptionHandler.java:52</code>, <code>:56</code>; <code>GraphExceptionHandler.java:79</code>, <code>:83</code></td>
-<td>ERROR</td>
-<td>A flow's or a graph's failure: the status, the error text, the stack when there is one</td>
-<td>As above</td>
-<td>The same (<code>event-script</code>: <code>executor.rs:345</code>, <code>:353</code>; <code>knowledge-graph</code>: <code>services.rs:87</code>, <code>:96</code>); a flow's handler has no stack variant (<code>event-script</code>: <code>lib.rs:164</code>)</td>
-</tr>
-<tr>
-<td><code>GraphExecutor.java:623</code>: <code>Graph traversal aborted:</code> and the reason</td>
-<td>INFO, while <code>graph.traversal.log</code> is on, its default</td>
-<td>The failing response's body as text</td>
-<td>A provider's error body is a payload</td>
-<td>The same (<code>knowledge-graph</code>: <code>executor.rs:1119</code>)</td>
-</tr>
-<tr>
-<td><code>GraphExtension.java:509</code>, <code>:512</code>: a failed run of an extension</td>
-<td>WARN</td>
-<td>The run's error text</td>
-<td>As above</td>
-<td>The same; the Rust line writes the response body (<code>knowledge-graph</code>: <code>extension.rs:663</code>)</td>
-</tr>
-<tr>
-<td>Refusals that quote a configured value: <code>TaskServer.checkUrl</code> and <code>checkHeaders</code>, written by <code>CompileGraph.java:187</code> when the gate refuses a graph</td>
-<td>ERROR</td>
-<td>The <code>server.url</code> as written; a malformed <code>server.header[]</code> entry in full</td>
-<td>A header entry that lacks its colon is quoted with its value</td>
-<td>The same texts (<code>knowledge-graph</code>: <code>task_server.rs:168</code>, <code>:186</code>), and <code>HostUri::parse</code> quotes a provider URL that is not <code>http(s)</code> (<code>knowledge-graph</code>: <code>fetcher.rs:67</code>)</td>
-</tr>
-</tbody>
-</table>
-<p><em>Configuration at start-up.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>AppConfigReader.java:80</code>, <code>:122</code>; <code>ConfigReader.java:210</code></td>
-<td>INFO, WARN</td>
-<td>File names, a count, a key's name</td>
-<td>No: the readers write no value</td>
-<td>The same (<code>util/app_config_reader.rs:90</code>, <code>:182</code>; <code>util/config_reader.rs:298</code>)</td>
-</tr>
-<tr>
-<td>The modules that write a configured URL when they start: <code>SchemaCodec.java:283</code> (the Schema Registry URL and the name of its auth source), <code>OAuthUrlAllowList.java:77</code> (a token endpoint), <code>OpenTelemetryForwarder.java:115</code> (the OTLP endpoint and the names of its credential headers, never their values), <code>PubSubSetup.java:67</code> (the Kafka broker list)</td>
-<td>INFO</td>
-<td>The URL as configured</td>
-<td>Only when the URL holds a user id and password, or a key in its query. One supported configuration does: the Schema Registry client takes its basic credentials from the registry URL (<code>basic.auth.credentials.source=URL</code>), and the codec's line then writes them; the guide names <code>USER_INFO</code> for basic authentication</td>
-<td>The same (<code>minimalist-kafka</code>: <code>schema/mod.rs:265</code>; <code>opentelemetry-forwarder</code>: <code>lib.rs:111</code>), and the registry URL's credentials are the default source there (<code>schema/auth.rs:530</code>); no mesh connector</td>
-</tr>
-</tbody>
-</table>
-<p><em>Connection code and the other extensions.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Redis: <code>RedisConfig</code>, read by <code>redis-connection</code>, <code>distributed-cache</code>, <code>sync-over-async</code>; <code>RedisStateConnection.java:201</code>; <code>CacheRuntime.java:100</code>; <code>SyncOverAsyncAutoStart.java:63</code></td>
-<td>INFO, DEBUG</td>
-<td>The host, the port, the database number</td>
-<td>No. The connection is read from discrete keys (<code>redis.host</code>, <code>redis.port</code>, <code>redis.username</code>, <code>redis.password</code>); no connection URL is read. <code>RedisConfig</code> is a record that holds the password and has the generated <code>toString()</code>; no line formats it today</td>
-<td>The same, and its <code>RedisConfig</code> derives <code>Debug</code> with the password field (<code>redis-connection</code>: <code>config.rs:90</code>); no line formats it</td>
-</tr>
-<tr>
-<td>PostgreSQL: <code>ReactivePgConfig.java:101</code>; <code>PgService.java:63</code>, <code>:66</code></td>
-<td>INFO; WARN</td>
-<td>The pool's size. The WARN says at start-up that the driver's <code>QUERY</code> or <code>PARAM</code> logger is at DEBUG and must not be in production</td>
-<td>No: discrete keys (<code>postgres.host</code>, <code>postgres.user</code>, <code>postgres.password</code>), no URL, no connection value written. The driver's own DEBUG loggers write SQL and its parameters</td>
-<td>None: no such extension</td>
-</tr>
-<tr>
-<td>Kafka: <code>minimalist-kafka</code>, <code>twin-kafka</code>, <code>kafka-connector</code> (<code>KafkaFlowConsumer.java:336</code>, <code>:518</code>, <code>:523</code>, <code>:615</code> to <code>:642</code>)</td>
-<td>INFO, WARN, ERROR</td>
-<td>Topics, groups, broker lists; a failing record's exception with its stack. A record's content is not written</td>
-<td>The exception's text</td>
-<td>The same shape, on another client library</td>
-</tr>
-<tr>
-<td><code>LlmRun.java:73</code> (<code>agent-loop</code>) and its annotations</td>
-<td>INFO, and the annotations</td>
-<td>The outcome, the turns, the conversation id, the model, the token usage</td>
-<td>No: no prompt and no answer</td>
-<td>The same (<code>agent-loop</code>: <code>function.rs:86</code>)</td>
-</tr>
-<tr>
-<td><code>OneAgentObserver.java:153</code> (<code>dynatrace-oneagent</code>)</td>
-<td>Leaves the process as request attributes</td>
-<td>The route and the trace id</td>
-<td>No</td>
-<td>None</td>
-</tr>
-<tr>
-<td><code>JobExecutor.java:97</code>, <code>:99</code> (<code>mini-scheduler</code>); <code>PresenceConnector.java:115</code>, <code>:119</code></td>
-<td>INFO, WARN</td>
-<td>The operator of a manual job run; the user who suspends or resumes an instance</td>
-<td>A person's id, on purpose: these are audit lines</td>
-<td>None</td>
-</tr>
-</tbody>
-</table>
-<p><em>Outside the engine's own lines.</em></p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>Level</th>
-<th>What it carries</th>
-<th>A credential or personal data?</th>
-<th>Rust port</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>The shipped logging configuration: <code>log4j2.xml</code>, <code>log4j2-json.xml</code>, <code>log4j2-compact.xml</code></td>
-<td>-</td>
-<td>The root level is <code>LOG_LEVEL</code>; the <code>Telemetry</code> logger is named at INFO; no file filters or rewrites a message</td>
-<td>-</td>
-<td>The engine's own logger (<code>logging.rs:256</code>): one level for the process, from <code>log.level</code> or <code>RUST_LOG</code></td>
-</tr>
-<tr>
-<td>The reference applications under <code>examples/</code>, which developers and AI assistants copy</td>
-<td>INFO</td>
-<td>Cookies (<code>FileDownloadDemo.java:63</code>), the authentication session (<code>HelloGeneric.java:51</code>), headers and input (the scheduler example's tasks), whole records (the Kafka demo's processors), a WebSocket's query string and token (<code>WsEchoDemo.java:63</code>)</td>
-<td>Yes, if copied as they are into an application that carries real values</td>
-<td>Its examples write whole records and a user name, no cookies</td>
-</tr>
-<tr>
-<td>The libraries' own lines: the Kafka, Redis and PostgreSQL clients, the HTTP and WebSocket stacks</td>
-<td>Their own levels; DEBUG on the root turns all of them on</td>
-<td>Not read in this survey</td>
-<td>Not read</td>
-<td>Every crate that logs through the <code>log</code> facade writes through the engine's logger at the process level; not read</td>
-</tr>
-</tbody>
-</table>
-<p><strong>What the survey found, by reach.</strong></p>
-<ol>
-<li><strong>The inbound trace path carries the caller's query string.</strong> One line of the HTTP edge puts it into the trace
-   record of every function the request runs, into the <code>context</code> block of every line those functions write under the
-   JSON formats, into the span attributes and into the audit store's <code>trace_path</code>. The trace record is written at INFO
-   whatever <code>LOG_LEVEL</code> says, so in this engine a level does not stop it. This is wider than the fetcher's line the
-   thread began with, and it is a caller who decides what the query string holds.</li>
-<li><strong>One environment variable turns the full dump on.</strong> <code>LOG_LEVEL=DEBUG</code> is the root level of the three shipped
-   files, so it switches the HTTP client's dump on for every outbound call, with the DEBUG lines of every library.</li>
-<li><strong>A URL is written in more than a dozen places by three rules.</strong> The HTTP client's annotation drops the query
-   string, the fetcher's line keeps it, the fetcher's <code>for_each</code> line drops the host; no place masks a user id and
-   password.</li>
-<li><strong>The connection code reads no URL, with one exception.</strong> Redis and PostgreSQL are configured by discrete keys
-   and their lines carry a host and a port. The exception is the Schema Registry: its URL may hold the basic
-   credentials, a source both engines accept, and the codec's start-up line writes the URL at INFO - the one place
-   found where a supported configuration puts a password into the log today (read, not probed). Any other database
-   URL is a line of the application's own or of a client library, which is where a public function of the engine
-   can serve.</li>
-<li><strong>The engine's own lines write no payload, with four exceptions:</strong> the HTTP client's dump, the reason of an aborted
-   traversal, the unknown-event line and the tutorial mock's parameters, the last two in dev mode only.</li>
-<li><strong>The configuration readers write no value.</strong> A configured value reaches the log through the start-up line of the
-   module that uses it, and those values are URLs.</li>
-<li><strong>The practice to generalize is already in the code:</strong> the count of the Event-over-HTTP headers, the names of the
-   forwarder's credential headers, <code>***</code> in the request-header log, the PostgreSQL service's start-up warning for a
-   risky DEBUG logger, the host and port of the Redis lines.</li>
-<li><strong>No shipped logging configuration filters or rewrites a message.</strong></li>
-</ol>
-<p><strong>Differences between the two engines.</strong></p>
+<p><strong>What the survey found.</strong> Read on 2026-12-01 from the Java engine at <code>35983ca70</code> and the Rust port at <code>c6e5a051</code>:
+798 logger calls and trace annotations here, 380 outside the tests there. The design spec has the tables.</p>
 <ul>
-<li><strong>The dump.</strong> The Java HTTP client writes every request and response in full at DEBUG; the Rust client has no such
-  line.</li>
-<li><strong>The logger.</strong> Java logs through log4j2, with a level for each logger and three files an installation copies and
-  adjusts. The Rust engine installs the one logger of its process (<code>PlatformLogger</code>) with one level, and an application
-  has no place to add a filter to it.</li>
-<li><strong>The trace record and the level.</strong> Java names the <code>Telemetry</code> logger at INFO in its shipped files, so the record
-  survives a root level of WARN; in Rust the record follows <code>log.level</code>, so <code>warn</code> drops it.</li>
-<li><strong>A URL with a user id and password.</strong> In both engines the fetcher writes its line and its annotation before the
-  call. The Rust HTTP client then refuses such a target or reads it wrongly, since it takes the text after the last
-  colon for the port; what the Java client does with it was not probed.</li>
-<li><strong>Smaller ones.</strong> The unknown-event line writes headers and body here and headers there; a failed extension run
-  writes its error text here and the response body there; the Rust edge has no cookie warning and no path traversal
-  line; an unhandled exception is logged with its stack here and without one there.</li>
-<li><strong>Surface the Rust port does not have:</strong> the Kafka service mesh and its presence monitor, <code>reactive-postgres</code>,
-  <code>dynatrace-oneagent</code>, the mini-scheduler, <code>twin-kafka</code>, the Spring Boot integration, the HTTP relay and the
-  WebSocket client.</li>
-</ul>
-<p><strong>The proposal, part 1: what the engine masks by itself, as a best effort.</strong></p>
-<ul>
-<li><strong>M1. One rule for a URL.</strong> A function of <code>platform-core</code>, public in both engines, takes a URL or a path with a query
-  string and returns it with the user id and password replaced by <code>***</code> (<code>https://***@host/path</code>) and each query value
-  replaced by <code>***</code>, the names and their order kept (<code>?api_key=***&amp;page=***</code>); a fragment becomes <code>#***</code>. It works on
-  the text and not through a URI parser, so a <code>redis://</code>, <code>mongodb://</code> or <code>jdbc:</code> URL is read as well. Every site of
-  the <em>Outbound calls</em> table and the configured URLs of the start-up lines pass through it. Being public, it also
-  serves the application that writes a connection URL in a line of its own. The two engines share one vector file of
-  cases, the way the language packs share their REST automation vectors. Two standards ask for the same: RFC 3986,
-  section 3.2.1, deprecates a password in a URL and asks applications not to show the text after the first colon of
-  the user information, and OpenTelemetry's HTTP convention redacts both parts and keeps a redacted query key in
-  place.</li>
-<li><strong>M2. The trace path.</strong> The edge builds it by M1, so the records, the context block, the span attributes and the
-  audit column are covered in one place per engine. Behaviour change: <code>my_trace_path</code> and the <code>path</code> of a trace record
-  show <code>?name=***</code>. The request a function receives is unchanged, so its query parameters are read as before.</li>
-<li><strong>M3. Credential headers, by one rule.</strong> A header is a credential when its name contains, in any case, one of
-  <code>auth</code>, <code>cookie</code>, <code>token</code>, <code>secret</code>, <code>password</code>, <code>key</code>, <code>credential</code>, <code>session</code>, <code>signature</code>: <code>Authorization</code>,
-  <code>Proxy-Authorization</code>, <code>Cookie</code>, <code>Set-Cookie</code>, <code>X-API-Key</code>, <code>X-Auth-Token</code> and their kind. The request-header log,
-  the response-header log and the HTTP client's dump write such a header's name with <code>***</code>. The rule extends #703,
-  which knows <code>Authorization</code> alone.</li>
-<li><strong>M4. A refusal names the key.</strong> <code>server.url</code> is quoted through M1 and a malformed <code>server.header[]</code> entry by its
-  name or position; the cookie warning writes the cookie's name and the kind of fault; an invalid REST entry is named
-  by its position and URL; the Rust port's two refusals follow. The precedent is the <code>graph.math</code> refusal that names
-  the selector and not the value.</li>
-<li><strong>M5. The dump says that it is on.</strong> When the HTTP client's logger is at DEBUG, one WARN at start-up says that every
-  outbound request and response is written in full and that the setting is not for production, as the PostgreSQL
-  service does for its driver's loggers. The dump's URL passes through M1 and its headers through M3; the body stays
-  in full, which is what the dump is for.</li>
-<li><strong>M6. Three small lines.</strong> The aborted traversal writes the status and an error text, not a structured body; the
-  unknown-event line writes the event's type; the examples that print cookies and the authentication session print
-  names.</li>
-</ul>
-<p><strong>Part 2: what stays the application's design decision, declared on the page.</strong></p>
-<ul>
-<li><strong>Where a credential travels.</strong> In a header. A mask does not make a query string or a URL's user information a safe
-  place: a proxy, a gateway and the provider's own access log write them too.</li>
-<li><strong>A path.</strong> A path parameter and a secret inside a URL's path are written as they are.</li>
-<li><strong>A payload.</strong> The engine does not know what a body holds. The dump writes it, and a journaled route's input and
-  output go to the installation's recorder.</li>
-<li><strong>An error text.</strong> An exception's message and stack are logged, and the message is exported, as written.</li>
-<li><strong>The application's own values:</strong> <code>annotateTrace</code>, <code>updateContext</code>, and every line of its own.</li>
-<li><strong>The level.</strong> DEBUG is a development setting. Here it reaches the dump and every library; in the Rust engine,
-  every crate.</li>
-<li><strong>The libraries' own lines,</strong> and the telemetry backend's retention and masking.</li>
-<li><strong>Lines that name a person on purpose:</strong> a job's operator, the user who suspends an instance.</li>
-</ul>
-<p><strong>Part 3: the filter for the logger.</strong> No detector of credentials or personal data is proposed for the engine: it would
-be a set of patterns that is never complete, it would run on every line, it would read as a guarantee, and it would
-not reach the trace export, which does not pass through the logger. Instead:</p>
-<ul>
-<li><strong>Java: documented.</strong> An installation already copies the three log4j2 files into its own resources to adjust them
-  (<em>Customize log4j configuration</em> in the guides), and log4j2 has the means: a replace in the <code>text</code> pattern, or a
-  rewrite step in front of an appender. The page gives one worked example and its cost. Two facts were not tried in
-  this survey and are to be established when the page is written: whether a rewritten event keeps a map message
-  structured in the engine's JSON appenders, and what the step costs per line.</li>
-<li><strong>Rust: one hook.</strong> The engine owns the only logger of the process, so documentation alone leaves an installation
-  with no filter. The smallest form is one function the application registers before the logger starts, applied to
-  each line's message; the other is to make the engine's logger public, so that an application's own logger wraps it.</li>
+<li><strong>The inbound trace path carries the caller's query string</strong> into every trace record of the request, the log
+  context, the exported span and the audit store, and in this engine the trace record is written whatever
+  <code>LOG_LEVEL</code> says.</li>
+<li><strong>A URL is written in more than a dozen places by three rules,</strong> and no place masks a user id and password. One
+  supported configuration puts a password into the log today: the Schema Registry URL with its basic credentials,
+  written by the codec's start-up line.</li>
+<li><strong><code>LOG_LEVEL=DEBUG</code> is the root level of the shipped files,</strong> so it turns on the HTTP client's full dump of every
+  outbound call.</li>
+<li><strong>The configuration readers write no value, and the engine's own lines write no payload</strong> but for the dump, the
+  reason of an aborted traversal and two dev-mode lines.</li>
+<li><strong>No shipped logging configuration filters or rewrites a message,</strong> and the Rust engine, which owns the only
+  logger of its process, gives an application no place to add a filter.</li>
 </ul>
 <p><strong>Options.</strong></p>
 <ul>
-<li><strong>(A) The proposal above - recommended.</strong> Mask at the source by one rule, declare the rest, document the Java
-  filter, add the Rust hook.</li>
-<li><strong>(B) Documentation only.</strong> The table and the guidance, and no engine change. It does not meet the ruling that a
-  logged URL masks a user id and password, and the trace path would keep the query string.</li>
-<li><strong>(C) A filter in the logger in place of masks at the source.</strong> One place per engine. But the <code>text</code> format here is
-  not the engine's appender, a filter on a rendered line cannot tell a URL's query from a sentence, and the trace
-  annotations and the span attributes never pass through the logger, so they need the source mask in any case.</li>
-<li><strong>(D) Leave out instead of masking.</strong> The query string dropped from every line, as the HTTP client's annotation does
-  today, and the user information cut out. The simplest form; it loses the names, which show what was sent - the
-  reason the request-header log kept the header's name.</li>
-<li><strong>(E) A list of credential parameter names,</strong> masking those values only. OpenTelemetry's convention lists seven
-  signature and token keys this way. It keeps <code>page=2</code> readable; a list is never complete, and it teaches that an
-  unmasked value is a safe one.</li>
-<li><strong>(F) The matched URL template in place of the path</strong> (<code>GET /api/profile/{id}</code>), as OpenTelemetry's <code>http.route</code>.
-  It takes the identifier out of a path parameter; it changes what every example in the guides shows, and an operator
-  searches the log by the actual path. Not proposed.</li>
-<li><strong>(G) A switch for each mask.</strong> Not proposed: the maintainer declined one for the request-header log, and a
-  developer who needs the values has the Playground's dry run and the dump.</li>
+<li><strong>(A) Mask at the source by one rule, declare the rest, and give the logger a filter - chosen,</strong> as the rulings
+  below refine it.</li>
+<li><strong>(B) Documentation only.</strong> It does not meet the ruling that a logged URL masks a user id and password.</li>
+<li><strong>(C) A filter in the logger in place of masks at the source.</strong> The trace annotations and the span attributes
+  never pass through the logger, so they need the source mask in any case.</li>
+<li><strong>(D) Leave the query string out instead of masking its values - chosen for the query string.</strong> Round 1
+  recommended masked values with the names kept; the maintainer chose a path that can be searched.</li>
+<li><strong>(E) A list of credential parameter names,</strong> masking those values only. A list is never complete, and it teaches
+  that an unmasked value is a safe one.</li>
+<li><strong>(F) The matched URL template in place of the path.</strong> Not proposed: an operator searches the log by the actual
+  path.</li>
+<li><strong>(G) A switch for each mask.</strong> Not proposed: the maintainer declined one for the request-header log.</li>
 </ul>
-<p><strong>Open questions for the maintainer.</strong></p>
+<p><strong>The rulings (the maintainer, 2026-12-04).</strong> The design spec quotes them in its section 6.</p>
 <ol>
-<li><strong>Query-string values:</strong> every value masked with its name kept (M1, recommended), a list of credential names (E),
-   or the query string left out (D)?</li>
-<li><strong>The trace path:</strong> masked at the edge (M2, recommended) - which changes <code>my_trace_path</code> and the <code>path</code> of every
-   trace record - or left as it is and declared?</li>
-<li><strong>Credential headers:</strong> the name rule of M3 (recommended), or the four standard names only (<code>Authorization</code>,
-   <code>Proxy-Authorization</code>, <code>Cookie</code>, <code>Set-Cookie</code>)? And may an installation add names of its own in the
-   configuration?</li>
-<li><strong>The HTTP client's dump:</strong> kept as a development tool with the warning, the URL rule and the header rule (M5,
-   recommended), left as it is and declared, or removed?</li>
-<li><strong>The logger's filter:</strong> Java documented and a hook for Rust (recommended), an engine filter in both, or
-   documentation only - and for Rust, a registered function or a public logger to wrap?</li>
-<li><strong>The language packs:</strong> their helpers are named on the thread and were not read here. Surveyed now, or after the
-   rule is ruled, so that they follow it from the same vector file (recommended)?</li>
-<li><strong>The trace record and the level:</strong> the Java engine writes it whatever <code>LOG_LEVEL</code> says and the Rust engine does
-   not. Left as it is and declared (recommended), or aligned?</li>
+<li><strong>The trace path</strong> uses the URI only; the query string and a fragment are left out, so that it can be searched
+   on an analytics dashboard.</li>
+<li><strong>A URL in a line or in a trace annotation</strong> follows the same rule, with the user id and password masked.</li>
+<li><strong>Credential headers:</strong> the four standard names are the base, and the optional parameter
+   <code>fetcher.mask.extra.headers</code> adds a comma-separated list of names.</li>
+<li><strong>The HTTP client's dump stays as it is:</strong> DEBUG is strictly prohibited in production.</li>
+<li><strong>The logger's filter:</strong> a light worked module for Java and Rust, with its patterns in a configuration file, a
+   field elective because it costs time on every line; for Rust a public logger that an application wraps; the Java
+   module ships as an extension in the root reactor.</li>
+<li><strong>The language packs</strong> carry the trace end to end with the engine, so they get the same treatment, the logger's
+   filter included.</li>
+<li><strong>The trace record:</strong> the Java files stay as they are; the Rust engine and the two packs write it whatever the
+   level says, without a parameter. Asked as a nice-to-have: the same for the Java engine. A probe shows that it is
+   possible.</li>
 </ol>
-<p><strong>Not surveyed.</strong> The language packs' helpers. The libraries' own lines in both engines. What the Java HTTP client
-does with a target that holds a user id and password. The ways out of a run that are not the log: an error response's
-body, the <code>env</code> actuator, a state store. The test sources.</p>
-<p><strong>Work packages, once ruled.</strong> Each one starts with a test that fails against the code as it is.</p>
-<ul>
-<li><strong>WP1.</strong> The URL rule, its vector file and the public function, in both engines.</li>
-<li><strong>WP2.</strong> The rule at the sites of the <em>Outbound calls</em> table and the start-up lines (M1), and the trace path (M2).</li>
-<li><strong>WP3.</strong> The header rule in the two header logs and the dump, and the dump's warning (M3, M5).</li>
-<li><strong>WP4.</strong> The refusals and the three small lines (M4, M6).</li>
-<li><strong>WP5.</strong> The pages: the table of what is written where and what is not masked, the AI agent guides' checklists, the
-  claims, the Java page on an installation's own filter, the upgrade notes.</li>
-<li><strong>WP6.</strong> The Rust hook.</li>
-<li><strong>WP7.</strong> The language packs.</li>
-<li><strong>Then a drive:</strong> a request with a query string and a provider whose URL holds a user id and password, the log and
-  the exported span searched by value, the control first.</li>
-</ul>
 <p><strong>Resolution.</strong> Open - round 1 drafted 2026-12-01 from the survey (the maintainer: "This is a bigger security subject
-that needs a separate sprint"). No design spec and no code.</p>
+that needs a separate sprint"); round 2 ruled 2026-12-04, with the design spec written the same day. No code yet.
+Next: the build in both engines, then the language packs, a live drive, then promotion to an ADR.</p>
 <hr />
 <h2 id="rfc-0018-rest-automation-in-the-language-packs-restyaml-as-the-router-of-a-python-or-node-application-so-a-field-utility-app-is-built-and-deployed-as-an-engine-application-is">RFC-0018 — REST automation in the language packs: <code>rest.yaml</code> as the router of a Python or Node application, so a field utility app is built and deployed as an engine application is<a class="headerlink" href="#rfc-0018-rest-automation-in-the-language-packs-restyaml-as-the-router-of-a-python-or-node-application-so-a-field-utility-app-is-built-and-deployed-as-an-engine-application-is" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-11-24 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>rest-automation-packs</code></p>
