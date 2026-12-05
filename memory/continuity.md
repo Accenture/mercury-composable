@@ -223,7 +223,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-04 | uses: 46 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-05 | uses: 47 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -475,7 +475,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-05 | uses: 161 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-05 | uses: 162 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -502,7 +502,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-05 | uses: 96 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-05 | uses: 97 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -636,7 +636,7 @@
     and reports every other `volatile` reference, sound double-checked locking included (`SkillSnapshot`). The
     "sonar.java.libraries is empty" warning is a scanner setting, not a finding in this code.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-05 | uses: 49 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-05 | uses: 50 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -649,7 +649,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-05 | uses: 48 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-05 | uses: 49 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -701,7 +701,7 @@
   open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
   request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
   webapp's own Markdown renderer run in Node, in place of a browser.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-05 | uses: 48 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-05 | uses: 49 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -865,7 +865,7 @@
   origin log says how); two builds that start cold at once save one entry, and the other's refused save is
   expected. Seen beside it and not changed: `kotlin-example` alone declares Surefire 3.2.5 (33 poms 3.6.0, ten
   3.5.4; Spring Boot 4.2.0 manages 3.6.1).
-  <!-- id: ci-maven-cache-key-per-job | created: 2026-12-01 | last_used: 2026-12-02 | uses: 2 | tier: active | origin: 2026-12-01-023831 -->
+  <!-- id: ci-maven-cache-key-per-job | created: 2026-12-01 | last_used: 2026-12-02 | uses: 2 | tier: archive-candidate | origin: 2026-12-01-023831 -->
 
 - **The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a code change (the
   review of 2026-12-02; mine - the maintainer wrote "some are false alarms" and ruled on none).** Seven are CWE-113
@@ -877,7 +877,7 @@
   a download link, the text saved through a `Blob`. All ten lines predate 4.12.31. **How to apply:** the first eight
   are held by `HeaderAndYamlDefenceTest` in `platform-core` (#709, squash `d8364a70e`, MERGED), each seen to fail
   with its defence removed, so a green build answers them; for a new line of that kind, ask whose `setHeader` it is.
-  <!-- id: snyk-code-medium-findings-answered | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: active | origin: 2026-12-02-184959 -->
+  <!-- id: snyk-code-medium-findings-answered | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: archive-candidate | origin: 2026-12-02-184959 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

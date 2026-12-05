@@ -49,6 +49,15 @@
     write names. The Rust twin is its Increment 235. Built test first on the branch
     `feat/refusals-and-small-lines` in both repositories, one commit each. #718, squash `3ca927c5e`, and mercury
     #447, merge `6d2ff1ef` over the commit `108c2d85`, both MERGED 2026-12-05. Record: 2026-12-05-031331.md.
+  - WP5, the trace record whatever the level says: `TraceRecordWriter` hands the record of `Telemetry` to its
+    logger past the level check and through the logger's appenders, and the record is the line it was; the
+    `Telemetry` logger line leaves the three shipped log4j2 files and five copies. In the Rust engine the
+    telemetry function hands the record to the installed logger with the target `distributed.tracing`, which
+    the engine's logger writes at any level (its Increment 236). The pages say what can still stop the record:
+    a deliberate step, such as a filter on an appender, and not a level. Built test first on the branch
+    `feat/trace-record-any-level` in both repositories, one commit each, `0838773d2` here and `825797aa` there,
+    and probed with an example of each engine at the level off. #719, squash `458a1f310`, and mercury #448,
+    merge `c996108c` over the commit `825797aa`, both MERGED 2026-12-05. Record: 2026-12-05-043420.md.
   **Found at the build of WP2, and closed in WP4:** the HTTP client of both engines could not reach a host that
   is written with a user id and a password, and the error text of that failure named them. The maintainer agreed
   with the spec's 3.5 (2026-12-04), and the client refuses such a target before the call, with status 400.
@@ -78,4 +87,4 @@
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 9 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 10 | tier: working | origin: 2026-12-01-023831 -->
