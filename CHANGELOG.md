@@ -37,6 +37,22 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    call to the client still folds into the calling function's span. **Upgrade note:** read - where `skip.rpc.tracing`
    does not list `async.http.request`, the client's record gains `annotations.destination` and `span_id`; the record
    of a function that the client answers through a reply route gains `parent_span_id`.
+2. **The `exec_time` of the HTTP client is the time of the HTTP exchange.** `async.http.request` answers after its
+   worker has returned, so the time its worker measured was the time to start the exchange, a fraction of a
+   millisecond. Against a peer that answers after 300 ms, a call with a reply route - a REST entry relayed to another
+   host, an Event-over-HTTP call with a callback, a flow's task - recorded `exec_time=0.139`, and a request-response
+   call recorded `0.0`, the value its answer's `getExecutionTime()` returned too. The client now measures from the
+   request it received to the answer it has. The answer of a request-response call carries that time, so the caller's
+   record and `getExecutionTime()` hold it. For any other call the client writes its trace record itself at that
+   moment, in place of the record its worker wrote when it returned (`TraceInfo.deferRecord` and
+   `WorkerHandler.recordDeferredTrace`, both reserved for system use). For a progressive stream the moment is the
+   head of the stream; the stream's own length is on the records of its consumer. The record is otherwise what it
+   was: one per span, the same fields, `status` 200 and `success` true for an execution that ran, whatever the peer
+   answered. The worker still writes the record of a journaled route, as before. The number of concurrent calls is
+   not changed: the client's worker still returns as soon as the exchange is started. **Upgrade note:** read - a
+   dashboard or a report that reads `exec_time` of `async.http.request` sees the duration of the upstream call where
+   it saw a fraction of a millisecond, and the record is written when the client has its answer, so it arrives later
+   than it did.
 
 ### Security
 

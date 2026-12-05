@@ -24,6 +24,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * This is reserved for system use.
@@ -37,6 +38,10 @@ public class TraceInfo {
     public final String parentSpanId;
     public final String startTime = Utility.getInstance().date2str(new Date());
     public final Map<String, Object> annotations = new HashMap<>();
+    // one writer for the record of this execution: the worker, or the function when it deferred the record
+    private final AtomicBoolean recorded = new AtomicBoolean(false);
+    // set and read on the worker thread only
+    private boolean recordDeferred = false;
 
     public TraceInfo(String route, String id, String path, String parentSpanId) {
         this.route = route;
@@ -64,5 +69,34 @@ public class TraceInfo {
 
     public void annotate(String key, Object value) {
         annotations.put(key, value);
+    }
+
+    /**
+     * Tell the worker that the function writes the trace record of this execution itself, when its
+     * work has ended.
+     * <p>
+     * For a function that answers after its worker has returned: the worker measures the time until
+     * the function returned, and the record is to hold the time the work took. Called by the function
+     * on the worker thread. The worker still writes the record of an execution that failed, of a
+     * journaled route and of an answer that was not delivered.
+     */
+    public void deferRecord() {
+        this.recordDeferred = true;
+    }
+
+    /**
+     * @return true when the function has taken over the record of this execution
+     */
+    public boolean isRecordDeferred() {
+        return recordDeferred;
+    }
+
+    /**
+     * Claim the trace record of this execution, so that it is written once.
+     *
+     * @return true for the one caller that writes the record
+     */
+    public boolean claimRecord() {
+        return recorded.compareAndSet(false, true);
     }
 }
