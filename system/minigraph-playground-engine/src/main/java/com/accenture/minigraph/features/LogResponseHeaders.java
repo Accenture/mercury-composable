@@ -26,6 +26,7 @@ import org.platformlambda.core.util.MultiLevelMap;
 
 @FetchFeature("log-response-headers")
 public class LogResponseHeaders implements FeatureRunner {
+    private final HeaderMask mask = HeaderMask.configured();
 
     @Override
     public boolean runBefore() {
@@ -34,10 +35,14 @@ public class LogResponseHeaders implements FeatureRunner {
 
     @Override
     public void execute(AsyncHttpRequest request, EventEnvelope response, MultiLevelMap stateMachine, String nodeName) {
-        // this feature logs response headers to the state machine under the calling API fetcher's namespace
+        // This feature logs response headers to the state machine under the calling API fetcher's namespace.
+        // A cookie that a provider sets is a session's credential, and any later node can read the state
+        // and map it to the response. The log shows that a credential header was there, under the name
+        // the provider gave it, and never what it holds (HeaderMask).
         if (response != null && stateMachine != null) {
             for (var kv : response.getHeaders().entrySet()) {
-                stateMachine.setElement(nodeName + ".header.response." + kv.getKey(), kv.getValue());
+                stateMachine.setElement(nodeName + ".header.response." + kv.getKey(),
+                                        mask.logged(kv.getKey(), kv.getValue()));
             }
         }
     }

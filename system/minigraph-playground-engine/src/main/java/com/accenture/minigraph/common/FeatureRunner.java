@@ -44,11 +44,12 @@ public interface FeatureRunner {
      * The "log-response-headers" feature logs response headers after an HTTP response is received.
      * The request/response headers are saved into the state machine of a graph instance model under
      * the keys "header.request" and "header.response" in the fetcher's node respectively.
-     * The value of a request's "Authorization" header is saved as "***": the log shows that an auth
-     * feature inserted the header and never holds the credential. That masking is a best effort for
-     * this one header. A credential in the state machine is not the issue and a credential in the
-     * application log is: a feature of your own never logs a request, a header or a value that
-     * carries one.
+     * The value of a credential header is saved as "***" by both: the log shows that the header was
+     * there and never holds the credential. The names are Authorization, Proxy-Authorization, Cookie
+     * and Set-Cookie, and those of the parameter "fetcher.mask.extra.headers" (see HeaderMask). That
+     * masking is a best effort for the names it knows. A credential in the state machine is not the
+     * issue and a credential in the application log is: a feature of your own never logs a request,
+     * a header or a value that carries one.
      * <p>
      * The two header logging features are provided as a built-in feature to demonstrate how to write a FeatureRunner.
      * <p>

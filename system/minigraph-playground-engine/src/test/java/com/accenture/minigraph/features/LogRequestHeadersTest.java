@@ -30,9 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The request-header log of the API fetcher shows that an auth feature inserted the Authorization
- * header and never holds the header's value: any later node can read a graph's state and map it to
- * the response.
+ * The request-header log of the API fetcher shows that a credential header was sent and never holds
+ * its value: any later node can read a graph's state and map it to the response.
+ * <p>
+ * Four header names are always masked - Authorization, Proxy-Authorization, Cookie and Set-Cookie -
+ * and {@code fetcher.mask.extra.headers} adds names. This module's test configuration names
+ * {@code X-Unit-Api-Key} and {@code x-unit-session}.
  */
 class LogRequestHeadersTest {
     private static final String NODE = "fetcher";
@@ -59,6 +62,39 @@ class LogRequestHeadersTest {
             // the request is sent as the auth feature left it
             assertEquals(TOKEN, request.getHeader(name), name);
         }
+    }
+
+    @Test
+    void everyCredentialHeaderIsLoggedByNameWithItsValueMasked() {
+        for (var name : List.of("Proxy-Authorization", "proxy-authorization", "Cookie", "COOKIE", "Set-Cookie")) {
+            assertMasked(name);
+        }
+    }
+
+    @Test
+    void aHeaderThatTheInstallationNamesIsMaskedToo() {
+        for (var name : List.of("X-Unit-Api-Key", "x-unit-api-key", "X-UNIT-SESSION")) {
+            assertMasked(name);
+        }
+    }
+
+    @Test
+    void aNameIsComparedAsAWholeName() {
+        for (var name : List.of("X-Authorization-Id", "cookies", "x-unit-api-key-id")) {
+            var request = new AsyncHttpRequest().setHeader(ACCEPT, JSON).setHeader(name, TOKEN);
+            var state = new MultiLevelMap();
+            feature.execute(request, null, state, NODE);
+            assertEquals(Map.of(ACCEPT, JSON, name, TOKEN), state.getElement(LOGGED), name);
+        }
+    }
+
+    private void assertMasked(String name) {
+        var request = new AsyncHttpRequest().setHeader(ACCEPT, JSON).setHeader(name, TOKEN);
+        var state = new MultiLevelMap();
+        feature.execute(request, null, state, NODE);
+        assertEquals(Map.of(ACCEPT, JSON, name, "***"), state.getElement(LOGGED), name);
+        // the request is sent as it was built
+        assertEquals(TOKEN, request.getHeader(name), name);
     }
 
     @Test
