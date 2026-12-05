@@ -7,4 +7,4 @@
   leaves the run; the wider subject is [[log-credential-hardening]].
   - origin: 2026-12-01-023831
   → serves: vision-mercury-composable
-  <!-- id: mock-authorization-log-line | created: 2026-12-01 | last_used: 2026-12-01 | uses: 2 | tier: active | origin: 2026-12-01-023831 -->
+  <!-- id: mock-authorization-log-line | created: 2026-12-01 | last_used: 2026-12-01 | uses: 2 | tier: archive-candidate | origin: 2026-12-01-023831 -->

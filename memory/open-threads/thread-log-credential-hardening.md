@@ -39,9 +39,26 @@
     Increment 234. Built test first on the branch `feat/fetcher-header-rule` in both repositories, one commit
     each. #717, squash `9f4ad25d1`, and mercury #446, merge `94a37573` over the commit `619bade9`, both MERGED
     2026-12-05. Record: 2026-12-05-022949.md.
-  **Found at that build, and open:** the HTTP client of both engines cannot reach a host that is written with a
-  user id and a password, and the error text of that failure names them; the spec's 3.5 proposes a refusal before
-  the call, for WP4, and the maintainer has not ruled on it.
+  - WP4, the refusals and the three small lines: a refused `server.url`, relay target and target host pass
+    through the rule or are named by their fault, a `server.header[]` entry by its position, a cookie by
+    `invalid name` or `invalid value`, a REST entry by its methods and its URL; the record of an aborted
+    traversal holds the status and the error text and names a structured body by kind and size, and so does
+    the line of the graph's exception handler (the maintainer, 2026-12-04, "Yes, name it"); an Event-over-HTTP
+    target with a user id and a password is rejected with a text that says where a credential travels (the
+    maintainer, the same day); an event of an unknown type is named by its type; three reference applications
+    write names. The Rust twin is its Increment 235. Built test first on the branch
+    `feat/refusals-and-small-lines` in both repositories, one commit each. #718, squash `3ca927c5e`, and mercury
+    #447, merge `6d2ff1ef` over the commit `108c2d85`, both MERGED 2026-12-05. Record: 2026-12-05-031331.md.
+  **Found at the build of WP2, and closed in WP4:** the HTTP client of both engines could not reach a host that
+  is written with a user id and a password, and the error text of that failure named them. The maintainer agreed
+  with the spec's 3.5 (2026-12-04), and the client refuses such a target before the call, with status 400.
+  Asked again for an outbound request to a third-party service and kept (the maintainer, 2026-12-04: "Keep the
+  refusal since the existing code does not support it anyway"); offered and not chosen: the client sends them
+  as `Authorization: Basic`.
+  **Found at the build of WP4, and closed in it:** a failing node of a built-in skill writes no aborted record;
+  the graph's exception handler wrote that failure at ERROR, where `app.env` is `dev`, with a structured error
+  body in full. The handler names such a body now. Not changed: a flow's own exception handlers write a
+  failure's error as it is.
   **Found at that build, and fixed on the maintainer's word (2026-12-04):** the HTTP client answers its caller
   itself, and the record of a request-response call is written from that answer, which carried neither the
   `destination` annotation nor the client's span here, and the span without the annotation in the Rust engine.
@@ -52,7 +69,7 @@
   both MERGED 2026-12-05. Record: 2026-12-05-000628.md. What the client's `exec_time` holds was ruled and
   built after it, as a change of its own and no part of this sprint: #716, squash `34cb8a3ed`, and mercury #445,
   merge `fafc7ffb` (its Increment 233), both MERGED 2026-12-05 (2026-12-05-004003.md).
-  **Next:** WP4 on the maintainer's word, with the ruling on the refusal of the spec's 3.5; the further work
+  **Next:** the further work
   packages, each starting with a failing test; a live drive; then
   promotion to an ADR ([[conv-proposals-not-in-adr-ledger]]). Not surveyed yet: the packs' lines, which is the
   first step of their work package, and the libraries' own lines. Answered (the maintainer, 2026-12-04): `Set-Cookie` is
@@ -61,4 +78,4 @@
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 8 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 9 | tier: working | origin: 2026-12-01-023831 -->
