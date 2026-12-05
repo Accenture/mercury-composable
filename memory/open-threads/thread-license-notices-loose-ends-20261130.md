@@ -6,4 +6,4 @@
   copyright line names Accenture Technology in `LICENSE` and its 27 copies, committed with this record. Lesson: a
   file that a test holds to its copies changes together with them. The rule: [[conv-artifacts-state-their-own-license]].
   - origin: 2026-11-30-195734
-  <!-- id: license-notices-loose-ends-20261130 | created: 2026-11-30 | last_used: 2026-12-01 | uses: 3 | tier: active | origin: 2026-11-30-195734 -->
+  <!-- id: license-notices-loose-ends-20261130 | created: 2026-11-30 | last_used: 2026-12-01 | uses: 3 | tier: archive-candidate | origin: 2026-11-30-195734 -->

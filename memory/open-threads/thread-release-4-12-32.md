@@ -6,4 +6,4 @@
   in the register), and the cut added it ([[conv-changelog-from-tag-range]], [[eric-release-rhythm]]).
   - origin: 2026-12-02-223444
   → serves: vision-mercury-composable
-  <!-- id: release-4-12-32 | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: working | origin: 2026-12-02-223444 -->
+  <!-- id: release-4-12-32 | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: active | origin: 2026-12-02-223444 -->
