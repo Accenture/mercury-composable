@@ -8860,7 +8860,10 @@ message (<code>Walk to {node}</code>, <code>Executed {node} with skill {skill} i
 <code>Graph traversal completed in {time} ms</code>, or <code>Graph traversal aborted: {reason}</code>),
 <code>graph</code> — the graph id, and <code>id</code> — the run's <strong>trace id</strong> (fallback: the flow instance id
 when tracing is off), so an OpenTelemetry dashboard can join these app-log lines with the
-exported spans and metrics. With <code>log.format=json</code> or <code>compact</code> the record renders as a
+exported spans and metrics. The reason of an aborted traversal is the status and the error
+text (<code>status=409, error=the order is closed</code>). A structured error body is a payload, so
+the record names it by its kind and size (<code>status=422, error body not written (a map of 2
+keys)</code>); the caller receives it as before. With <code>log.format=json</code> or <code>compact</code> the record renders as a
 nested structure that log-analytics platforms (Dynatrace, Splunk, ...) index as
 key-values; in plain <code>text</code> format the map prints as its string form. Note that the
 executor deliberately runs as a <code>@ZeroTracing</code> interceptor (the trace is captured once

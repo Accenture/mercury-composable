@@ -3762,6 +3762,10 @@ configuration. This service abstraction means that user applications do not need
 <p>In the above example, there are two routes (hello.declarative and event.save.get) with target URLs.
 If additional authentication is required for the peer's "/api/event" endpoint, you may add a set of security
 headers in each route.</p>
+<p>A target URL holds no user id and no password: an access token or an API key travels in a request header. A
+request to a target that holds them is refused with an <code>IllegalArgumentException</code>,
+<code>Event-over-HTTP target must not contain a user id or a password - send an access token or an API key in a request header</code>.
+The same holds for an endpoint that a function names in an Event-over-HTTP call.</p>
 <p>When you send an asynchronous event or make a RPC call to one of these routes, it will be forwarded to the
 peer's "event-over-HTTP" endpoint (<code>/api/event</code>) accordingly. If the route is a task in an event flow,
 the event manager will make the "Event over HTTP" call to the target service.</p>
