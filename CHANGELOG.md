@@ -100,7 +100,46 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    logged as it is. **Upgrade note:** read - a graph that read the value of a `Cookie`, `Set-Cookie` or
    `Proxy-Authorization` header from `{node}.header.request.*` or `{node}.header.response.*` gets `***`; a graph that
    carries a provider's session cookie to a later call uses a fetch feature of its own in place of the generic one.
-
+4. **A refusal names the key and not the value (RFC-0019).** A text that refused a configured value or a request
+   repeated that value, with whatever it held. Six refusals changed. A refused `server.url` of a task-consuming
+   node, written when the gate refuses a graph, is quoted through `Utility.maskUrl`, and a text that the parser
+   cannot read is named by the parser's reason. A malformed `server.header[]` entry is named by its position,
+   `'server.header[1]' is not 'name: value'`; an entry that lacked its colon was quoted with its value. A refused
+   cookie, at the HTTP edge and in `AsyncHttpRequest.setCookie`, is named with `invalid name` or `invalid value`;
+   the line carried the encoder's message, which holds the cookie's value when its wrapping quotes are not balanced,
+   and `AsyncHttpRequest.cookieFault` is public. An invalid entry of `rest.yaml` is named by its methods and its
+   URL, `[GET] /api/profile/{id}`; the entry was written in full, a relay target among its fields, and a relay
+   target in a refusal passes through `Utility.maskUrl`. A target host with a user id and a password is refused by
+   the HTTP client before the call, with status 400 and `Target host must not contain a user id or a password`; the
+   client could not reach such a host before either - the call failed at name resolution with status 500 and a text
+   that repeated the user id and the password, in the answer's body and in the `exception` of the caller's trace
+   record. A target that is no URL is named by the parser's reason, by the client (status 400, where it was 500) and
+   by `AsyncHttpRequest.setTargetHost`. An Event-over-HTTP target with a user id and a password is refused before
+   the call, for a route of `yaml.event.over.http`, for an endpoint that a function names and for a node's
+   `server.url`: the call throws an `IllegalArgumentException`,
+   `Event-over-HTTP target must not contain a user id or a password - send an access token or an API key in a request header`.
+   The engine built the host from the URL's parts before, so such a call went out without the user id and the
+   password. **Upgrade note:** ACTION - an Event-over-HTTP target, or a `server.url`, that holds a user id and a
+   password is refused where its call was delivered without them: take them out of the URL, and send an access token
+   or an API key in the entry's `headers` or in `server.header[]`. Read - a test, an alert or a handler that matched
+   one of these texts is to be read again, and a call of the HTTP client to a target host with a user id and a
+   password answers 400 where it answered 500.
+5. **Four lines write what an operator needs and not a payload (RFC-0019).** `Graph traversal aborted:` in the
+   record of `graph.traversal.log` holds the status and the error text, `status=409, error=the order is closed`. A
+   structured error body, a provider's for one, is named by its kind and size,
+   `status=422, error body not written (a map of 2 keys)`, where the record wrote the body; the caller receives the
+   body as before, and the Playground's console is not changed. The line that the graph's exception handler writes
+   for a failing node, where the application runs with `app.env=dev`, the default, follows the same rule: an error
+   text is written, the engine's own error keeps its text and its target,
+   `rc=409, error=the order is closed, target=v1.get.profile`, and any other structured error body is named,
+   `rc=422, error body not written (a map of 3 keys)`, where the line wrote it in full. An event of an unknown type
+   in the Playground's two WebSocket functions, which run in dev mode, is written as
+   `Invalid event - unknown type {type}`, where the line wrote the event's headers and its body. The reference
+   applications, which developers and AI assistants copy, write names and no values: `FileDownloadDemo` the names of
+   the query parameters and of the cookies, `HelloGeneric` the names of the session's entries, and `WsEchoDemo` the
+   names of the query parameters and the type of an unknown event. **Upgrade note:** read - a log search that
+   matched the reason of `Graph traversal aborted:` or the `error=` of the exception handler's line in the
+   application log is to be read again.
 ---
 ## Version 4.12.32, 12/2/2026
 

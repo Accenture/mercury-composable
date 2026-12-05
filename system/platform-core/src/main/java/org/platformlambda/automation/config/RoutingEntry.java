@@ -404,7 +404,8 @@ public class RoutingEntry {
                         (services instanceof List || services instanceof String)) {
                     loadRestEntry(config, i, !url.contains("{") && !url.contains("}") && !url.contains("*"));
                 } else {
-                    log.error("{} - {}", SKIP_INVALID_ENTRY, config.get(REST + "[" + i + "]"));
+                    String entry = named(config, i);
+                    log.error("{} - {}", SKIP_INVALID_ENTRY, entry);
                 }
             }
         }
@@ -569,7 +570,8 @@ public class RoutingEntry {
             }
             String nUrl = getUrl(url, exact);
             if (nUrl == null) {
-                log.error("Skip entry with invalid URL {}", config.get(REST+"["+i+"]"));
+                String entry = named(config, i);
+                log.error("Skip entry with invalid URL {}", entry);
             } else {
                 info.url = nUrl;
                 // ensure OPTIONS method is supported
@@ -577,7 +579,8 @@ public class RoutingEntry {
                 printRestEntry(allMethods, nUrl, info);
             }
         } else {
-            log.error("Skip entry with invalid method {}", config.get(REST+"["+i+"]"));
+            String entry = named(config, i);
+            log.error("Skip entry with invalid method {}", entry);
         }
     }
 
@@ -587,12 +590,12 @@ public class RoutingEntry {
             if (corsConfig.containsKey(corsId)) {
                 info.corsId = corsId;
             } else {
-                throw new IllegalArgumentException("cors ID "+corsId+" is not found, "+config.get(REST+"["+i+"]"));
+                throw new IllegalArgumentException("cors ID "+corsId+" is not found, "+named(config, i));
             }
         }
         String headerId = config.getProperty(REST+"["+i+"]."+HEADERS);
         if (invalidHeaderId(headerId, info)) {
-            throw new IllegalArgumentException("headers ID "+headerId+" is not found, "+config.get(REST+"["+i+"]"));
+            throw new IllegalArgumentException("headers ID "+headerId+" is not found, "+named(config, i));
         }
     }
 
@@ -610,6 +613,22 @@ public class RoutingEntry {
             return !foundTransform;
         }
         return false;
+    }
+
+    /**
+     * A REST entry as a refusal names it: its methods and its URL.
+     * <p>
+     * The entry itself is never written: its service may be a relay target that holds a user id and
+     * a password.
+     *
+     * @param config of the REST endpoints
+     * @param i position of the entry
+     * @return the methods and the URL of the entry
+     */
+    private String named(ConfigReader config, int i) {
+        Object methods = config.get(REST+"["+i+"]."+METHODS);
+        String url = config.getProperty(REST+"["+i+"]."+URL_LABEL);
+        return methods + " " + (url == null? "" : Utility.getInstance().maskUrl(url));
     }
 
     /**
@@ -664,17 +683,17 @@ public class RoutingEntry {
             throw new IllegalArgumentException(URL_REWRITE + " - " + rewrite +
                                                 ", expected: List<String>, actual: " + clsName);
         }
+        // the relay target as a line or a refusal writes it: without a user id and a password
+        String target = Utility.getInstance().maskUrl(info.primary);
         try {
             URI u = new URI(info.primary);
             if (!u.getPath().isEmpty()) {
-                throw new IllegalArgumentException(SERVICE_URL + info.primary + " - Must not contain path");
+                throw new IllegalArgumentException(SERVICE_URL + target + " - Must not contain path");
             }
             if (u.getQuery() != null) {
-                throw new IllegalArgumentException(SERVICE_URL + info.primary + " - Must not contain query");
+                throw new IllegalArgumentException(SERVICE_URL + target + " - Must not contain query");
             }
             String trustAll = config.getProperty(REST+"["+i+"]."+TRUST_ALL_CERT);
-            // the relay target as a line writes it: without a user id and a password
-            String target = Utility.getInstance().maskUrl(info.primary);
             if (info.primary.startsWith(HTTPS) && "true".equalsIgnoreCase(trustAll)) {
                 info.trustAllCert = true;
                 log.warn("Be careful - {}=true for {}", TRUST_ALL_CERT, target);
@@ -686,7 +705,8 @@ public class RoutingEntry {
             info.host = info.primary;
             info.primary = AsyncHttpClient.ASYNC_HTTP_REQUEST;
         } catch (URISyntaxException e) {
-            throw new IllegalArgumentException(SERVICE_URL + info.primary + " - " + e.getMessage());
+            // the reason, and not the exception's message, which repeats the target as written
+            throw new IllegalArgumentException(SERVICE_URL + target + " - " + e.getReason());
         }
     }
 
@@ -699,7 +719,7 @@ public class RoutingEntry {
             if (util.validServiceName(auth)) {
                 info.defaultAuthService = auth;
             } else {
-                throw new IllegalArgumentException(AUTHENTICATION_SERVICE_NAME + config.get(REST+"["+i+"]"));
+                throw new IllegalArgumentException(AUTHENTICATION_SERVICE_NAME + named(config, i));
             }
         }
         /*
@@ -717,11 +737,11 @@ public class RoutingEntry {
                 } else if (parts.size() == 3) {
                     validate3partAuthList(config, info, parts, i);
                 } else {
-                    throw new IllegalArgumentException(AUTHENTICATION_SERVICE_NAME + config.get(REST+"["+i+"]"));
+                    throw new IllegalArgumentException(AUTHENTICATION_SERVICE_NAME + named(config, i));
                 }
             }
             if (info.defaultAuthService == null) {
-                throw new IllegalArgumentException("missing default authentication: " + config.get(REST+"["+i+"]"));
+                throw new IllegalArgumentException("missing default authentication: " + named(config, i));
             }
         }
     }
@@ -737,7 +757,7 @@ public class RoutingEntry {
                 info.setAuthService(authHeader, "*", authService);
             }
         } else {
-            throw new IllegalArgumentException(config.getProperty(REST+"["+i+"]"));
+            throw new IllegalArgumentException(AUTHENTICATION_SERVICE_NAME + named(config, i));
         }
     }
 
@@ -749,7 +769,7 @@ public class RoutingEntry {
         if (util.validServiceName(authService)) {
             info.setAuthService(authHeader, authValue, authService);
         } else {
-            throw new IllegalArgumentException(config.getProperty(REST+"["+i+"]"));
+            throw new IllegalArgumentException(AUTHENTICATION_SERVICE_NAME + named(config, i));
         }
     }
 

@@ -18,6 +18,7 @@
 
 package com.accenture.minigraph.services;
 
+import com.accenture.minigraph.common.ErrorSummary;
 import com.accenture.minigraph.common.GraphLambdaFunction;
 import com.accenture.minigraph.models.CompiledGraphs;
 import com.accenture.minigraph.models.GraphInstance;
@@ -443,7 +444,7 @@ public class GraphExecutor extends GraphLambdaFunction {
                     .setCorrelationId(graphInstance.getCorrelationId()).setBody(errorMap)
                     .setStatus(failure.getStatus()).setSpanId(parentSpanId);
             reply(po, graphInstance, error);
-            logAborted(graphInstance, String.valueOf(errorMap.get(MESSAGE)));
+            logAborted(graphInstance, failure.getStatus(), String.valueOf(errorMap.get(MESSAGE)));
         } else {
             stageErrorContext(stateMachine, nodeName);
             nextOrJump(po, graphInstance, root, String.valueOf(errorHandler), parentSpanId);
@@ -607,7 +608,7 @@ public class GraphExecutor extends GraphLambdaFunction {
                                         .setBody(response.getBody()).setStatus(response.getStatus())
                                         .setSpanId(parentSpanId);
         reply(po, graphInstance, error);
-        logAborted(graphInstance, String.valueOf(response.getBody()));
+        logAborted(graphInstance, response.getStatus(), response.getBody());
     }
 
     private void sendError(PostOffice po, GraphInstance graphInstance, String message, String parentSpanId) {
@@ -615,13 +616,27 @@ public class GraphExecutor extends GraphLambdaFunction {
                             .setCorrelationId(graphInstance.getCorrelationId()).setBody(message).setStatus(400)
                             .setSpanId(parentSpanId);
         reply(po, graphInstance, error);
-        logAborted(graphInstance, message);
+        logAborted(graphInstance, 400, message);
     }
 
-    private void logAborted(GraphInstance graphInstance, String reason) {
+    private void logAborted(GraphInstance graphInstance, int status, Object error) {
         if (traversalLog && log.isInfoEnabled()) {
-            log.info("{}", traversalRecord("Graph traversal aborted: " + reason, graphInstance));
+            log.info("{}", traversalRecord("Graph traversal aborted: " + abortReason(status, error), graphInstance));
         }
+    }
+
+    /**
+     * Why a traversal was aborted, as its line writes it: the status and the error text.
+     * <p>
+     * A structured error body is a payload - a provider's error body, for one - so it is named by
+     * its kind and its size and is not written. The caller receives it as before.
+     *
+     * @param status of the failing response
+     * @param error body of the failing response
+     * @return the reason
+     */
+    static String abortReason(int status, Object error) {
+        return "status=" + status + ", " + ErrorSummary.of(error);
     }
 
     /**

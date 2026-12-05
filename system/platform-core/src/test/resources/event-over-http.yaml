@@ -21,10 +21,14 @@ event.http:
   # an edge-level REST error on the relay path (POST to a GET-only endpoint)
   - route: 'mock.rest.error'
     target: 'http://127.0.0.1:${server.port}/api/hello/stream'
-  # a target that holds a user id, a password and a query string (MaskedUrlSitesTest): the lines the
-  # engine writes about it hold neither. The endpoint is GET-only, so an event sent to it is refused.
+  # a target that holds a query string (MaskedUrlSitesTest): the lines the engine writes about it
+  # leave it out. The endpoint is GET-only, so an event sent to it is refused by the peer.
   - route: 'mock.masked.target'
-    target: 'http://someone:placeholder@127.0.0.1:${server.port}/api/hello/stream?view=full'
+    target: 'http://127.0.0.1:${server.port}/api/hello/stream?view=full'
+  # a target that holds a user id and a password (RefusalTextsTest): an event to it is refused before
+  # the call. A peer that needs authentication takes an access token or an API key in a header.
+  - route: 'mock.refused.target'
+    target: 'http://someone:placeholder@127.0.0.1:${server.port}/api/event'
   # conformance guards against a misbehaving peer (fixed-port mock SSE server)
   - route: 'mock.sse.raw.first'
     target: 'http://127.0.0.1:${sse.mock.port}/mock/raw-first'

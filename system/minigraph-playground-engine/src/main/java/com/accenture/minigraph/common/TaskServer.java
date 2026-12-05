@@ -139,15 +139,18 @@ public final class TaskServer {
         if (text.isEmpty()) {
             return "'" + URL + "' is empty - a ${...} reference may be unresolved in this environment";
         }
+        // a refusal quotes the URL through the rule: without a user id, a password or a query string
+        var written = Utility.getInstance().maskUrl(text);
         try {
             var uri = new URI(text);
             var scheme = uri.getScheme() == null? "" : uri.getScheme().toLowerCase();
             if (!("http".equals(scheme) || "https".equals(scheme)) || uri.getHost() == null) {
-                return "'" + URL + "' must be an absolute http or https URL, not '" + text + "'";
+                return "'" + URL + "' must be an absolute http or https URL, not '" + written + "'";
             }
             return null;
         } catch (URISyntaxException e) {
-            return "'" + URL + "' is not a URL - " + e.getMessage();
+            // the reason, and not the exception's message, which repeats the text as written
+            return "'" + URL + "' is not a URL - " + e.getReason() + ", '" + written + "'";
         }
     }
 
@@ -164,11 +167,12 @@ public final class TaskServer {
         if (!(value instanceof List<?> entries)) {
             return "'" + HEADER + "' is a list of 'name: value' entries";
         }
-        for (var entry : entries) {
-            var text = String.valueOf(entry);
+        for (int i = 0; i < entries.size(); i++) {
+            var text = String.valueOf(entries.get(i));
             var colon = text.indexOf(':');
             if (colon < 1 || text.substring(0, colon).isBlank()) {
-                return "'" + HEADER + "' entry '" + text + "' is not 'name: value'";
+                // the entry is named by its position: one that lacks its colon would be quoted with its value
+                return "'" + HEADER + "[" + i + "]' is not 'name: value'";
             }
         }
         return null;

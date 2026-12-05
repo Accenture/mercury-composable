@@ -1,0 +1,59 @@
+{
+  "nodes": [
+    {
+      "types": [
+        "Root"
+      ],
+      "alias": "root",
+      "properties": {
+        "purpose": "A task that fails in the way the request asks for: the line that the graph's exception handler writes holds the status and the error text, and names a structured error body by its kind and size",
+        "name": "unit-test-aborted-2"
+      }
+    },
+    {
+      "types": [
+        "Task"
+      ],
+      "alias": "failing-task",
+      "properties": {
+        "skill": "graph.task",
+        "task": "v1.failing.task",
+        "input": [
+          "input.body.kind -> kind"
+        ],
+        "output": [
+          "result -> output.body"
+        ]
+      }
+    },
+    {
+      "types": [
+        "End"
+      ],
+      "alias": "end",
+      "properties": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "root",
+      "relations": [
+        {
+          "type": "run",
+          "properties": {}
+        }
+      ],
+      "target": "failing-task"
+    },
+    {
+      "source": "failing-task",
+      "relations": [
+        {
+          "type": "complete",
+          "properties": {}
+        }
+      ],
+      "target": "end"
+    }
+  ]
+}

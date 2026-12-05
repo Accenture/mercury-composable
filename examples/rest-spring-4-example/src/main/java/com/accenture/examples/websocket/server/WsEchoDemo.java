@@ -25,6 +25,8 @@ import org.platformlambda.core.websocket.server.WsEnvelope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @WebSocketService("hello")
@@ -51,7 +53,8 @@ public class WsEchoDemo implements LambdaFunction {
         String txPath;
 
         if (headers.containsKey(WsEnvelope.TYPE)) {
-            switch (headers.get(WsEnvelope.TYPE)) {
+            String type = headers.get(WsEnvelope.TYPE);
+            switch (type) {
                 case WsEnvelope.OPEN:
                     // the open event contains route, txPath, ip, path, query and token
                     route = headers.get(WsEnvelope.ROUTE);
@@ -59,7 +62,9 @@ public class WsEchoDemo implements LambdaFunction {
                     token = headers.get(WsEnvelope.TOKEN);
                     String ip = headers.get(WsEnvelope.IP);
                     String path = headers.get(WsEnvelope.PATH);
-                    String query = headers.get(WsEnvelope.QUERY);
+                    // The line writes the names of the query parameters and never their values:
+                    // a browser cannot set a header on a WebSocket, so a token often travels there.
+                    List<String> query = queryNames(headers.get(WsEnvelope.QUERY));
                     log.info("Started {}, {}, ip={}, path={}, query={}, token={}", route, txPath, ip, path, query, token);
                     break;
                 case WsEnvelope.CLOSE:
@@ -87,12 +92,33 @@ public class WsEchoDemo implements LambdaFunction {
                     log.info("{} received: {}", route, message);
                     break;
                 default:
-                    // this should not happen
-                    log.error("Invalid event {} {}", headers, body);
+                    // this should not happen - the line names the event's type and never writes its
+                    // headers or its body
+                    log.error("Invalid event - unknown type {}", type);
                     break;
             }
         }
         // nothing to return because this is asynchronous
         return null;
+    }
+
+    /**
+     * The names of a query string's parameters. A part without an equal sign is left out, since
+     * it may be a value by itself.
+     *
+     * @param query string of the WebSocket's URL, or null
+     * @return the names, in the order they were sent
+     */
+    private static List<String> queryNames(String query) {
+        List<String> names = new ArrayList<>();
+        if (query != null) {
+            for (String part : query.split("&")) {
+                int sign = part.indexOf('=');
+                if (sign > 0) {
+                    names.add(part.substring(0, sign));
+                }
+            }
+        }
+        return names;
     }
 }

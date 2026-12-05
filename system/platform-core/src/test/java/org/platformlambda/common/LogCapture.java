@@ -78,6 +78,15 @@ public class LogCapture extends AbstractAppender implements AutoCloseable {
         }
     }
 
+    /**
+     * Every line written so far, in the order it was written.
+     *
+     * @return a copy of the lines
+     */
+    public List<String> lines() {
+        return List.copyOf(lines);
+    }
+
     @Override
     public void close() {
         var context = (LoggerContext) LogManager.getContext(false);

@@ -441,14 +441,41 @@ public class AsyncHttpRequest {
 
     public AsyncHttpRequest setCookie(String key, String value) {
         // avoid CR/LF attack
-        try {
-            ServerCookieEncoder.STRICT.encode(key, value);
+        String fault = cookieFault(key, value);
+        if (fault == null) {
             cookies.put(key, value);
-        } catch(Exception e) {
-            // removing trailing LF if any
-            log.warn("Invalid cookie ignored ({}) - {}", key, e.getMessage().trim());
+        } else {
+            // the line names the cookie and the kind of fault, and never repeats the cookie's value
+            log.warn("Invalid cookie ignored ({}) - {}", key, fault);
         }
         return this;
+    }
+
+    /**
+     * Tell what is wrong with a cookie, without repeating its value.
+     * <p>
+     * The cookie encoder's own message holds the value when its wrapping quotes are not balanced,
+     * so a line that refuses a cookie writes this text in place of that message.
+     *
+     * @param name of the cookie
+     * @param value of the cookie
+     * @return null for a valid cookie, or the kind of fault: "invalid name" or "invalid value"
+     */
+    public static String cookieFault(String name, String value) {
+        if (validCookie(name, value)) {
+            return null;
+        }
+        // a name that is valid with a plain value leaves the value as the fault
+        return validCookie(name, "x")? "invalid value" : "invalid name";
+    }
+
+    private static boolean validCookie(String name, String value) {
+        try {
+            ServerCookieEncoder.STRICT.encode(name, value);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public AsyncHttpRequest removeCookie(String key) {
@@ -563,7 +590,8 @@ public class AsyncHttpRequest {
                     throw new IllegalArgumentException("Invalid host - Must not contain query");
                 }
             } catch (URISyntaxException e) {
-                throw new IllegalArgumentException("Invalid host - "+e.getMessage());
+                // the reason, and not the exception's message, which repeats the host as written
+                throw new IllegalArgumentException("Invalid host - "+e.getReason());
             }
             this.targetHost = host;
             return this;

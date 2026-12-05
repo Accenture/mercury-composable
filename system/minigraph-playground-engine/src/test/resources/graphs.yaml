@@ -81,6 +81,12 @@ graphs:
   # password or query string
   - 'unit-test-written-url-1'
   - 'unit-test-written-url-2'
+  # an aborted traversal: the line holds the status and the error text, and names a structured
+  # error body by its kind and size
+  - 'unit-test-aborted-1'
+  # a failing task node: the line of the graph's exception handler names a structured error body
+  # by its kind and size
+  - 'unit-test-aborted-2'
   # generic exception handler: one island-anchored handler reads error.source/code/
   # message/stack for two different failing nodes
   - 'unit-test-error-context'
