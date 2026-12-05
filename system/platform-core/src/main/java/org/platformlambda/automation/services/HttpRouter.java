@@ -18,7 +18,6 @@
 
 package org.platformlambda.automation.services;
 
-import io.netty.handler.codec.http.cookie.ServerCookieEncoder;
 import io.vertx.core.MultiMap;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.http.Cookie;
@@ -496,11 +495,12 @@ public class HttpRouter {
     private void setCookies(HttpServerRequest request, AsyncHttpRequest req) {
         Set<Cookie> cookies = request.cookies();
         for (Cookie c : cookies) {
-            try {
-                ServerCookieEncoder.STRICT.encode(c.getName(), c.getValue());
+            // the line names the cookie and the kind of fault, and never repeats the cookie's value
+            String fault = AsyncHttpRequest.cookieFault(c.getName(), c.getValue());
+            if (fault == null) {
                 req.setCookie(c.getName(), c.getValue());
-            } catch (Exception e) {
-                log.warn("Invalid cookie {} ignored during filtering - {}", c.getName(), e.getMessage());
+            } else {
+                log.warn("Invalid cookie {} ignored during filtering - {}", c.getName(), fault);
             }
         }
     }
@@ -1037,11 +1037,11 @@ public class HttpRouter {
         if (hasCookies) {
             Set<Cookie> cookies = request.cookies();
             for (Cookie c : cookies) {
-                try {
-                    ServerCookieEncoder.STRICT.encode(c.getName(), c.getValue());
+                String fault = AsyncHttpRequest.cookieFault(c.getName(), c.getValue());
+                if (fault == null) {
                     req.setCookie(c.getName(), c.getValue());
-                } catch (Exception e) {
-                    log.warn("Invalid cookie {} ignored during routing - {}", c.getName(), e.getMessage());
+                } else {
+                    log.warn("Invalid cookie {} ignored during routing - {}", c.getName(), fault);
                 }
             }
         }

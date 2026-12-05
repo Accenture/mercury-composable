@@ -46,7 +46,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -114,8 +113,9 @@ class WrittenUrlTest {
     void theServerUrlAnnotationHoldsNoUserIdPasswordOrQueryString() throws TimeoutException, InterruptedException {
         String traceId = Utility.getInstance().getUuid();
         EventEnvelope response = runGraph("unit-test-written-url-2", traceId, Map.of("hello", "world"));
-        // the engine's own event endpoint does not serve the task's route, so the node fails
-        assertNotEquals(200, response.getStatus());
+        // an Event-over-HTTP target with a user id and a password is refused before the call, so the
+        // node fails; the annotation is written before that
+        assertEquals(400, response.getStatus(), String.valueOf(response.getBody()));
         assertEquals(Set.of("http://***@127.0.0.1:" + port + "/api/event"),
                 annotationValues(traceId, "server.url", 1));
     }

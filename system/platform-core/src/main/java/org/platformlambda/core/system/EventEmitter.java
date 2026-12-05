@@ -74,6 +74,8 @@ public class EventEmitter {
     private static final String HTTP = "http";
     private static final String HTTPS = "https";
     private static final String HTTP_OR_HTTPS = "Protocol must be http or https";
+    private static final String NO_CREDENTIAL_IN_TARGET = "Event-over-HTTP target must not contain a user id " +
+            "or a password - send an access token or an API key in a request header";
     private static final String POST = "POST";
     private static final String CONTENT_TYPE = "content-type";
     private static final String APPLICATION_OCTET_STREAM = "application/octet-stream";
@@ -1237,6 +1239,13 @@ public class EventEmitter {
             secure = true;
         } else {
             throw new IllegalArgumentException(HTTP_OR_HTTPS);
+        }
+        // An Event-over-HTTP target holds no user id and no password: a peer that needs authentication
+        // takes an access token or an API key in a request header. The request is refused by a text
+        // that names the fault and never the target.
+        String authority = url.getRawAuthority();
+        if (authority != null && authority.contains("@")) {
+            throw new IllegalArgumentException(NO_CREDENTIAL_IN_TARGET);
         }
         String host = url.getHost().trim();
         if (host.isEmpty()) {

@@ -1,0 +1,52 @@
+{
+  "nodes": [
+    {
+      "types": [
+        "Root"
+      ],
+      "alias": "root",
+      "properties": {
+        "purpose": "A skill of the application's own that fails in the way the request asks for: the line of the aborted traversal holds the status and the error text, and names a structured error body by its kind and size",
+        "name": "unit-test-aborted-1"
+      }
+    },
+    {
+      "types": [
+        "Step"
+      ],
+      "alias": "failing-step",
+      "properties": {
+        "skill": "v1.failing.skill"
+      }
+    },
+    {
+      "types": [
+        "End"
+      ],
+      "alias": "end",
+      "properties": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "root",
+      "relations": [
+        {
+          "type": "run",
+          "properties": {}
+        }
+      ],
+      "target": "failing-step"
+    },
+    {
+      "source": "failing-step",
+      "relations": [
+        {
+          "type": "complete",
+          "properties": {}
+        }
+      ],
+      "target": "end"
+    }
+  ]
+}

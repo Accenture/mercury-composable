@@ -125,11 +125,11 @@ class MaskedUrlSitesTest extends TestBase {
 
     @Test
     void anEventOverHttpFailureLineMasksItsTarget() throws InterruptedException {
-        // event-over-http.yaml maps this route to a target with a user id, a password and a query string
+        // event-over-http.yaml maps this route to a target with a query string
         try (LogCapture capture = new LogCapture(EventEmitter.class)) {
             EventEmitter.getInstance().send(new EventEnvelope().setTo("mock.masked.target").setBody("hello"));
             String line = capture.await("Error in sending async event mock.masked.target", WAIT_MS);
-            assertTrue(line.contains(" to http://***@127.0.0.1:" + port + "/api/hello/stream - status="), line);
+            assertTrue(line.contains(" to http://127.0.0.1:" + port + "/api/hello/stream - status="), line);
         }
     }
 

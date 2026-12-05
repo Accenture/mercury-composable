@@ -56,7 +56,8 @@ public class GraphUserInterface implements LambdaFunction {
         String token;
         String txPath;
         if (headers.containsKey(WsEnvelope.TYPE)) {
-            switch (headers.get(WsEnvelope.TYPE)) {
+            String type = headers.get(WsEnvelope.TYPE);
+            switch (type) {
                 case WsEnvelope.OPEN:
                     // the open event contains route, txPath, ip, path, query and token
                     route = headers.get(WsEnvelope.ROUTE);
@@ -102,8 +103,9 @@ public class GraphUserInterface implements LambdaFunction {
                                     "message", message, "out", txPath)));
                     break;
                 default:
-                    // this should not happen
-                    log.error("Invalid event {} {}", headers, body);
+                    // this should not happen - the line names the event's type and never writes its
+                    // headers or its body
+                    log.error("Invalid event - unknown type {}", type);
                     break;
             }
         }

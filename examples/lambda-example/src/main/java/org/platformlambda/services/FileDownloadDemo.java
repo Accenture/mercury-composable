@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * This demo function assumes the request comes from REST automation as an HTTP request event.
@@ -60,7 +61,11 @@ public class FileDownloadDemo implements TypedLambdaFunction<AsyncHttpRequest, E
         Map<String, Object> queries = input.getQueryParameters();
         Map<String, String> cookies = input.getCookies();
         String ip = input.getRemoteIp();
-        log.info("Got download request - URI={}, ip={}, queries={}, cookies={}", uri, ip, queries, cookies);
+        // The line writes the names of the query parameters and of the cookies and never their values:
+        // a query parameter or a cookie may hold a token or a session.
+        Set<String> queryNames = queries.keySet();
+        Set<String> cookieNames = cookies.keySet();
+        log.info("Got download request - URI={}, ip={}, queries={}, cookies={}", uri, ip, queryNames, cookieNames);
         final String filePath;
         try (InputStream in = FileDownloadDemo.class.getResourceAsStream("/"+SAMPLE_FILE)) {
             filePath = "classpath:/" + SAMPLE_FILE;

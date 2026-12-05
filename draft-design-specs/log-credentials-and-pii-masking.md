@@ -168,7 +168,7 @@ on, the telemetry backend.
   record. The Rust client cannot connect to it, and its error text names them too; in the Rust port an
   Event-over-HTTP target keeps its user information in the host it hands to the client, so the text follows the
   masked target in that failure line, where the Java engine builds the host from the URL's parts and delivers the
-  event (3.5 proposes a refusal).
+  event (3.5 refuses such a target before the call in both engines, since the fourth work package).
 - **Smaller ones.** The unknown-event line writes headers and body here and headers there; a failed extension run
   writes its error text here and the response body there; the Rust edge has no cookie warning and no path traversal
   line; an unhandled exception is logged with its stack here and without one there.
@@ -345,8 +345,13 @@ The precedent is the `graph.math` refusal that names the selector and not the va
 - **An invalid REST entry** (`RoutingEntry`): named by its URL, through the rule, and its methods. Today it is
   written in full.
 - **A target host with a user id and password** (`AsyncHttpClient.validateUrl`; found at the build of the second
-  work package, proposed here and not ruled): refused before the call, by a text that names the fault. Today the
+  work package and agreed by the maintainer at the fourth): refused before the call, by a text that names the fault. Today the
   call fails at name resolution with a text that repeats the user id and password (2.9).
+- **An Event-over-HTTP target with a user id and password** (`EventEmitter.getTargetFromUrl`; the maintainer,
+  2026-12-04: such a target "should use access token or API key in request header if authentication is required",
+  so "we can reject the request with a proper error message"): refused before the call, for a route of
+  `yaml.event.over.http`, for an endpoint that a function names and for a node's `server.url`. Until then this
+  engine built the host from the URL's parts and sent the call without them.
 - **The Rust port's twins,** and its own two: the refusal that quotes a relay target (`automation/routing.rs:426`)
   and `HostUri::parse`, which quotes a provider URL that is not `http(s)` (`knowledge-graph`: `fetcher.rs:67`).
 
@@ -354,7 +359,14 @@ The precedent is the `graph.math` refusal that names the selector and not the va
 
 - **An aborted traversal** (`GraphExecutor`, `Graph traversal aborted:`): the status and the error text. A failing
   response whose body is structured is named by its kind and size and not written: a provider's error body is a
-  payload.
+  payload. Found at the build of the fourth work package: the record is written when a skill itself answers with
+  an error, when the engine refuses a step and when the input fails its schema. A node of a built-in skill that
+  fails - a task or a fetcher whose provider answers with an error - writes no such record; the graph's exception
+  handler writes that failure at ERROR, where the application runs with `app.env=dev`, the default.
+- **The line of the graph's exception handler** (`GraphExceptionHandler`; the maintainer, 2026-12-04, on that
+  finding): the same rule. An error text is written; the engine's own error, a map of `type=error` with its text,
+  keeps the text and the node's target; any other structured error body is named by its kind and size, where the
+  line wrote it in full.
 - **An event of an unknown type** (`GraphUserInterface`, `JsonPathHandler`, dev mode only): the event's type, where
   the line writes its headers and body today.
 - **The reference applications,** which developers and AI assistants copy: the cookies of `FileDownloadDemo`, the
@@ -580,8 +592,8 @@ Each item becomes an upgrade note of the release that carries it.
 | D3 | The rule works on the text and reads the authority as RFC 3986 does; its limits are declared and held by vectors (3.2). | Mine |
 | D4 | The lines that the engine's own WebSocket functions write when a connection opens are among the URLs the engine writes. | Mine |
 | D5 | Four headers are always masked in the fetcher's two header logs; `fetcher.mask.extra.headers` adds names; whole name, any case. | The maintainer |
-| D6 | A refusal names the key and not the value (3.5). | Proposed in round 1, accepted |
-| D7 | The three small lines (3.6); `WsEchoDemo` joins the two examples of round 1. | Proposed in round 1, accepted; the third example mine |
+| D6 | A refusal names the key and not the value (3.5). | Proposed in round 1, accepted; the refusal of a target host with a user id and password agreed by the maintainer on 2026-12-04, and an Event-over-HTTP target with them is rejected, the maintainer the same day |
+| D7 | The three small lines (3.6); `WsEchoDemo` joins the two examples of round 1. The line of the graph's exception handler follows the rule of the aborted traversal. | Proposed in round 1, accepted; the third example mine; the handler's line the maintainer's, 2026-12-04 |
 | D8 | The HTTP client's dump stays as it is, with no warning; the page says what DEBUG turns on. | The maintainer |
 | D9 | The trace record is written whatever the level says, with no parameter, in the Rust engine and both packs. | The maintainer |
 | D10 | The record passes through the installed logger, exempt from the level, so that a filter sees it. | Mine, accepted |

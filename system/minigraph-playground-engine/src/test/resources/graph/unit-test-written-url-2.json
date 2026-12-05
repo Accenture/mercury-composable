@@ -6,7 +6,7 @@
       ],
       "alias": "root",
       "properties": {
-        "purpose": "The server.url annotation of a task whose provider URL holds a user id, a password and a query string: the annotation holds none of them. The provider is this engine's own event endpoint, which does not serve the task's route, so the node fails",
+        "purpose": "The server.url annotation of a task whose provider URL holds a user id, a password and a query string: the annotation holds none of them. A provider URL with a user id and a password is refused before the call, so the node fails",
         "name": "unit-test-written-url-2"
       }
     },

@@ -31,6 +31,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Date;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -47,8 +48,10 @@ public class HelloGeneric implements TypedLambdaFunction<AsyncHttpRequest, Objec
 
     @Override
     public Object handleEvent(Map<String, String> headers, AsyncHttpRequest input, int instance) throws AppException {
-        // Demonstrate that authentication service can pass session information here
-        log.info("Got session information {}", input.getSessionInfo());
+        // Demonstrate that authentication service can pass session information here.
+        // The line writes the names of the session's entries and never their values.
+        Set<String> sessionKeys = input.getSessionInfo().keySet();
+        log.info("Got session information {}", sessionKeys);
         // simple validation
         String id = input.getPathParameter("id");
         if ("1".equals(id)) {

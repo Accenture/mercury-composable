@@ -1,0 +1,67 @@
+#
+# REST entries that the parser refuses (RefusalTextsTest): each line names the entry by its methods and
+# its URL and never writes the entry, whose relay target holds a user id and a password.
+#
+rest:
+  # 'methods' is not a list
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: 'GET'
+    url: "/api/refused/methods-not-a-list"
+  # an unknown cors id
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/unknown-cors"
+    cors: no_such_cors
+  # an unknown headers id
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/unknown-headers"
+    headers: no_such_headers
+  # an authentication service whose name is no route name
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/invalid-auth"
+    authentication: "not a route name"
+  # an authentication entry with too many parts
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/auth-parts"
+    authentication:
+      - "a: b: c: d"
+  # an authentication list without a default
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/no-default-auth"
+    authentication:
+      - "x-app-name: demo: v1.demo.auth"
+  # an authentication entry whose service is no route name
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/auth-service"
+    authentication:
+      - "default: not a route name"
+  # a relay target with a path
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}/base"
+    methods: ['GET']
+    url: "/api/refused/target-path/*"
+    url_rewrite: ['/api/refused/target-path', '/api']
+  # a relay target with a query string
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}?token=placeholder"
+    methods: ['GET']
+    url: "/api/refused/target-query/*"
+    url_rewrite: ['/api/refused/target-query', '/api']
+  # a relay target that is no URL
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}/a b"
+    methods: ['GET']
+    url: "/api/refused/target-no-url/*"
+    url_rewrite: ['/api/refused/target-no-url', '/api']
+  # a URL segment that mixes an argument with a wildcard
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['GET']
+    url: "/api/refused/bad-url/{id}*"
+    url_rewrite: ['/api/refused/bad-url', '/api']
+  # an unknown method
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    methods: ['FETCH']
+    url: "/api/refused/unknown-method/*"
+    url_rewrite: ['/api/refused/unknown-method', '/api']

@@ -18,6 +18,7 @@
 
 package com.accenture.minigraph.services;
 
+import com.accenture.minigraph.common.ErrorSummary;
 import org.platformlambda.core.annotations.PreLoad;
 import org.platformlambda.core.models.TypedLambdaFunction;
 import org.platformlambda.core.util.AppConfigReader;
@@ -37,6 +38,7 @@ public class GraphExceptionHandler implements TypedLambdaFunction<Map<String, Ob
     private static final String ERROR = "error";
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
+    private static final String TARGET = "target";
     private final boolean isDevEnv;
 
     public GraphExceptionHandler() {
@@ -74,15 +76,34 @@ public class GraphExceptionHandler implements TypedLambdaFunction<Map<String, Ob
 
     private void printError(Map<String, Object> input) {
         Object stack = input.get(STACK);
-        Object task = input.get(TASK);
+        String task = input.get(TASK) instanceof String name? name : "previous task";
+        Object status = input.get(STATUS);
+        String error = summary(input.get(MESSAGE));
         if (stack instanceof String text) {
-            log.error("User defined exception handler received from {}, rc={}, error={}, stack={}",
-                    task instanceof String name? name : "previous task",
-                    input.get(STATUS), input.get(MESSAGE), text);
+            log.error("User defined exception handler received from {}, rc={}, {}, stack={}",
+                    task, status, error, text);
         } else {
-            log.error("User defined exception handler received from {}, rc={}, error={}",
-                    task instanceof String name? name : "previous task",
-                    input.get(STATUS), input.get(MESSAGE));
+            log.error("User defined exception handler received from {}, rc={}, {}", task, status, error);
         }
+    }
+
+    /**
+     * What the line writes about a failure: an error text, and the node's target when the engine
+     * named one. A structured error body that is not the engine's own is a payload - a provider's
+     * error body, for one - so it is named by its kind and its size and is not written.
+     *
+     * @param error of the failing node
+     * @return the text to write
+     */
+    private static String summary(Object error) {
+        if (error instanceof Map<?, ?> map && ERROR.equals(map.get(TYPE)) && isText(map.get(MESSAGE))) {
+            String target = map.get(TARGET) instanceof String name? ", target=" + name : "";
+            return "error=" + map.get(MESSAGE) + target;
+        }
+        return ErrorSummary.of(error);
+    }
+
+    private static boolean isText(Object value) {
+        return value instanceof String || value instanceof Number || value instanceof Boolean;
     }
 }

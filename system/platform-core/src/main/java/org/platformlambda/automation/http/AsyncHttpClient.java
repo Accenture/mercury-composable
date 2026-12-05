@@ -237,7 +237,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
     }
 
     private void processRequest(PostOffice po, Exchange exchange, EventEnvelope input)
-            throws AppException, URISyntaxException, SSLException {
+            throws AppException, SSLException {
         AsyncHttpRequest request = new AsyncHttpRequest(input.getBody());
         validateUrl(request);
         String uri = request.getFinalizedUrl();
@@ -352,12 +352,25 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
         httpResponse.process();
     }
 
-    private void validateUrl(AsyncHttpRequest request) throws URISyntaxException {
+    private void validateUrl(AsyncHttpRequest request) {
         String targetHost = request.getTargetHost();
         if (targetHost == null) {
             throw new IllegalArgumentException("Missing target host. e.g. https://hostname");
         }
-        var url = new URI(targetHost);
+        // A refusal names the fault and never repeats the target: it may hold a user id and a password.
+        URI url;
+        try {
+            url = new URI(targetHost);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("Invalid target host - " + e.getReason());
+        }
+        // The HTTP client takes the text between the scheme and the port as the host name, so a target
+        // with a user id and a password would fail at name resolution with a text that repeats them.
+        // A credential travels in a request header, never in the target.
+        String authority = url.getRawAuthority();
+        if (authority != null && authority.contains("@")) {
+            throw new IllegalArgumentException("Target host must not contain a user id or a password");
+        }
         String protocol = url.getScheme();
         if ("http".equals(protocol)) {
             request.setSecure(false);
