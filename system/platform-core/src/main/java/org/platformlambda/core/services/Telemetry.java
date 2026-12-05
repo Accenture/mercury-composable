@@ -24,8 +24,6 @@ import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.models.TypedLambdaFunction;
 import org.platformlambda.core.system.Platform;
 import org.platformlambda.core.system.EventEmitter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,7 +38,7 @@ import java.util.Map;
 @ZeroTracing
 public class Telemetry implements TypedLambdaFunction<EventEnvelope, Void> {
     public static final String DISTRIBUTED_TRACING = "distributed.tracing";
-    private static final Logger log = LoggerFactory.getLogger(Telemetry.class);
+    private static final TraceRecordWriter traceRecord = new TraceRecordWriter(Telemetry.class);
     private static final String DISTRIBUTED_TRACE_FORWARDER = "distributed.trace.forwarder";
     private static final String TRANSACTION_JOURNAL_RECORDER = "transaction.journal.recorder";
     private static final List<String> ZERO_TRACING_FILTER = List.of(DISTRIBUTED_TRACING,
@@ -78,7 +76,9 @@ public class Telemetry implements TypedLambdaFunction<EventEnvelope, Void> {
             if (!annotations.isEmpty()) {
                 dataset.put(ANNOTATIONS, annotations);
             }
-            log.info("{}", dataset);
+            // a trace record is written whatever the log level says: the tracing flag of a REST entry
+            // decides whether a request is traced, and a level does not (RFC-0019)
+            traceRecord.write(dataset);
             /*
              * Optionally, forward the perf metrics to a telemetry system.
              * You may implement a function with the "distributed.trace.forwarder" route name.

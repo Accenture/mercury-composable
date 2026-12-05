@@ -10,8 +10,6 @@
             <AppenderRef ref="Console" />
         </Root>
 
-        <!-- Enable INFO logging for Telemetry -->
-        <logger name="org.platformlambda.core.services.Telemetry" level="INFO" />
         <!-- Reduce noises -->
         <logger name="org.apache.kafka.clients.admin.internals.AdminMetadataManager" level="WARN" />
         <logger name="org.apache.kafka.clients.admin.KafkaAdminClient" level="WARN" />

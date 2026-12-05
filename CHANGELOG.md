@@ -24,6 +24,22 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    `mask-url-vectors.json` holds the rule and those limits in 36 vectors, byte for byte the same in the Rust engine.
    The engine's own lines pass through the function (Security 2). **Upgrade note:** none.
 
+### Changed
+
+1. **The trace record is written whatever the log level says (RFC-0019).** `distributed.tracing` writes one record
+   to the log for each function of a traced request. It asked the log level first: a root level of `WARN` kept the
+   record only because the three shipped log4j2 files named its logger at `INFO`, and an installation's own file
+   could turn it off. The record is now handed to its logger past the level check, so `LOG_LEVEL`, and a level set
+   for the logger `org.platformlambda.core.services.Telemetry`, no longer decide whether it is written. The
+   `tracing` flag of a REST entry decides whether a request is traced. The record is the line it was - the same
+   logger, the level `INFO`, the same source, a structured object in the `json` and `compact` formats - and it
+   still passes through the logger's appenders, so a filter or a rewrite step on an appender sees it. What can
+   still stop it is such a deliberate step, or a configuration without an appender, and not a level. The three
+   shipped log4j2 files, and the copies in three examples, a helper and a test, no longer name that logger.
+   **Upgrade note:** read - a log4j2 file of your own that names the logger keeps working, and that line has no
+   effect; an installation that kept the record out of its log by a level for that logger gets the record again,
+   and turns tracing off in the REST entry, or puts a filter on its appender, in its place.
+
 ### Fixed
 
 1. **The answer of the HTTP client carries the client's annotations and its span.** `async.http.request` answers its

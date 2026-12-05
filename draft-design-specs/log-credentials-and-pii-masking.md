@@ -412,6 +412,15 @@ copies in the examples; an installation's older copy keeps working, since the li
 for the first test: the record's `source` must stay what it is today, and the probe, which passed a caller name of
 its own, lost it.
 
+**Built in the fifth work package.** `TraceRecordWriter`, in the package of `Telemetry`, hands the record to the
+logger of `Telemetry` through `ExtendedLogger.logMessage`. It names its own class as the boundary of the call, so
+the record's source stays `Telemetry.handleEvent`, and it gives a reused message back to the logger's factory as
+the logger does for a line of its own. The test turns the `Telemetry` logger and the root off and reads what the
+JSON formats would write: the level `INFO`, the source, and the record as a structured object. In the Rust engine
+the mark is the record's target, `distributed.tracing` (`logging::TRACE_RECORD_TARGET`, public), and
+`PlatformLogger::enabled` answers yes for it at any level, `off` included. Not built here: the packs' halves, which
+are the eighth work package.
+
 **What can still stop the record,** in every runtime, is a deliberate step and not a level: a filter that the
 installation puts on its appender or its logger, or a configuration without an appender. No page says "guaranteed";
 the pages say that the level does not decide.
@@ -597,7 +606,7 @@ Each item becomes an upgrade note of the release that carries it.
 | D8 | The HTTP client's dump stays as it is, with no warning; the page says what DEBUG turns on. | The maintainer |
 | D9 | The trace record is written whatever the level says, with no parameter, in the Rust engine and both packs. | The maintainer |
 | D10 | The record passes through the installed logger, exempt from the level, so that a filter sees it. | Mine, accepted |
-| D11 | The Java engine writes the record past the level too, and the `Telemetry` logger line leaves the shipped files. | The maintainer's question, a nice-to-have; probed, in the plan |
+| D11 | The Java engine writes the record past the level too, and the `Telemetry` logger line leaves the shipped files. | The maintainer's question, a nice-to-have; probed, built in the fifth work package |
 | D12 | The logger's filter is an elective module in each runtime: here an extension in the root reactor, in Rust a public logger that an extension crate wraps. | The maintainer |
 | D13 | One rule-file format and a pattern subset the four engines share; a shared vector file; the shipped file a labelled sample and not a default set. | Mine, accepted |
 | D14 | A bound on the text a pattern runs against. A longer text is cut at the bound and marked. | The bound accepted; the cut mine |
