@@ -33,6 +33,12 @@
     first on the branch `feat/trace-path-and-url-sites` in both repositories. #714, squash `888a5f0f8`, and
     mercury #443, merge `d015b5f5` over the commit `039d5e1f`, both MERGED 2026-12-05. Record:
     2026-12-04-232056.md.
+  - WP3, the header rule: `HeaderMask` in the graph engine holds the four names and those of
+    `fetcher.mask.extra.headers`, and both header logs write through it; the pages, three help pages and the
+    bundle say so, and the claim is `fetcher-header-logs-mask-credential-headers`; the Rust twin is its
+    Increment 234. Built test first on the branch `feat/fetcher-header-rule` in both repositories, one commit
+    each. #717, squash `9f4ad25d1`, and mercury #446, merge `94a37573` over the commit `619bade9`, both MERGED
+    2026-12-05. Record: 2026-12-05-022949.md.
   **Found at that build, and open:** the HTTP client of both engines cannot reach a host that is written with a
   user id and a password, and the error text of that failure names them; the spec's 3.5 proposes a refusal before
   the call, for WP4, and the maintainer has not ruled on it.
@@ -46,12 +52,13 @@
   both MERGED 2026-12-05. Record: 2026-12-05-000628.md. What the client's `exec_time` holds was ruled and
   built after it, as a change of its own and no part of this sprint: #716, squash `34cb8a3ed`, and mercury #445,
   merge `fafc7ffb` (its Increment 233), both MERGED 2026-12-05 (2026-12-05-004003.md).
-  **Next:** WP3, the header rule and `fetcher.mask.extra.headers`; the further work packages, each starting with a failing test; a live drive; then
+  **Next:** WP4 on the maintainer's word, with the ruling on the refusal of the spec's 3.5; the further work
+  packages, each starting with a failing test; a live drive; then
   promotion to an ADR ([[conv-proposals-not-in-adr-ledger]]). Not surveyed yet: the packs' lines, which is the
-  first step of their work package, and the libraries' own lines. Not answered yet: whether `Set-Cookie` stays in
-  the always-masked base, since the guides name `log-response-headers` as the way a graph reads a provider's
-  response headers; it stays until the maintainer says otherwise.
+  first step of their work package, and the libraries' own lines. Answered (the maintainer, 2026-12-04): `Set-Cookie` is
+  one of the always-masked base, although the guides name `log-response-headers` as the way a graph reads a
+  provider's response headers; a graph that carries a session cookie uses a fetch feature of its own.
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 7 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 8 | tier: working | origin: 2026-12-01-023831 -->
