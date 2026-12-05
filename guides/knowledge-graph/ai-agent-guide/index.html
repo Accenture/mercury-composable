@@ -3887,8 +3887,10 @@ engines):</p>
       is. Send it in a <code>header.</code> target, never in <code>query.</code> or <code>path_parameter.</code>: the fetcher logs each call's
       URL. Map it to <code>output.</code> or to <code>model.</code> only on purpose: the first returns it to the caller, the second
       is saved by a graph that suspends. Never log a request, a header or an input that carries one in a
-      composable function or a fetch feature. <code>log-request-headers</code> shows an <code>Authorization</code> header as <code>***</code>,
-      a best effort for that one header (<a href="../skills-reference/#credentials">credentials</a>).
+      composable function or a fetch feature. The two header logs show a credential header as <code>***</code> -
+      <code>Authorization</code>, <code>Proxy-Authorization</code>, <code>Cookie</code>, <code>Set-Cookie</code> and the names of
+      <code>fetcher.mask.extra.headers</code> - a best effort for the names they know
+      (<a href="../skills-reference/#credentials">credentials</a>).
 - [ ] A <code>$</code> source is an <strong>RFC 9535</strong> JSONPath query, used only as a data mapping's source: no Jayway forms
       (<code>in</code>, <code>=~</code>, <code>.length()</code>), and no JSONPath inside a <code>{reference}</code>
       (<a href="../../event-script/syntax/#json-path">JSON Path</a>).

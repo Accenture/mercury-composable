@@ -4481,9 +4481,11 @@ entity-relationship diagram, and <strong>no node is left unconnected</strong>.</
   effort (<a href="../skills-reference/#credentials">credentials</a>).</li>
 <li><code>feature[]</code> entries declare capabilities the calling fetcher must support (e.g. an auth
   mechanism). Built-ins: <code>log-request-headers</code> / <code>log-response-headers</code> — the fetcher logs the
-  request/response headers into its node's <code>header</code> section. The value of a request's
-  <code>authorization</code> header is logged as <code>***</code>: the log shows that an auth feature inserted the
-  header and never holds the credential. That is a best effort for this one header, and a feature
+  request/response headers into its node's <code>header</code> section. The value of a credential header is
+  logged as <code>***</code>: the log shows that the header was there and never holds the credential. The
+  names are <code>Authorization</code>, <code>Proxy-Authorization</code>, <code>Cookie</code> and <code>Set-Cookie</code>, and those that
+  <a href="../../configuration-reference/#fetcher-mask-extra-headers"><code>fetcher.mask.extra.headers</code></a> adds.
+  That is a best effort for the names it knows, and a feature
   is optional: a provider gets one only by listing it, and a feature of your own may take a
   built-in's place (<a href="../skills-reference/#credentials">credentials</a>). An unsupported feature
   produces a warning from <code>graph.api.fetcher</code> (a custom fetcher may enforce it).</li>
@@ -4516,7 +4518,8 @@ entity-relationship diagram, and <strong>no node is left unconnected</strong>.</
   readable there, not just failures); response <strong>headers</strong> are captured on request with
   <code>feature[]=log-response-headers</code> on the Provider, landing at
   <code>{fetcher-node}.header.response.{name}</code> (request headers: <code>log-request-headers</code> →
-  <code>{fetcher-node}.header.request.{name}</code>, where an <code>authorization</code> header reads <code>***</code>).</li>
+  <code>{fetcher-node}.header.request.{name}</code>). In both sections a credential header, such as
+  <code>Authorization</code> or <code>Set-Cookie</code>, reads <code>***</code>.</li>
 <li><strong>The fetcher never follows redirects</strong> — one Provider call is exactly one HTTP request. A
   <code>3xx</code> answer is a non-failure: its status and body are captured like any other response and
   traversal proceeds (only ≥ 400 triggers <a href="#failure-routing">failure routing</a>). To land on the

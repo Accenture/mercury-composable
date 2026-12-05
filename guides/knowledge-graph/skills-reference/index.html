@@ -4433,7 +4433,8 @@ followed (a <code>3xx</code> is a non-failure: status and body are captured and 
 <code>{node}.status</code> <strong>always</strong> carries the HTTP status of the fetch, success included.
 <code>response.*</code> in Dictionary <code>output[]</code> addresses the <strong>body only</strong> (the bare root
 <code>response -&gt; result.{key}</code> captures a whole non-JSON body); response headers are available
-via <code>feature[]=log-response-headers</code> at <code>{node}.header.response.{name}</code>.</p>
+via <code>feature[]=log-response-headers</code> at <code>{node}.header.response.{name}</code>, where a credential
+header such as <code>Set-Cookie</code> reads <code>***</code> (<a href="#credentials">credentials</a>).</p>
 <p><strong>Failure routing:</strong> with <code>exception={handler-node}</code>, a failed call (HTTP ≥ 400) sets
 <code>{node}.status</code>/<code>{node}.error</code> (and <code>{node}.stack</code> when the failure carries one), skips the
 <code>output[]</code> mappings, and <strong>jumps to the handler</strong> instead of aborting — the building block for
@@ -4482,10 +4483,15 @@ a person or an AI assistant - needs to know where a value can go:</p>
   its request, its headers or its input writes whatever they carry.</li>
 <li><strong>Two more ways out of a run</strong> deserve the same thought: an <code>output.</code> mapping returns its value
   to the caller, and <a href="#suspend"><code>graph.suspend</code></a> saves the <code>model.</code> namespace to the state store.</li>
-<li><strong><code>log-request-headers</code> masks one header, as a best effort.</strong> It records a provider's request
-  headers at <code>{node}.header.request.{name}</code>, to show what a pre-processing feature inserted, and
-  saves <code>***</code> in place of the value of an <code>Authorization</code> header. It knows that header and no
-  other: a credential in a header of another name is recorded as it is.</li>
+<li><strong>The two header logs mask the credential headers they know, as a best effort.</strong>
+  <code>log-request-headers</code> records a provider's request headers at <code>{node}.header.request.{name}</code>,
+  to show what a pre-processing feature inserted, and <code>log-response-headers</code> records the
+  response headers at <code>{node}.header.response.{name}</code>. Both save <code>***</code> in place of the value of
+  <code>Authorization</code>, <code>Proxy-Authorization</code>, <code>Cookie</code> and <code>Set-Cookie</code>, and of each header that
+  <a href="../../configuration-reference/#fetcher-mask-extra-headers"><code>fetcher.mask.extra.headers</code></a>
+  names. The name stays, so the log shows that the header was there. A credential in a header
+  of another name is recorded as it is. A graph that carries a provider's session cookie to a
+  later call uses a fetch feature of its own in place of the generic one.</li>
 <li><strong>A fetch feature is optional.</strong> A provider gets one only by listing it in <code>feature[]</code>; a
   feature class marked <code>@OptionalService</code> is loaded only where its condition holds; and the two
   built-in header features are demonstrations - leave them out, or put a <code>FeatureRunner</code> of your

@@ -2947,6 +2947,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fetcher-mask-extra-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fetcher.mask.extra.headers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#return-path-routes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6155,6 +6166,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fetcher-mask-extra-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fetcher.mask.extra.headers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#return-path-routes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8847,6 +8869,29 @@ bracket and the app-context-log <code>context</code> block does <strong>not</str
 format — the record's <code>id</code> key is the correlation surface. On by default; set it to
 <code>false</code> (for example with the runtime override <code>-Dgraph.traversal.log=false</code>) to reduce
 log volume on busy installations.</p>
+<h3 id="fetcher-mask-extra-headers"><code>fetcher.mask.extra.headers</code><a class="headerlink" href="#fetcher-mask-extra-headers" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code> (comma-separated header names)</td>
+<td><em>(empty)</em></td>
+</tr>
+</tbody>
+</table>
+<p>Header names that the API fetcher's two header logs mask beside the four they always mask. The built-in fetch
+features <code>log-request-headers</code> and <code>log-response-headers</code> save a provider's request and response headers into the
+fetcher node's <code>header</code> section, and write <code>***</code> in place of the value of <code>Authorization</code>, <code>Proxy-Authorization</code>,
+<code>Cookie</code> and <code>Set-Cookie</code>. This parameter adds names to those four
+(<code>fetcher.mask.extra.headers=X-Api-Key, X-Session-Token</code>): each name is trimmed, an empty item is ignored, and a
+name is compared as a whole name, in any case. It takes none of the four out. The entry keeps the header's name, so
+the log shows that the header was there. Read once, with the application configuration. A best effort for the names
+it knows (<a href="../knowledge-graph/skills-reference/#credentials">credentials</a>).</p>
 <hr />
 <h3 id="return-path-routes"><code>return.path.routes</code><a class="headerlink" href="#return-path-routes" title="Permanent link">&para;</a></h3>
 <table>
