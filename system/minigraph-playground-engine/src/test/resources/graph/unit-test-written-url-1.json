@@ -1,0 +1,163 @@
+{
+  "nodes": [
+    {
+      "types": [
+        "Root"
+      ],
+      "alias": "root",
+      "properties": {
+        "purpose": "The URL a fetcher writes to its log line and its trace annotation, for a single call and for a fan-out: the provider's request holds a query parameter, and neither text holds it",
+        "name": "unit-test-written-url-1"
+      }
+    },
+    {
+      "types": [
+        "Fetcher"
+      ],
+      "alias": "fetcher",
+      "properties": {
+        "skill": "graph.api.fetcher",
+        "input": [
+          "input.body.person_id -> person_id"
+        ],
+        "dictionary": [
+          "person-name"
+        ],
+        "output": [
+          "result.name -> output.body.name"
+        ]
+      }
+    },
+    {
+      "types": [
+        "Fetcher"
+      ],
+      "alias": "fan-out",
+      "properties": {
+        "skill": "graph.api.fetcher",
+        "for_each": [
+          "input.body.items -> model.item"
+        ],
+        "input": [
+          "model.item -> person_id"
+        ],
+        "dictionary": [
+          "person-name"
+        ],
+        "output": [
+          "result.name -> output.body.names"
+        ]
+      }
+    },
+    {
+      "types": [
+        "Dictionary"
+      ],
+      "alias": "person-name",
+      "properties": {
+        "input": [
+          "person_id"
+        ],
+        "output": [
+          "response.profile.name -> result.name"
+        ],
+        "provider": "mdm-profile",
+        "purpose": "name of a person"
+      }
+    },
+    {
+      "types": [
+        "Provider"
+      ],
+      "alias": "mdm-profile",
+      "properties": {
+        "method": "GET",
+        "url": "http://127.0.0.1:${rest.server.port:8080}/api/mdm/profile/{id}",
+        "input": [
+          "text(application/json) -> header.accept",
+          "person_id -> path_parameter.id",
+          "text(full) -> query.view"
+        ],
+        "purpose": "mock profile endpoint, called with a path parameter and a query parameter"
+      }
+    },
+    {
+      "types": [
+        "Island"
+      ],
+      "alias": "dictionary",
+      "properties": {
+        "skill": "graph.island"
+      }
+    },
+    {
+      "types": [
+        "End"
+      ],
+      "alias": "end",
+      "properties": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "root",
+      "relations": [
+        {
+          "type": "fetch",
+          "properties": {}
+        }
+      ],
+      "target": "fetcher"
+    },
+    {
+      "source": "fetcher",
+      "relations": [
+        {
+          "type": "then",
+          "properties": {}
+        }
+      ],
+      "target": "fan-out"
+    },
+    {
+      "source": "fan-out",
+      "relations": [
+        {
+          "type": "complete",
+          "properties": {}
+        }
+      ],
+      "target": "end"
+    },
+    {
+      "source": "root",
+      "relations": [
+        {
+          "type": "contains",
+          "properties": {}
+        }
+      ],
+      "target": "dictionary"
+    },
+    {
+      "source": "dictionary",
+      "relations": [
+        {
+          "type": "data",
+          "properties": {}
+        }
+      ],
+      "target": "person-name"
+    },
+    {
+      "source": "person-name",
+      "relations": [
+        {
+          "type": "provider",
+          "properties": {}
+        }
+      ],
+      "target": "mdm-profile"
+    }
+  ]
+}

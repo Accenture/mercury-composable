@@ -196,7 +196,8 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
         AsyncHttpRequest request = new AsyncHttpRequest(input.getBody());
         validateUrl(request);
         String uri = request.getFinalizedUrl();
-        po.annotateTrace(DESTINATION, request.getTargetHost() + getRawUrl(uri));
+        // the annotation holds no user id, password, query string or fragment
+        po.annotateTrace(DESTINATION, Utility.getInstance().maskUrl(request.getTargetHost() + uri));
         // this execution's own span (captured on the worker thread - the relay outlives it):
         // the parent of the stream segments this client synthesizes on the caller's behalf
         TraceInfo trace = po.getTrace();
@@ -244,10 +245,6 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
             var httpResponse = new HttpResponseHandler(input, request, sender, mySpanId);
             httpResponse.process();
         }
-    }
-
-    private String getRawUrl(String uri) {
-        return uri.contains("?") ? uri.substring(0, uri.lastIndexOf("?")) : uri;
     }
 
     private void uploadFiles(HttpClient.RequestSender sender, EventEnvelope input, AsyncHttpRequest request,

@@ -87,6 +87,14 @@ rest:
     trace.id.header: "X-Legacy-Trace"
     correlation.id.header: "X-Legacy-Cid"
 
+  # A traced entry with a path parameter (MaskedUrlSitesTest): the trace path the edge writes is the
+  # method and the URI path, so a query string and a fragment are left out of it.
+  - service: "header.probe"
+    methods: ['GET']
+    url: "/api/trace/path/{id}"
+    timeout: 10s
+    tracing: true
+
   # Legacy conflation config: ONE header name carries both the trace-id and the correlation-id
   # (e.g. a gateway that only passes X-Correlation-Id). When the shared header is absent, the
   # endpoint must generate ONE id for both - never two.

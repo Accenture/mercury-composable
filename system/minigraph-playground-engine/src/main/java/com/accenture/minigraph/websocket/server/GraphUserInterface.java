@@ -64,10 +64,11 @@ public class GraphUserInterface implements LambdaFunction {
                     token = headers.get(WsEnvelope.TOKEN);
                     String ip = headers.get(WsEnvelope.IP);
                     String path = headers.get(WsEnvelope.PATH);
-                    String query = headers.get(WsEnvelope.QUERY);
                     po.send(new EventEnvelope().setTo(GRAPH_COMMAND_SERVICE)
                                 .setBody(Map.of("in", route, "type", "open")));
-                    log.info("Started {}, {}, ip={}, path={}, query={}, token={}", route, txPath, ip, path, query, token);
+                    // the line leaves the query string out: a browser cannot set a header on a
+                    // WebSocket, so a token often travels there
+                    log.info("Started {}, {}, ip={}, path={}, token={}", route, txPath, ip, path, token);
                     // Surface session id to the client; inverse of id.replace('-','.')+".in" used by REST companion.
                     // The session id is all a human needs to share with an AI agent; the
                     // companion REST endpoints live in the AI docs, not the UI.

@@ -277,9 +277,10 @@ public class GraphApiFetcher extends GraphLambdaFunction {
                 var events = batch.stream().map(each -> each.event).toList();
                 var parameterNames = batch.getFirst().parameterNames;
                 var firstReq = batch.getFirst().request;
-                var finalUri = firstReq.getFinalizedUrl();
-                var target = firstReq.getTargetHost() + finalUri;
-                log.info("{} {}, for each {}, parallel={}, ttl={}", firstReq.getMethod(), finalUri,
+                // the URL as the line and the annotation write it: without a user id, a password,
+                // a query string or a fragment. The parameters' names are written by themselves.
+                var target = util.maskUrl(firstReq.getTargetHost() + firstReq.getFinalizedUrl());
+                log.info("{} {}, for each {}, parallel={}, ttl={}", firstReq.getMethod(), target,
                             parameterNames, batch.size(), md.timeout);
                 md.po.annotateTrace(FOR_EACH, String.valueOf(parameterNames))
                         .annotateTrace(URL, firstReq.getMethod()+" "+target);
@@ -483,7 +484,9 @@ public class GraphApiFetcher extends GraphLambdaFunction {
             md.stateMachine.setElement(nodeName + RESPONSE_DOT, cached);
             return true;
         }
-        var target = request.getTargetHost() + request.getFinalizedUrl();
+        // the URL as the line and the annotation write it: without a user id, a password,
+        // a query string or a fragment. The parameters' names are written by themselves.
+        var target = util.maskUrl(request.getTargetHost() + request.getFinalizedUrl());
         var parameterNames = params instanceof Map<?, ?> map? map.keySet(): Set.of();
         log.info("{} {}, with {}, ttl={}", request.getMethod(), target, parameterNames, md.timeout);
         md.po.annotateTrace("parameters", String.valueOf(parameterNames))

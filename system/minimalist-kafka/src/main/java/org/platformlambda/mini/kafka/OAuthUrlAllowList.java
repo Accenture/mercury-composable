@@ -74,7 +74,10 @@ public final class OAuthUrlAllowList {
             }
             if (entries.add(trimmed)) {
                 System.setProperty(ALLOWED_URLS_PROPERTY, String.join(",", entries));
-                log.info("OAuth token endpoint allow-listed: {}", trimmed);
+                // the allow-list holds the URL as configured; the line writes it without a user id,
+                // a password or a query string
+                String written = Utility.getInstance().maskUrl(trimmed);
+                log.info("OAuth token endpoint allow-listed: {}", written);
             }
         } finally {
             LOCK.unlock();

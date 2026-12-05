@@ -72,8 +72,9 @@ public class JsonPathHandler implements LambdaFunction {
                     token = headers.get(WsEnvelope.TOKEN);
                     String ip = headers.get(WsEnvelope.IP);
                     String path = headers.get(WsEnvelope.PATH);
-                    String query = headers.get(WsEnvelope.QUERY);
-                    log.info("Started {}, {}, ip={}, path={}, query={}, token={}", route, txPath, ip, path, query, token);
+                    // the line leaves the query string out: a browser cannot set a header on a
+                    // WebSocket, so a token often travels there
+                    log.info("Started {}, {}, ip={}, path={}, token={}", route, txPath, ip, path, token);
                     break;
                 case WsEnvelope.CLOSE:
                     // the close event contains route and token for this websocket

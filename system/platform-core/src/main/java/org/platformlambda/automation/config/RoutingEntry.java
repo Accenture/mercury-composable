@@ -612,7 +612,24 @@ public class RoutingEntry {
         return false;
     }
 
+    /**
+     * The services of a REST entry as a line writes them: a relay target, which is an http or https
+     * URL, without a user id and a password. A route name is written as it is.
+     *
+     * @param services of the entry
+     * @return the texts to write
+     */
+    private List<String> written(List<String> services) {
+        Utility util = Utility.getInstance();
+        List<String> result = new ArrayList<>();
+        for (String service : services) {
+            result.add(service.startsWith(HTTP) || service.startsWith(HTTPS)? util.maskUrl(service) : service);
+        }
+        return result;
+    }
+
     private void printRestEntry(List<String> allMethods, String nUrl, RouteInfo info) {
+        List<String> services = written(info.services);
         for (String m: allMethods) {
             String key = m+":"+nUrl;
             routes.put(key, info);
@@ -620,11 +637,11 @@ public class RoutingEntry {
             if (!OPTIONS_METHOD.equals(m)) {
                 if (info.defaultAuthService != null) {
                     log.info("{} {} -> {} -> {}, timeout={}s, tracing={}{}",
-                            m, nUrl, info.defaultAuthService, info.services,
+                            m, nUrl, info.defaultAuthService, services,
                             info.timeoutSeconds, info.tracing, flowHint);
                 } else {
                     log.info("{} {} -> {}, timeout={}s, tracing={}{}",
-                            m, nUrl, info.services, info.timeoutSeconds, info.tracing, flowHint);
+                            m, nUrl, services, info.timeoutSeconds, info.tracing, flowHint);
                 }
             }
         }
@@ -656,12 +673,14 @@ public class RoutingEntry {
                 throw new IllegalArgumentException(SERVICE_URL + info.primary + " - Must not contain query");
             }
             String trustAll = config.getProperty(REST+"["+i+"]."+TRUST_ALL_CERT);
+            // the relay target as a line writes it: without a user id and a password
+            String target = Utility.getInstance().maskUrl(info.primary);
             if (info.primary.startsWith(HTTPS) && "true".equalsIgnoreCase(trustAll)) {
                 info.trustAllCert = true;
-                log.warn("Be careful - {}=true for {}", TRUST_ALL_CERT, info.primary);
+                log.warn("Be careful - {}=true for {}", TRUST_ALL_CERT, target);
             }
             if (info.primary.startsWith(HTTP) && trustAll != null) {
-                log.warn("{}=true for {} is not relevant - Do you meant https?", TRUST_ALL_CERT, info.primary);
+                log.warn("{}=true for {} is not relevant - Do you meant https?", TRUST_ALL_CERT, target);
             }
             // set primary to ASYNC_HTTP_REQUEST
             info.host = info.primary;

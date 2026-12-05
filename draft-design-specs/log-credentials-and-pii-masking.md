@@ -162,7 +162,13 @@ on, the telemetry backend.
   survives a root level of WARN; in Rust the record follows `log.level`, so `warn` drops it.
 - **A URL with a user id and password.** In both engines the fetcher writes its line and its annotation before the
   call. The Rust HTTP client then refuses such a target or reads it wrongly, since it takes the text after the last
-  colon for the port; what the Java client does with it was not probed.
+  colon for the port; what the Java client does with it was not probed. Probed at the build of the second work
+  package (2026-12-04): the Java client cannot resolve such a target, and the error text of that failure names the
+  user id and password; the text is the body of the client's answer and the `exception` of the caller's trace
+  record. The Rust client cannot connect to it, and its error text names them too; in the Rust port an
+  Event-over-HTTP target keeps its user information in the host it hands to the client, so the text follows the
+  masked target in that failure line, where the Java engine builds the host from the URL's parts and delivers the
+  event (3.5 proposes a refusal).
 - **Smaller ones.** The unknown-event line writes headers and body here and headers there; a failed extension run
   writes its error text here and the response body there; the Rust edge has no cookie warning and no path traversal
   line; an unhandled exception is logged with its stack here and without one there.
@@ -266,6 +272,9 @@ URL is formatted for a line or an annotation.
   code does by reading discrete keys.
 - **A text without `://` has no authority for this rule:** `user:pw@host:5432/db`, the Oracle thin form of a JDBC
   URL, a connection string of `key=value;` pairs. It is cut at its first `?` or `#` and otherwise written as it is.
+- **The rule reads one URL.** In a text that holds a list of URLs, the first URL's user information is found and
+  the others are written as they are. The caller splits the list and passes each URL through the rule; no site
+  of either engine writes such a list (added at the build of the second work package).
 
 **The vector file.** `mask-url-vectors.json` holds the cases above and the limits, each with a name, the text and
 the text to write. The file is byte for byte the same in the four repositories, the way the language packs share
@@ -282,14 +291,14 @@ Every row is a site of the survey (section 2); its Rust twin is named there.
 
 | Site | Today | After |
 |---|---|---|
-| The API fetcher's INFO line and its `url` annotation, for a single call and for `for_each` | The method, the host, the path and the query string; the `for_each` line without the host | Through the rule. The parameters' names stay: the line writes them by themselves (`with [names]`), and so does the `parameters` annotation |
-| The HTTP client's `destination` annotation | The host and the path, cut at the last `?` | Through the rule: the user information masked, cut at the first `?` or `#` |
+| The API fetcher's INFO line and its `url` annotation, for a single call and for `for_each` | The method, the host, the path and the query string; the `for_each` line without the host | Through the rule. The parameters' names stay: the line writes them by themselves (`with [names]`), and so does the `parameters` annotation. The `for_each` line names the host, as the single-call line does |
+| The HTTP client's `destination` annotation | The host and the path, cut at the last `?` | Through the rule: the user information masked, cut at the first `?` or `#`. Read at the build: in the Java engine the annotation reaches a trace record only when the client is called with a callback, as the Event-over-HTTP relay calls it; for a request-response call the client answers after its worker has returned, and the answer carries no annotation |
 | The `server.url` annotation of `graph.task` and of the state skills | As written on the node | Through the rule |
 | The Event-over-HTTP target of `EventEmitter`, at start-up and on a failure | As configured | Through the rule |
 | A relay target of a REST entry (`RoutingEntry`) | As configured | Through the rule |
 | The WebSocket client's target URLs (`PersistentWsClient`) | As configured | Through the rule |
 | The start-up lines of `SchemaCodec` (the Schema Registry URL), `OAuthUrlAllowList` and `OpenTelemetryForwarder` | As configured | Through the rule |
-| The lines that the engine's own WebSocket functions write when a connection opens (`GraphUserInterface`, `JsonPathHandler`, `MonitorService`, `PresenceConnector`) | The path, the query string and the last segment | The query string left out; the path stays |
+| The lines that the engine's own WebSocket functions write when a connection opens (`GraphUserInterface`, `JsonPathHandler`, `MonitorService`, `PresenceConnector`) | The path, the query string and the last segment | `GraphUserInterface` and `JsonPathHandler`: the query string left out; the path and the last segment stay. Read again at the build: `MonitorService` writes the address and the last segment, `PresenceConnector` the address and the path, and neither the query string, so those two lines stay as they are |
 | The Kafka broker list of `PubSubSetup` | A list of hosts and ports | Unchanged: it is not a URL |
 | The HTTP client's dump | Everything | Unchanged (3.7) |
 
@@ -335,6 +344,9 @@ The precedent is the `graph.math` refusal that names the selector and not the va
   the line carries the encoder's message, which holds the cookie's value when its wrapping quotes are not balanced.
 - **An invalid REST entry** (`RoutingEntry`): named by its URL, through the rule, and its methods. Today it is
   written in full.
+- **A target host with a user id and password** (`AsyncHttpClient.validateUrl`; found at the build of the second
+  work package, proposed here and not ruled): refused before the call, by a text that names the fault. Today the
+  call fails at name resolution with a text that repeats the user id and password (2.9).
 - **The Rust port's twins,** and its own two: the refusal that quotes a relay target (`automation/routing.rs:426`)
   and `HostUri::parse`, which quotes a provider URL that is not `http(s)` (`knowledge-graph`: `fetcher.rs:67`).
 

@@ -1292,7 +1292,8 @@ public class Utility {
      * This is a best effort for the shapes the rule can recognise, and not a promise that the result holds
      * no credential. A path is written as it is. A password that holds an unencoded {@code /}, {@code ?} or
      * {@code #} ends the authority early, as RFC 3986 reads it, and a text without {@code ://} has no
-     * authority for this rule. The shared vectors in {@code mask-url-vectors.json} hold those limits.
+     * authority for this rule. The rule reads one URL: split a text that holds a list of URLs, and pass
+     * each one through. The shared vectors in {@code mask-url-vectors.json} hold those limits.
      *
      * @param url a URL, or a path with a query string
      * @return the text to write; null or empty text is returned as it is

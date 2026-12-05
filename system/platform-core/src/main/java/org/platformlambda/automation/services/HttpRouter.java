@@ -714,6 +714,24 @@ public class HttpRouter {
                                 String businessCorrelationId) { }
 
     /**
+     * The trace path of an inbound request: the method, a space and the URI path.
+     * <p>
+     * The query string is left out, and so is a fragment where a client sends one: the path is cut
+     * at a '#' of the request line. A '#' that was percent-encoded is part of the path and stays.
+     * The request itself is not changed, so a function reads its query parameters as before.
+     *
+     * @param request HTTP
+     * @param uri decoded request URI
+     * @return the trace path
+     */
+    private String tracePathOf(HttpServerRequest request, String uri) {
+        String rawPath = request.path();
+        int hash = rawPath == null? -1 : rawPath.indexOf('#');
+        String path = hash == -1? uri : util.getDecodedUri(rawPath.substring(0, hash));
+        return request.method().name() + " " + path;
+    }
+
+    /**
      * Resolve the trace context for a traced endpoint: effective trace id (an inbound W3C
      * "traceparent" wins and contributes the caller's span as our parent), the trace path,
      * and the effective business correlation-id.
@@ -739,10 +757,7 @@ public class HttpRouter {
         if (!route.info.tracing) {
             return new TraceContext(null, null, null, businessCorrelationId);
         }
-        String tracePath = request.method().name() + " " + uri;
-        if (req.getQueryString() != null) {
-            tracePath += "?" + req.getQueryString();
-        }
+        String tracePath = tracePathOf(request, uri);
         // W3C trace context: continue an upstream trace and adopt the caller's span as our parent
         String[] traceParent = parseInboundTraceparent(request, route);
         String headerTraceId = traceParent.length > 0? null : getTraceIdHeader(request, route.info.traceIdHeader);

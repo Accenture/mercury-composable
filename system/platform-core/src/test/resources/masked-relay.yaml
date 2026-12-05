@@ -1,0 +1,11 @@
+#
+# A REST entry whose relay target holds a user id and a password (MaskedUrlSitesTest):
+# the lines the parser writes about the entry hold neither.
+#
+rest:
+  - service: "http://someone:placeholder@127.0.0.1:${server.port}"
+    trust_all_cert: true
+    methods: ['GET']
+    url: "/api/masked/relay/*"
+    url_rewrite: ['/api/masked/relay', '/api']
+    timeout: 10s

@@ -94,7 +94,9 @@ public class PersistentWsClient extends Thread {
         Utility util = Utility.getInstance();
         AppConfigReader reader = AppConfigReader.getInstance();
         int idleSeconds = Math.max(20, util.str2int(reader.getProperty(IDLE_TIMEOUT, DEFAULT_IDLE_TIMEOUT)));
-        log.info("Started - {}, idle timeout = {} seconds", urls, idleSeconds);
+        // the targets as a line writes them: without a user id, a password or a query string
+        List<String> targetsWritten = urls.stream().map(util::maskUrl).toList();
+        log.info("Started - {}, idle timeout = {} seconds", targetsWritten, idleSeconds);
         makeConnection(idleSeconds);
     }
 
@@ -125,7 +127,8 @@ public class PersistentWsClient extends Thread {
             secure = true;
             url = u.replace("wss://", "https://");
         } else {
-            log.error("Invalid target URL {} - protocol must be ws:// or wss://", u);
+            String refused = Utility.getInstance().maskUrl(u);
+            log.error("Invalid target URL {} - protocol must be ws:// or wss://", refused);
             urls.remove(u);
             vertx.setTimer(RETRY_TIMER, n -> makeConnection(idleSeconds));
             return;
@@ -143,7 +146,9 @@ public class PersistentWsClient extends Thread {
             options.setURI(target.getPath() + "/" + platform.getOrigin());
             options.setSsl(secure);
         } catch (URISyntaxException e) {
-            log.error("Invalid target URL {} - {}", u, e.getMessage());
+            // the exception's message repeats the URL it was given, so the line writes its reason
+            String invalid = Utility.getInstance().maskUrl(u);
+            log.error("Invalid target URL {} - {}", invalid, e.getReason());
             urls.removeFirst();
             vertx.setTimer(RETRY_TIMER, n -> makeConnection(idleSeconds));
             return;

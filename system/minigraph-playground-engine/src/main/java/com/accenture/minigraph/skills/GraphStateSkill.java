@@ -80,7 +80,7 @@ abstract class GraphStateSkill extends GraphLambdaFunction {
                                                                 long timeout) {
         var server = TaskServer.of(ctx.node());
         if (server != null) {
-            ctx.po().annotateTrace(TaskServer.URL, server.endpoint());
+            server.annotate(ctx.po());
             return server.eRequest(ctx.po(), request, timeout);
         }
         return ctx.po().eRequest(request, timeout, false);

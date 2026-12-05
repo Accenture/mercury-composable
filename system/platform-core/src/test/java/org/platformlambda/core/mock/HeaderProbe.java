@@ -41,6 +41,9 @@ public class HeaderProbe implements TypedLambdaFunction<AsyncHttpRequest, Object
         Map<String, Object> result = new HashMap<>();
         result.put("traceId", po.getTraceId());
         result.put("cid", po.getMyCorrelationId());
+        // what the edge wrote as the trace path, and the query parameters the function still reads
+        result.put("tracePath", po.getTracePath());
+        result.put("query", input.getQueryParameters());
         var trace = po.getTrace();
         if (trace != null && trace.parentSpanId != null) {
             result.put("parentSpanId", trace.parentSpanId);

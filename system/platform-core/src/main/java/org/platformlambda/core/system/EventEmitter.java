@@ -263,7 +263,19 @@ public class EventEmitter {
         }
     }
 
+    /**
+     * An Event-over-HTTP target as a line writes it: without a user id, a password, a query string
+     * or a fragment. The request is sent to the target as configured.
+     *
+     * @param target as configured
+     * @return the text to write
+     */
+    private String written(String target) {
+        return Utility.getInstance().maskUrl(target);
+    }
+
     private void loadEventHttpEntry(ConfigReader reader, String route, String target, int i) {
+        String targetWritten = written(target);
         try {
             new URI(target);
             eventHttpTargets.put(route, target);
@@ -277,10 +289,10 @@ public class EventEmitter {
                 }
                 eventHttpHeaders.put(route, headers);
             }
-            log.info("Event-over-HTTP {} -> {} with {} header{}", route, target,
+            log.info("Event-over-HTTP {} -> {} with {} header{}", route, targetWritten,
                     headerCount, headerCount == 1? "" : "s");
         } catch (URISyntaxException e) {
-            log.error("Invalid Event over HTTP config entry - check target {}", target);
+            log.error("Invalid Event over HTTP config entry - check target {}", targetWritten);
         }
     }
 
@@ -826,13 +838,15 @@ public class EventEmitter {
                 try {
                     send(evt);
                 } catch (IllegalArgumentException e) {
+                    String targetWritten = written(targetHttp);
                     log.error("Error in sending callback event {} from {} to {} - {}",
-                            to, targetHttp, callback, e.getMessage());
+                            to, targetWritten, callback, e.getMessage());
                 }
             } else {
                 if (evt.getStatus() != 202) {
+                    String targetWritten = written(targetHttp);
                     log.error("Error in sending async event {} to {} - status={}, error={}",
-                            to, targetHttp, evt.getStatus(), evt.getError());
+                            to, targetWritten, evt.getStatus(), evt.getError());
                 }
             }
         });
@@ -874,7 +888,9 @@ public class EventEmitter {
         try {
             url = new URI(targetHttp);
         } catch (URISyntaxException e) {
-            log.error("Unable to relay event stream {} to {} - {}", to, targetHttp, e.getMessage());
+            // the exception's message repeats the URL it was given, so the line writes its reason
+            String targetWritten = written(targetHttp);
+            log.error("Unable to relay event stream {} to {} - {}", to, targetWritten, e.getReason());
             return;
         }
         String ttlHeader = null;

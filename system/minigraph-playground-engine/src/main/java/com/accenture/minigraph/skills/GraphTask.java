@@ -196,7 +196,7 @@ public class GraphTask extends GraphLambdaFunction {
         // inside the Mono callback)
         var server = TaskServer.of(node);
         if (server != null) {
-            po.annotateTrace(TaskServer.URL, server.endpoint());
+            server.annotate(po);
         }
         var invoked = server == null? po.eRequest(request, ttl, false) : server.eRequest(po, request, ttl);
         // guardedCompletion: a throw inside this callback (e.g. an invalid output data mapping)

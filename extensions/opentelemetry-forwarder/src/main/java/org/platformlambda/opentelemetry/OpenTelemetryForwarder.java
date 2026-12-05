@@ -112,8 +112,10 @@ public class OpenTelemetryForwarder implements LambdaFunction {
             exporter.shutdown();
         });
         var headerKeys = headers.get().keySet();
+        // the endpoint as the line writes it: without a user id, a password or a query string
+        String endpointWritten = util.maskUrl(endpoint);
         log.info("OpenTelemetry trace forwarder ready - service={}, OTLP endpoint={}, compression={}, "
-                + "credential headers={}", serviceName, endpoint, compression, headerKeys);
+                + "credential headers={}", serviceName, endpointWritten, compression, headerKeys);
         if (headerKeys.isEmpty()) {
             log.info("No OTLP credential header yet ({} unset) - it is re-read on every export, so a "
                     + "credential published later by a @MainApplication bootstrap takes effect without "

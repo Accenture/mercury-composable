@@ -21,6 +21,7 @@ package com.accenture.minigraph.common;
 import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.system.PostOffice;
 import org.platformlambda.core.models.SimpleNode;
+import org.platformlambda.core.util.Utility;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -204,6 +205,17 @@ public final class TaskServer {
      */
     public String endpoint() {
         return endpoint;
+    }
+
+    /**
+     * Write the provider's endpoint to the trace of the calling skill, as the {@code server.url} annotation.
+     * It passes through the rule for a URL the engine writes: a user id and password are written as ***, and
+     * a query string and a fragment are left out. The call itself goes to the endpoint as the node names it.
+     *
+     * @param po the post office of the calling skill
+     */
+    public void annotate(PostOffice po) {
+        po.annotateTrace(URL, Utility.getInstance().maskUrl(endpoint));
     }
 
     /**
