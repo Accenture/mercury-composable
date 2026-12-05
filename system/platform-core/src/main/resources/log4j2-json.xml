@@ -7,8 +7,5 @@
         <Root level="${env:LOG_LEVEL:-INFO}" additivity="false">
             <AppenderRef ref="JsonLogger" />
         </Root>
-
-        <!-- Enable INFO logging for Telemetry -->
-        <logger name="org.platformlambda.core.services.Telemetry" level="INFO" />
     </Loggers>
 </Configuration>

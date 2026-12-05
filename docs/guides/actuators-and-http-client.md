@@ -555,17 +555,17 @@ The default log4j2.xml configuration file looks like this:
         <Root level="${env:LOG_LEVEL:-INFO}" additivity="false">
             <AppenderRef ref="Console" />
         </Root>
-
-        <!-- Enable INFO logging for Telemetry -->
-        <logger name="org.platformlambda.core.services.Telemetry" level="INFO" />
     </Loggers>
 </Configuration>
 ```
 
-In the "loggers" section, you can expand the class list to tell log4j which classes to log
-and at what level.
+In the "loggers" section, you can add the classes that log4j is to log at a level of their own.
 
 Please note that the "AppenderRef" must point to the same "Appenders" in the XML file.
+
+The trace record of a traced function needs no entry in that section: it is written whatever the level says
+(see [What a trace records](observability.md#metrics)). A copy of an earlier file names the logger
+`org.platformlambda.core.services.Telemetry` at `INFO`; it keeps working, and that line has no effect.
 
 ## Handling numbers in a Map
 

@@ -69,6 +69,13 @@ which answers after its worker has returned, it is the time of the HTTP exchange
 received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
 one. The answer of a request-response call carries the same value (`EventEnvelope.getExecutionTime()`).
 
+**The record is written whatever the log level says.** `distributed.tracing` writes the dataset to the application
+log at INFO, as a line of the logger `org.platformlambda.core.services.Telemetry`, and the level does not decide
+whether it is written: the `tracing` flag of the REST entry decides whether a request is traced. With
+`LOG_LEVEL=WARN`, or with a level of its own for that logger in your log4j2 file, the record is still written. It
+passes through the logger's appenders, so a filter or a rewrite step that you put on an appender sees it. What can
+still stop it is such a deliberate step, or a configuration without an appender, and not a level.
+
 ### The edge's round-trip span {#edge-span}
 
 A traced endpoint records one more span than its functions: the **round trip** itself. REST automation mints a span

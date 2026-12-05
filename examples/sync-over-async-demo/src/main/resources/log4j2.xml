@@ -10,9 +10,6 @@
             <AppenderRef ref="Console" />
         </Root>
 
-        <!-- Telemetry prints the end-to-end span path of each flow -->
-        <logger name="org.platformlambda.core.services.Telemetry" level="INFO" />
-
         <!-- Reduce Kafka client noise -->
         <logger name="org.apache.kafka.clients.admin.internals.AdminMetadataManager" level="WARN" />
         <logger name="org.apache.kafka.clients.admin.KafkaAdminClient" level="WARN" />
