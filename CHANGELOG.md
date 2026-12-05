@@ -24,6 +24,20 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    `mask-url-vectors.json` holds the rule and those limits in 36 vectors, byte for byte the same in the Rust engine.
    The engine's own lines pass through the function (Security 2). **Upgrade note:** none.
 
+### Fixed
+
+1. **The answer of the HTTP client carries the client's annotations and its span.** `async.http.request` answers its
+   caller after its worker has returned, so no worker stamped that answer as it stamps the answer that a function
+   returns. Two things followed. The trace record of a request-response call to the client, which is written from the
+   answer, held no `destination` annotation and no `span_id`; that record exists where an application has taken the
+   client off `skip.rpc.tracing`, whose default lists it. And a function that received the client's answer through a
+   reply route had no `parent_span_id` in its own record, so it stood beside the tree of its trace and not under the
+   client's span. The client now applies the trace context that it captured on the worker thread to every answer it
+   sends, for a response and for a failure. With the default configuration no record is added: a request-response
+   call to the client still folds into the calling function's span. **Upgrade note:** read - where `skip.rpc.tracing`
+   does not list `async.http.request`, the client's record gains `annotations.destination` and `span_id`; the record
+   of a function that the client answers through a reply route gains `parent_span_id`.
+
 ### Security
 
 1. **The trace path of an inbound HTTP request holds no query string (RFC-0019).** The REST edge built the trace
