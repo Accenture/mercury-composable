@@ -4286,15 +4286,14 @@ the main "resources" folder in your application.</p>
 <a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="w">        </span><span class="nt">&lt;Root</span><span class="w"> </span><span class="na">level=</span><span class="s">"${env:LOG_LEVEL:-INFO}"</span><span class="w"> </span><span class="na">additivity=</span><span class="s">"false"</span><span class="nt">&gt;</span>
 <a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a><span class="w">            </span><span class="nt">&lt;AppenderRef</span><span class="w"> </span><span class="na">ref=</span><span class="s">"Console"</span><span class="w"> </span><span class="nt">/&gt;</span>
 <a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="w">        </span><span class="nt">&lt;/Root&gt;</span>
-<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>
-<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a><span class="w">        </span><span class="cm">&lt;!-- Enable INFO logging for Telemetry --&gt;</span>
-<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a><span class="w">        </span><span class="nt">&lt;logger</span><span class="w"> </span><span class="na">name=</span><span class="s">"org.platformlambda.core.services.Telemetry"</span><span class="w"> </span><span class="na">level=</span><span class="s">"INFO"</span><span class="w"> </span><span class="nt">/&gt;</span>
-<a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a><span class="w">    </span><span class="nt">&lt;/Loggers&gt;</span>
-<a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a><span class="nt">&lt;/Configuration&gt;</span>
+<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a><span class="w">    </span><span class="nt">&lt;/Loggers&gt;</span>
+<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a><span class="nt">&lt;/Configuration&gt;</span>
 </code></pre></div>
-<p>In the "loggers" section, you can expand the class list to tell log4j which classes to log
-and at what level.</p>
+<p>In the "loggers" section, you can add the classes that log4j is to log at a level of their own.</p>
 <p>Please note that the "AppenderRef" must point to the same "Appenders" in the XML file.</p>
+<p>The trace record of a traced function needs no entry in that section: it is written whatever the level says
+(see <a href="../observability/#metrics">What a trace records</a>). A copy of an earlier file names the logger
+<code>org.platformlambda.core.services.Telemetry</code> at <code>INFO</code>; it keeps working, and that line has no effect.</p>
 <h2 id="handling-numbers-in-a-map">Handling numbers in a Map<a class="headerlink" href="#handling-numbers-in-a-map" title="Permanent link">&para;</a></h2>
 <p>The system assumes each key of a Map object to be a text string. If you use integer as a key,
 it will be converted to a text string. The assumed Map class is <code>Map&lt;String, Object&gt;</code>.</p>

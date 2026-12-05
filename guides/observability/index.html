@@ -3917,6 +3917,12 @@ instead, see <a href="#log-context">Application log context</a>.</p>
 which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
 received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
 one. The answer of a request-response call carries the same value (<code>EventEnvelope.getExecutionTime()</code>).</p>
+<p><strong>The record is written whatever the log level says.</strong> <code>distributed.tracing</code> writes the dataset to the application
+log at INFO, as a line of the logger <code>org.platformlambda.core.services.Telemetry</code>, and the level does not decide
+whether it is written: the <code>tracing</code> flag of the REST entry decides whether a request is traced. With
+<code>LOG_LEVEL=WARN</code>, or with a level of its own for that logger in your log4j2 file, the record is still written. It
+passes through the logger's appenders, so a filter or a rewrite step that you put on an appender sees it. What can
+still stop it is such a deliberate step, or a configuration without an appender, and not a level.</p>
 <h3 id="edge-span">The edge's round-trip span<a class="headerlink" href="#edge-span" title="Permanent link">&para;</a></h3>
 <p>A traced endpoint records one more span than its functions: the <strong>round trip</strong> itself. REST automation mints a span
 id when the request arrives, makes it the first function's parent, and emits its record when the response completes -
