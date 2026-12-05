@@ -169,6 +169,13 @@ public class WorkerHandler {
         try {
             boolean journaled = po.isJournaled(def.getRoute());
             if (journaled || rpc == null || ps.isNotDelivered()) {
+                // a function that answers after this worker has returned writes the record itself, with the
+                // time its work took - unless the worker has more to say than the function knows
+                boolean leftToFunction = trace.isRecordDeferred() && !journaled
+                                            && ps.isSuccess() && !ps.isNotDelivered();
+                if (leftToFunction || !trace.claimRecord()) {
+                    return;
+                }
                 // Send tracing information to distributed trace logger
                 EventEnvelope dt = new EventEnvelope().setTo(Telemetry.DISTRIBUTED_TRACING);
                 Map<String, Object> payload = new HashMap<>();
@@ -186,17 +193,58 @@ public class WorkerHandler {
         }
     }
 
-    private Map<String, Object> getMetrics(String from, ProcessStatus ps, TraceInfo trace) {
+    /**
+     * IMPORTANT: This method is reserved by the system. User application MUST NOT access this.
+     * <p>
+     * Write the trace record of an execution whose function deferred it ({@code TraceInfo.deferRecord}).
+     * The function calls this from any thread when its work has ended. The record is the one this worker
+     * writes for an execution that succeeded, with the time the work took. It is written once: a second
+     * call, or a call for a record that the worker has written, does nothing.
+     *
+     * @param trace the execution's trace context, captured on the worker thread
+     * @param from the sender of the request, if any
+     * @param execTime the time the work took, in milliseconds
+     */
+    public static void recordDeferredTrace(TraceInfo trace, String from, float execTime) {
+        if (trace == null || trace.id == null || trace.path == null || !trace.claimRecord()) {
+            return;
+        }
+        try {
+            float rounded = Float.parseFloat(String.format(java.util.Locale.US, "%.3f", Math.max(0.0f, execTime)));
+            Map<String, Object> payload = new HashMap<>();
+            payload.put(ANNOTATIONS, trace.annotations);
+            payload.put(TRACE, traceMetrics(Platform.getInstance().getOrigin(), trace.route, from, trace,
+                                            rounded, 200, true));
+            EventEmitter.getInstance().send(new EventEnvelope().setTo(Telemetry.DISTRIBUTED_TRACING).setBody(payload));
+        } catch (IllegalArgumentException e) {
+            log.error("Unable to send to {}", Telemetry.DISTRIBUTED_TRACING, e);
+        }
+    }
+
+    private static Map<String, Object> traceMetrics(String origin, String service, String from, TraceInfo trace,
+                                                    float execTime, int status, boolean success) {
         Map<String, Object> metrics = new HashMap<>();
-        metrics.put(ORIGIN, myOrigin);
+        metrics.put(ORIGIN, origin);
         metrics.put(ID, trace.id);
         metrics.put(PATH, trace.path);
-        metrics.put(SERVICE, def.getRoute());
+        metrics.put(SERVICE, service);
         metrics.put(START, trace.startTime);
-        metrics.put(SUCCESS, ps.isSuccess());
+        metrics.put(SUCCESS, success);
         metrics.put(FROM, from == null ? UNKNOWN : from);
-        metrics.put(EXEC_TIME, ps.getExecutionTime());
-        metrics.put(STATUS, ps.getStatus());
+        metrics.put(EXEC_TIME, execTime);
+        metrics.put(STATUS, status);
+        if (trace.spanId != null) {
+            metrics.put(SPAN_ID, trace.spanId);
+        }
+        if (trace.parentSpanId != null) {
+            metrics.put(PARENT_SPAN_ID, trace.parentSpanId);
+        }
+        return metrics;
+    }
+
+    private Map<String, Object> getMetrics(String from, ProcessStatus ps, TraceInfo trace) {
+        Map<String, Object> metrics = traceMetrics(myOrigin, def.getRoute(), from, trace,
+                                                    ps.getExecutionTime(), ps.getStatus(), ps.isSuccess());
         if (!ps.isSuccess()) {
             metrics.put(EXCEPTION, ps.getException());
         }
@@ -204,12 +252,6 @@ public class WorkerHandler {
             metrics.put(STATUS, 500);
             metrics.put(SUCCESS, false);
             metrics.put(EXCEPTION, "Response not delivered - "+ ps.getDeliveryError());
-        }
-        if (trace.spanId != null) {
-            metrics.put(SPAN_ID, trace.spanId);
-        }
-        if (trace.parentSpanId != null) {
-            metrics.put(PARENT_SPAN_ID, trace.parentSpanId);
         }
         return metrics;
     }

@@ -64,6 +64,11 @@ annotations={ <your key>=<value>, ... }
 business context to the span with `PostOffice.annotateTrace(key, value)`. To attach context to **application logs**
 instead, see [Application log context](#log-context).
 
+`exec_time` is the time the execution took, in milliseconds. For the built-in HTTP client (`async.http.request`),
+which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
+received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
+one. The answer of a request-response call carries the same value (`EventEnvelope.getExecutionTime()`).
+
 ### The edge's round-trip span {#edge-span}
 
 A traced endpoint records one more span than its functions: the **round trip** itself. REST automation mints a span

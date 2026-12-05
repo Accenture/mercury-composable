@@ -153,20 +153,62 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
     @Override
     public Void handleEvent(Map<String, String> headers, EventEnvelope input, int instance) {
         PostOffice po = PostOffice.trackable(headers, instance);
-        // this execution's trace context, captured on the worker thread: the client answers after this
-        // method has returned, and by then the context cannot be looked up
-        TraceInfo trace = po.getTrace();
+        // this execution's trace context and its start, captured on the worker thread: the client answers
+        // after this method has returned, and by then the context cannot be looked up
+        Exchange exchange = Exchange.of(po.getTrace(), input);
         try {
-            processRequest(po, trace, input);
+            processRequest(po, exchange, input);
         } catch (Exception ex) {
             EventEnvelope response = new EventEnvelope();
             if (input.getReplyTo() != null) {
-                sendResponse(input, response.setException(ex), trace);
+                sendResponse(input, response.setException(ex), exchange);
             } else {
                 log.error("Unhandled exception", ex);
+                exchange.finish();
             }
         }
         return null;
+    }
+
+    /**
+     * One call to this client: the trace context of its execution, and the moment the request arrived.
+     * <p>
+     * This function answers after its worker has returned, so the worker cannot say how long the call
+     * took: it measures the time until the HTTP exchange was started. The client measures the time
+     * itself, from the request it received to the answer it has. A request-response call reads that
+     * time from the answer. For any other call the client writes its own trace record at that moment,
+     * in place of the record the worker would have written when it returned.
+     *
+     * @param trace the trace context, captured on the worker thread (null when untraced)
+     * @param from the sender of the request, if any
+     * @param begin the moment the request arrived, in nanoseconds
+     * @param ownRecord true when the client writes the trace record of this call itself
+     */
+    private record Exchange(TraceInfo trace, String from, long begin, boolean ownRecord) {
+
+        static Exchange of(TraceInfo trace, EventEnvelope input) {
+            // the record of a request-response call is written by the caller, from the answer
+            boolean ownRecord = trace != null && trace.id != null && trace.path != null
+                                    && input.getTag(EventEmitter.RPC) == null;
+            if (ownRecord) {
+                trace.deferRecord();
+            }
+            return new Exchange(trace, input.getFrom(), System.nanoTime(), ownRecord);
+        }
+
+        float elapsed() {
+            return (float) (System.nanoTime() - begin) / EventEmitter.ONE_MILLISECOND;
+        }
+
+        /**
+         * The client has its answer: write the trace record of this call, once. For a progressive
+         * stream that moment is the head of the stream.
+         */
+        void finish() {
+            if (ownRecord) {
+                WorkerHandler.recordDeferredTrace(trace, from, elapsed());
+            }
+        }
     }
 
     private HttpMethod getMethod(String method) {
@@ -194,7 +236,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
         throw new AppException(405, "Method not allowed");
     }
 
-    private void processRequest(PostOffice po, TraceInfo trace, EventEnvelope input)
+    private void processRequest(PostOffice po, Exchange exchange, EventEnvelope input)
             throws AppException, URISyntaxException, SSLException {
         AsyncHttpRequest request = new AsyncHttpRequest(input.getBody());
         validateUrl(request);
@@ -236,18 +278,18 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
         if (POST.equals(method) || PUT.equals(method) || PATCH.equals(method)) {
             final var streams = request.getStreamRoutes();
             if (streams.isEmpty()) {
-                sendHttpBody(sender, input, request, trace);
+                sendHttpBody(sender, input, request, exchange);
             } else {
-                uploadFiles(sender, input, request, trace);
+                uploadFiles(sender, input, request, exchange);
             }
         } else {
-            var httpResponse = new HttpResponseHandler(input, request, sender, trace);
+            var httpResponse = new HttpResponseHandler(input, request, sender, exchange);
             httpResponse.process();
         }
     }
 
     private void uploadFiles(HttpClient.RequestSender sender, EventEnvelope input, AsyncHttpRequest request,
-                             TraceInfo trace) {
+                             Exchange exchange) {
         String contentType = request.getHeader(CONTENT_TYPE);
         String method = request.getMethod();
         int timeout = request.getTimeoutSeconds();
@@ -272,23 +314,24 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                     } else {
                         receiver = sender.send(ByteBufFlux.fromPath(files.getFirst().toPath()));
                     }
-                    var httpResponse = new HttpResponseHandler(input, request, receiver, trace, files);
+                    var httpResponse = new HttpResponseHandler(input, request, receiver, exchange, files);
                     httpResponse.process();
                 })
-                .onFailure(e -> sendErrorResponse(input, e, trace));
+                .onFailure(e -> sendErrorResponse(input, e, exchange));
     }
 
-    private void sendErrorResponse(EventEnvelope input, Throwable e, TraceInfo trace) {
+    private void sendErrorResponse(EventEnvelope input, Throwable e, Exchange exchange) {
         EventEnvelope response = new EventEnvelope();
         if (input.getReplyTo() != null) {
-            sendResponse(input, response.setException(e).setBody(e.getMessage()), trace);
+            sendResponse(input, response.setException(e).setBody(e.getMessage()), exchange);
         } else {
             log.error("Unhandled exception", e);
+            exchange.finish();
         }
     }
 
     private void sendHttpBody(HttpClient.RequestSender sender, EventEnvelope input, AsyncHttpRequest request,
-                              TraceInfo trace) {
+                              Exchange exchange) {
         Object reqBody = request.getBody() == null? new byte[0] : request.getBody();
         final byte[] bytes;
         Utility util = Utility.getInstance();
@@ -305,7 +348,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
             default -> throw new IllegalArgumentException("Invalid HTTP request body");
         }
         var receiver = sender.send(ByteBufFlux.fromInbound((Mono.just(bytes))));
-        var httpResponse = new HttpResponseHandler(input, request, receiver, trace);
+        var httpResponse = new HttpResponseHandler(input, request, receiver, exchange);
         httpResponse.process();
     }
 
@@ -436,23 +479,28 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
      * Answer the caller.
      * <p>
      * This function is an event interceptor that answers after its worker has returned, so no worker
-     * stamps the answer. The answer carries this execution's annotations and its span, as the answer
-     * of any other function does: the trace record of a request-response call is written from them.
+     * stamps the answer. The answer carries this execution's annotations, its span and the time the
+     * call took, as the answer of any other function does: the trace record of a request-response call
+     * is written from them.
      *
      * @param input the request event
      * @param response the answer
-     * @param trace this execution's trace context, captured on the worker thread (null when untraced)
+     * @param exchange this call: its trace context and its start
      */
-    private void sendResponse(EventEnvelope input, EventEnvelope response, TraceInfo trace) {
+    private void sendResponse(EventEnvelope input, EventEnvelope response, Exchange exchange) {
         response.setTo(input.getReplyTo()).setFrom(ASYNC_HTTP_REQUEST)
                 .setCorrelationId(input.getCorrelationId())
                 .setTrace(input.getTraceId(), input.getTracePath());
+        TraceInfo trace = exchange.trace();
         if (trace != null) {
             response.setAnnotations(trace.annotations);
             if (trace.spanId != null) {
                 response.setSpanId(trace.spanId);
             }
         }
+        response.setExecutionTime(exchange.elapsed());
+        // the record first, so that it is written also when the answer cannot be delivered
+        exchange.finish();
         EventEmitter.getInstance().send(response);
     }
 
@@ -609,29 +657,39 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
         private final int timeoutSeconds;
         // the Event-over-HTTP relay path consumes the peer's envelope-mode wire dialect
         private final boolean envelopeRelay;
-        // the client execution's trace context, for the answer (null when untraced)
-        private final TraceInfo trace;
+        // this call: the client execution's trace context and its start, for the answer and the record
+        private final Exchange exchange;
         // the client execution's own span: the parent of the segments it synthesizes (null when untraced)
         private final String mySpanId;
         // an upload's temporary files, deleted when the exchange ends, whatever its outcome
         private final List<File> uploads;
 
         public HttpResponseHandler(EventEnvelope input, AsyncHttpRequest request, HttpClient.ResponseReceiver<?> http,
-                                   TraceInfo trace) {
-            this(input, request, http, trace, List.of());
+                                   Exchange exchange) {
+            this(input, request, http, exchange, List.of());
         }
 
         public HttpResponseHandler(EventEnvelope input, AsyncHttpRequest request, HttpClient.ResponseReceiver<?> http,
-                                   TraceInfo trace, List<File> uploads) {
+                                   Exchange exchange, List<File> uploads) {
             this.input = input;
             this.request = request;
             this.http = http;
-            this.trace = trace;
-            this.mySpanId = trace == null ? null : trace.spanId;
+            this.exchange = exchange;
+            this.mySpanId = exchange.trace() == null ? null : exchange.trace().spanId;
             this.uploads = uploads;
             int timeout = request.getTimeoutSeconds();
             this.timeoutSeconds = timeout > 0? timeout : DEFAULT_TTL_SECONDS;
             this.envelopeRelay = STREAM_RELAY.equals(input.getHeader(X_EVENT_API));
+        }
+
+        /**
+         * The HTTP exchange has ended, whatever its outcome: remove an upload's temporary files, and
+         * write the trace record of a call that no answer has written it for - a call without a reply
+         * route, or a reply that the relay delivers itself.
+         */
+        private void endOfExchange() {
+            deleteFiles(uploads);
+            exchange.finish();
         }
 
         public void process() {
@@ -645,7 +703,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                 var httpHeaders = httpResponse.responseHeaders();
                 httpHeaders.forEach(kv -> response.setHeader(kv.getKey(), kv.getValue()));
                 return buffer.asInputStream();
-            }).doFinally(signal -> deleteFiles(uploads))
+            }).doFinally(signal -> endOfExchange())
                     .subscribeOn(Schedulers.fromExecutor(executor)).subscribe(stream -> {
                 noContent.set(false);
                 if (input.getReplyTo() != null) {
@@ -661,10 +719,10 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                 }
             }, e -> {
                 noContent.set(false);
-                sendErrorResponse(input, e, trace);
+                sendErrorResponse(input, e, exchange);
             }, () -> {
                 if (noContent.get()) {
-                    sendResponse(input, response, trace);
+                    sendResponse(input, response, exchange);
                 }
             });
         }
@@ -687,10 +745,13 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                 String resContentType = resolver.getContentType(response.getHeader(CONTENT_TYPE));
                 if (resContentType != null && resContentType.startsWith(TEXT_EVENT_STREAM)) {
                     streaming.set(true);
+                    // the head of a progressive stream is the client's answer: the record holds the time
+                    // until it arrived, and the stream's own length is on the records of its consumer
+                    exchange.finish();
                     relay.start();
                 }
                 return content.asByteArray();
-            }).doFinally(signal -> deleteFiles(uploads))
+            }).doFinally(signal -> endOfExchange())
                     .subscribeOn(Schedulers.fromExecutor(executor)).subscribe(
                 chunk -> {
                     if (streaming.get()) {
@@ -703,7 +764,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                     if (streaming.get()) {
                         relay.onTransportError(e);
                     } else {
-                        sendErrorResponse(input, e, trace);
+                        sendErrorResponse(input, e, exchange);
                     }
                 },
                 () -> {
@@ -739,7 +800,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                 Platform.getInstance().getVirtualThreadExecutor().submit(() ->
                         sendStreamResponse(response, new ByteArrayInputStream(b)));
             } else {
-                sendResponse(input, response, trace);
+                sendResponse(input, response, exchange);
             }
         }
 
@@ -1128,7 +1189,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                             .setHeader(X_CONTENT_LENGTH, total);
                     publisher.publishCompletion();
                 }
-                sendResponse(input, response, trace);
+                sendResponse(input, response, exchange);
             } catch (IOException e) {
                 throw new IllegalArgumentException(e);
             }
@@ -1145,28 +1206,28 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                     sendXmlResponse(request, response, b);
                 } else if (resContentType.startsWith(TEXT_PREFIX) ||
                         resContentType.startsWith(APPLICATION_JAVASCRIPT)) {
-                    sendResponse(input, response.setBody(util.getUTF(b)), trace);
+                    sendResponse(input, response.setBody(util.getUTF(b)), exchange);
                 } else {
-                    sendResponse(input, response.setBody(b), trace);
+                    sendResponse(input, response.setBody(b), exchange);
                 }
             } else {
-                sendResponse(input, response.setBody(b), trace);
+                sendResponse(input, response.setBody(b), exchange);
             }
         }
 
         private void sendJsonResponse(EventEnvelope response, byte[] b) {
             String text = util.getUTF(b).trim();
             if (text.isEmpty()) {
-                sendResponse(input, response.setBody(new HashMap<>()), trace);
+                sendResponse(input, response.setBody(new HashMap<>()), exchange);
             } else {
                 if (text.startsWith("{") && text.endsWith("}")) {
                     sendResponse(input, response.setBody(
-                            SimpleMapper.getInstance().getMapper().readValue(text, Map.class)), trace);
+                            SimpleMapper.getInstance().getMapper().readValue(text, Map.class)), exchange);
                 } else if (text.startsWith("[") && text.endsWith("]")) {
                     sendResponse(input, response.setBody(
-                            SimpleMapper.getInstance().getMapper().readValue(text, List.class)), trace);
+                            SimpleMapper.getInstance().getMapper().readValue(text, List.class)), exchange);
                 } else {
-                    sendResponse(input, response.setBody(text), trace);
+                    sendResponse(input, response.setBody(text), exchange);
                 }
             }
         }
@@ -1176,13 +1237,13 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
             String trimmed = text.trim();
             boolean rawXml = "true".equals(request.getHeader(X_RAW_XML));
             if (rawXml) {
-                sendResponse(input, response.setBody(text), trace);
+                sendResponse(input, response.setBody(text), exchange);
             } else {
                 try {
                     Object parsed = trimmed.isEmpty() ? new HashMap<>() : xmlReader.parse(text);
-                    sendResponse(input, response.setBody(parsed), trace);
+                    sendResponse(input, response.setBody(parsed), exchange);
                 } catch (Exception e) {
-                    sendResponse(input, response.setBody(text), trace);
+                    sendResponse(input, response.setBody(text), exchange);
                 }
             }
         }
