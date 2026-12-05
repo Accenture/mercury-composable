@@ -3913,6 +3913,10 @@ is <strong>OpenTelemetry-compliant</strong>, so the spans drop straight into the
 <p><code>span_id</code> and <code>parent_span_id</code> are the OpenTelemetry-compatible IDs (see <a href="#w3c">W3C trace context</a>); you can attach
 business context to the span with <code>PostOffice.annotateTrace(key, value)</code>. To attach context to <strong>application logs</strong>
 instead, see <a href="#log-context">Application log context</a>.</p>
+<p><code>exec_time</code> is the time the execution took, in milliseconds. For the built-in HTTP client (<code>async.http.request</code>),
+which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
+received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
+one. The answer of a request-response call carries the same value (<code>EventEnvelope.getExecutionTime()</code>).</p>
 <h3 id="edge-span">The edge's round-trip span<a class="headerlink" href="#edge-span" title="Permanent link">&para;</a></h3>
 <p>A traced endpoint records one more span than its functions: the <strong>round trip</strong> itself. REST automation mints a span
 id when the request arrives, makes it the first function's parent, and emits its record when the response completes -
