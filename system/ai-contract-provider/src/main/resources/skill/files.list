@@ -42,6 +42,7 @@ references/guides/knowledge-graph/playground-and-companion.md
 references/guides/knowledge-graph/property-graph.md
 references/guides/knowledge-graph/skills-reference.md
 references/guides/knowledge-graph/workflow-suspension.md
+references/guides/log-masking.md
 references/guides/methodology.md
 references/guides/mini-scheduler.md
 references/guides/minimalist-kafka.md

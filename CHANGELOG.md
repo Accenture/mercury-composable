@@ -23,6 +23,22 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    text without `://` has no authority for the rule, and a text that holds a list of URLs is split by its caller.
    `mask-url-vectors.json` holds the rule and those limits in 36 vectors, byte for byte the same in the Rust engine.
    The engine's own lines pass through the function (Security 2). **Upgrade note:** none.
+2. **`extensions/log-masking`, an elective filter for the application log (RFC-0019).** A log4j2 rewrite policy,
+   `LogMasking`, applies the rules of an installation's `log-masking.yaml` to a line before an appender writes it:
+   to a line's message, to each text value of a structured message - the trace record among them, which keeps its
+   shape and its keys - and to the text of an attached exception and of its causes. A rule is a name, a regular
+   expression and a replacement (`***` by default), and it replaces what its pattern matches or, with a capture
+   group, its first group only, so `password=sample-word` is written `password=***`. A text longer than
+   `masking.max.length` (8192 characters by default) is cut at that length and marked. An installation adds the
+   dependency, the rule file, and the step in its copy of the log4j2 file; the module ships a sample rule file and
+   the three log4j2 files with the step in place, in its `log-masking/` folder. A rule file that is not there, or a
+   pattern that does not compile, stops the start and names the key at fault. It is a best effort that an
+   installation extends or replaces, and not a detector of credentials or of personal data: it masks what its rules
+   match and does not reach the `context` block of the JSON formats, the frames of a stack trace, or a line that
+   does not pass through the logger. `log-masking-vectors.json` holds the rules in 27 texts, 6 structured messages
+   and 15 refused rule files, byte for byte the same in the Rust engine's crate `mercury-log-masking`. See
+   [Log Masking](docs/guides/log-masking.md). **Upgrade note:** none - nothing is masked until an installation
+   adopts the module.
 
 ### Changed
 

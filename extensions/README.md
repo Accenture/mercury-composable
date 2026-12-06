@@ -52,6 +52,19 @@ for. The node's mode governs the use of tools: `write` (the default) holds a too
 resumes around a held call. Adding the jar registers the route; the module links no provider SDK, no MCP client and
 no store client, and the transcript stays in the pack's store. See the module's own `README.md`.
 
+## Log masking
+
+An elective filter for the application log: a log4j2 rewrite policy, `LogMasking`, that applies the rules of an
+installation's `log-masking.yaml` to a line before an appender writes it - to a line's message, to each text value
+of a structured message such as the trace record, and to the text of an attached exception. A rule is a name, a
+regular expression and a replacement, and it replaces its match or its first capture group. Nothing is masked until
+an installation adds the dependency, the rule file and the step in its log4j2 file; a rule file that cannot be
+used stops the start. It is a best effort that an installation extends or replaces, and not a detector of
+credentials or of personal data.
+
+See the [Log Masking guide](https://accenture.github.io/mercury-composable/guides/log-masking/) and the module's
+own `README.md`.
+
 ## API playground
 
 The API playground is an example application to deploy multiple OpenAPI 3.0 yaml files to test

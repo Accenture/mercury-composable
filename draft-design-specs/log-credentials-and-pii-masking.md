@@ -519,6 +519,50 @@ the packs' work package, in their repositories.
 **The cost** is measured in each module's work package - lines per second with the sample rules and without the
 module - and stated on the page.
 
+**Built in the sixth work package,** in both engines, test first.
+
+- **Java, `extensions/log-masking`.** `LogMasking` is the rewrite policy and `MaskingRules` the rules. The module
+  reads its rule file itself, as a YAML document: a pattern is used as written, with no `${...}` substitution,
+  and the policy can be built when log4j2 starts, before the engine does. A structured message leaves the policy
+  as a `{}` format with a copy of the map, so the JSON appenders keep it structured; the application's own map
+  and exception are never changed. An exception whose text a rule changes is written through a stand-in that
+  prints under the exception's own class name, with the masked text and the same frames. The module ships the
+  sample rule file and the three log4j2 files as files to copy, in a folder of their own, `log-masking/`, and
+  under the names an application needs - in place of the names of their own that this section proposed above:
+  a file in that folder cannot be picked up from the class path by its root name, and nothing is renamed after
+  the copy.
+- **Stopping the start in Java.** log4j2 catches whatever a plugin's factory throws and goes on without the
+  policy, which would be the filter that quietly filters nothing. So a policy whose rules cannot be read
+  withholds every line and writes the reason in its place, and `LogMaskingStartup`, a start-up check of the
+  module, ends the process with the reason. The same check says once what is in force, and warns when the
+  module is on the class path and the log4j2 file names no step.
+- **Rust, a public `PlatformLogger` and the crate `mercury-log-masking`.** `PlatformLogger::from_config()` builds
+  the logger as `logging::init()` does, and `max_level()` gives the level for the process. `MaskingLogger` wraps
+  any `log::Log`; `install()` puts it around the engine's logger and returns an error for a rule file that
+  cannot be used, which an application returns from `main`. A structured message there is a message that is a
+  JSON object, as the engine's logger takes it.
+- **The rules, in both:** a match in which the first group took no part, and a span of no characters, are left
+  as they are; a key that is not one of the file's is refused; `max.length` counts Unicode code points; the
+  mark is ` [log-masking: cut at N characters]`. `log-masking-vectors.json` holds them in 27 texts, 6 structured
+  messages and 15 refused rule files, byte for byte the same in the two repositories, and a test in each holds
+  the shipped sample to the vectors' sample set.
+- **Where the two regular-expression engines differ** is declared on the page and kept out of the vectors,
+  which are ASCII on one line: `\d`, `\w`, `\s` and `\b` are ASCII in Java and Unicode in Rust, and `$` differs
+  at a final line feed. In Java a line feed is the only line terminator, as in Rust, and `ignore.case` folds
+  case by Unicode in both.
+- **A Java pattern that overflows the stack** - alternatives inside a repetition, on a long text - is caught:
+  the line is written with a mark in place of the text, and the thread that logged it goes on.
+- **What a structured message's rule does not see** is the key of a value: `password=sample-word` is masked in
+  a text and a map's entry `password` is not. The page says so.
+- **The cost,** through a logger that formats each message and writes nowhere, with an even mix of a plain
+  line, a line with an address and a trace record, on a developer's laptop: Java 2,000,000 to 3,000,000 lines
+  per second without the module and about 110,000 with the four sample rules; Rust, a release build, about
+  26,000,000 and about 850,000.
+- **Probed** in a packaged application of each engine, in the three formats: the trace records and the lines
+  were masked; without the step, or without the call, nothing was; a rule file with a pattern that does not
+  compile ended the start with the rule's name. The probe also shows the declared limit at work: the `context`
+  block of a JSON line holds the trace path, and a key of `updateContext`, as they are.
+
 ### 3.10 What is declared and not masked
 
 One page - a section of the observability guide, pointed to by *Credentials - security by design* in the skills
@@ -615,6 +659,13 @@ Each item becomes an upgrade note of the release that carries it.
 | D17 | No detector in an engine; what the filter does not reach is declared. | Round 1, unchanged |
 | D18 | The packs get the same treatment, after the engines, their survey first. | The maintainer; the order mine, accepted |
 | D19 | No switch for a mask; no URL template in place of the path. | Round 1, unchanged |
+| D20 | The Java module reads its rule file itself, as a YAML document, without the engine's configuration reader and without `${...}` substitution. | Mine |
+| D21 | In Java, rules that cannot be read withhold every line, and a start-up check of the module ends the process: log4j2 does not let a plugin's factory stop the start. | Mine |
+| D22 | A match in which the first group took no part, and a span of no characters, are left; a key that is not one of the file's is refused; `max.length` counts Unicode code points. | Mine |
+| D23 | The differences between the regular-expression engines outside ASCII and at a line break are declared and not levelled; the vectors are ASCII on one line. | Mine |
+| D24 | In Java an exception whose text a rule changes is written through a stand-in with the masked text and the same frames. | Mine |
+| D25 | In Rust a structured message is a message that is a JSON object; `install()` returns an error for the application's `main` to return. | Mine |
+| D26 | The Java module's files to copy sit in a folder of their own, `log-masking/`, under the names an application needs, in place of names of their own at the root of the jar. | Mine |
 
 ---
 

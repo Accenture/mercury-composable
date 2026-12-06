@@ -567,6 +567,10 @@ The trace record of a traced function needs no entry in that section: it is writ
 (see [What a trace records](observability.md#metrics)). A copy of an earlier file names the logger
 `org.platformlambda.core.services.Telemetry` at `INFO`; it keeps working, and that line has no effect.
 
+To pass every line through masking rules of your own before an appender writes it, see
+[Log Masking](log-masking.md): the elective `log-masking` extension ships these three files with that step in
+place.
+
 ## Handling numbers in a Map
 
 The system assumes each key of a Map object to be a text string. If you use integer as a key,

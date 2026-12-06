@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="INFO">
+    <Appenders>
+        <CompactLogger name="CompactLogger"/>
+        <!-- a line passes through the rules of log-masking.yaml before the appender writes it -->
+        <Rewrite name="Masked">
+            <AppenderRef ref="CompactLogger" />
+            <LogMasking rules="classpath:/log-masking.yaml" />
+        </Rewrite>
+    </Appenders>
+    <Loggers>
+        <Root level="${env:LOG_LEVEL:-INFO}" additivity="false">
+            <AppenderRef ref="Masked" />
+        </Root>
+    </Loggers>
+</Configuration>

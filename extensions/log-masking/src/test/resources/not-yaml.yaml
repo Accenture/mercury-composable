@@ -1,0 +1,4 @@
+#
+# Not a YAML document: the flow sequence is never closed.
+#
+masking: [unclosed
