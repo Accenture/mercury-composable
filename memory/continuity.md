@@ -88,15 +88,19 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-02 | through 2026-12-02-184959.md (ON COMMAND, the maintainer's word, with continuity at
-  its 1,000-line limit; 2 sessions since 2026-12-01-023831: every footer already matched the reference log; nothing
-  has faded past the window, so archived none and swept none - the nine completed threads wait as stubs; five
-  facts and two Project State lines condensed, the three archive-candidates left untouched so that they fade;
-  one contradiction raised, [[lab-poms-scanned-by-snyk]]; invariants not due (15 of 40); stalled none. Live facts
-  60 -> 61; continuity 1,000 -> 949 lines. Smoke test not run.)
-  Prior: 2026-12-01 | through 2026-12-01-023831.md (size: 1 faded fact archived on the maintainer's ruling, none
-  swept, 1 kept as a declaration gap; lines 1,068 -> 933).
-  Earlier reviews, each summarized in its own session log: 2026-11-30-203747, 2026-11-25-053648 (the invariant gate
+- **last_review:** 2026-12-06 | through 2026-12-06-051334.md (cadence and the maintainer's word: 10 sessions since
+  2026-12-02-184959, the RFC-0019 sprint. 1 faded fact archived, `hot-deploy-set-record-on-demand`, whose
+  decision is ADR-0038; 1 kept as a declaration gap, [[fan-out-first-failure-decides]], which the flow-timeout fix
+  of 2026-12-01 relied on; 5 completed threads swept; the stalled-thread gate raised,
+  [[close-stalled-threads-20261206]], for [[agent-loop-llm-run]] (48 sessions) and [[ask-a-person-channel]]
+  (41); invariants not due (26 of 40);
+  no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling; the extensions list of
+  `memory/instructions.md` gained `agent-loop` and `log-masking`. Live facts 63 -> 58; continuity 963 -> 943
+  lines. Smoke test not run.)
+  Prior: 2026-12-02 | through 2026-12-02-184959.md (on command: nothing archived or swept, five facts condensed,
+  the contradiction [[lab-poms-scanned-by-snyk]] raised; lines 1,000 -> 949).
+  Earlier reviews, each summarized in its own session log: 2026-12-01-023831 (1 faded fact archived on the
+  maintainer's ruling), 2026-11-30-203747, 2026-11-25-053648 (the invariant gate
   raised and walked the same day), 2026-11-20-104438, 2026-11-18-094338, 2026-11-17-055029, 2026-11-14-074819 (the
   stalled-thread gate raised), 2026-11-13 (through 2026-11-13-030403; `clean-knowledge-design-over-engine-coverage`
   promoted to `core` by Eric), 2026-11-10-015436, 2026-11-04-050444 (the invariant gate raised), 2026-11-03-010235,
@@ -312,30 +316,6 @@
   `hello.remote.relay`). Recorded in the progressive-rendering interop report.
   <!-- id: event-api-local-routes-only | created: 2026-08-30 | last_used: 2026-08-30 | uses: 1 | tier: core | origin: 2026-08-30-050040 -->
 
-- **Hot deployment of graph sets: a certified set uploaded to a running engine, registered through the gate on every
-  instance on demand through its own record, and removed by name (ADR-0038, accepted 2026-11-25 after the live drive of
-  both engines; RFC-0017, Eric's sprint of 2026-11-24).** The unit is the set, named after its one main graph; its
-  subgraphs are private (404 at REST and OpenAPI, refused from another set's `graph.extension`); manifests own their ids
-  and one hot set owns an id (409 with the owner named - a bundled id is never shadowed); one registry snapshot swapped
-  per deployment, so a set is registered, replaced or removed as a unit and the same bytes again change nothing; the
-  record `<id>.deployed.yaml` is the allowlist and the revision marker - a lookup for a hot-deployed or unknown id reads
-  it, reconciles the set when it moved, answers 404 when it is gone; a restart re-registers from the records; a
-  hand-copied package is ignored. Two switches off by default (`graph.hot.deploy`, `graph.hot.undeploy`), the folder
-  `location.graph.deploy` (default `file:/tmp/deploy`, a persistent volume in the field); the functions are
-  `@OptionalService`, so with a switch off the entry is not served and the URL answers 404 (Eric's ruling, 2026-11-25),
-  while 503 names the key when a switch is on and the folder was refused. `server.url` and `server.header[]` on a
-  task-consuming node name the function's provider and win over the static map; the provider's function must be public
-  (the Event API serves public functions only; the engines publish none, a pack's extensions do). The Playground's
-  **Tools → Graph set deployment** in dev mode and the two starter-template scripts are clients of the same three
-  entries. Built #673/#675/#676/#677 and mercury #424; driven live 2026-11-25 (`docs/test-reports/hot-deploy-live-drive.md`:
-  the Java and the Rust engine on one folder, each converging on the other's deployments within the request). **How to
-  apply:** a new way for a graph to reach the engine goes through the record and the gate, never a file drop; a
-  pipeline sends the digest header, since the strict read catches a malformed package and not an altered one; a
-  provider named on a node must publish the function; the open follow-ups are operational polish - an INFO line when the
-  on-demand reconcile registers another instance's deploy, the list entry under off-for-this-run, a stray `.json` WARN,
-  the caller address in the deploy line. (ADR-0038)
-  <!-- id: hot-deploy-set-record-on-demand | created: 2026-11-25 | last_used: 2026-11-25 | uses: 1 | tier: archive-candidate | origin: 2026-11-25-052834 -->
-
 - **A synchronous fan-out fails as one node: the first failing element in list order decides (the maintainer's
   ruling, 2026-11-26, on a field report).** The three `for_each` skills (`graph.extension`, `graph.task`,
   `graph.api.fetcher`) wrote `{node}.status` from every response while `{node}.error` stayed, and the platform's
@@ -357,7 +337,7 @@
   first failure and never after; a new fan-out skill reuses `stageFanOutResponses`. `ForEachFailureTest` holds the
   contract (eight tests that failed before the fix) and four sentences of the command reference are pinned to it in the
   claims registry. The Rust twin is mercury #426 (merge `f8ac53f7`, MERGED 2026-11-27, its Increments 216 and 217).
-  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-11-27 | uses: 2 | tier: archive-candidate | origin: 2026-11-26-223447 -->
+  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-12-06 | uses: 3 | tier: active | origin: 2026-11-26-223447 -->
 
 - **A value rendered into a `graph.math` expression is one value where it lands, never more expression (a field
   report, 2026-11-27; #683 and #686, the Rust twins mercury #429 and #431, all MERGED the same day).** A
@@ -381,7 +361,7 @@
   place where data meets a grammar gets the same question - what is this value allowed to be here - before it is
   inserted; a probe over the values a caller can send (a date, a code, an empty string, an operator) is the test,
   and before documenting what a statement does with a construct, probe both evaluators.
-  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-12-04 | uses: 4 | tier: active | origin: 2026-11-27-204450 -->
+  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-12-04 | uses: 4 | tier: archive-candidate | origin: 2026-11-27-204450 -->
 
 - **Essential tools for agent loops: built into the packs with published rows and sandboxes in configuration, or
   bound from a product's own MCP server by recipe (ADR-0036, accepted 2026-11-18 after the live drives and the recipes).**
@@ -410,7 +390,7 @@
   at `tools.file.search.timeout.ms`, a list or a search looks at 20,000 entries at most, a URL has one form of at
   most 8192 characters, `robots.txt` is read in a time bounded by its length, and a `tools.*` setting that is no
   whole number or no switch stops the pack's start (`conv-one-rule-and-a-bound` in the packs).
-  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-12-04 | uses: 8 | tier: active | origin: 2026-11-18-094338 -->
+  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-12-04 | uses: 8 | tier: archive-candidate | origin: 2026-11-18-094338 -->
 
 - **The transcript audit store: every model turn of an agent loop recorded by the pack's helper, off the turn's path,
   in a governed store with a published schema (ADR-0035, accepted 2026-11-17 after the live drive through both packs).**

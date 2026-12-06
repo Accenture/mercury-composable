@@ -315,3 +315,9 @@
 - scheduler-resolver-conditional-claim — The mini-scheduler's state resolver picks one instance with a conditional claim in `expire… — faded — 2026-Q4.md
 - transcript-audit-store — The transcript audit store (RFC-0012 → ADR-0035) - CLOSED 2026-11-17 (Eric, after the live… — completed thread, swept — 2026-Q4.md
 - conv-reentrantlock-not-synchronized — Use ReentrantLock, not synchronized, for locks while the build targets Java 21 (a blocked virtual thread pins its carrier inside synchronized; JEP 491 lifts that in JDK 24+) - left to fade on the maintainer's ruling of 2026-12-01; stack-language-java21 and the thread java25-baseline still name the rule — faded — 2026-Q4.md
+- hot-deploy-set-record-on-demand — Hot deployment of graph sets: a certified set uploaded to a running engine, registered thr… — faded — 2026-Q4.md
+- compute-ternary-as-decimal — A `COMPUTE` with a ternary computes its branch's value, as a `DECIMAL` does — DONE 2026-11… — completed thread, swept — 2026-Q4.md
+- for-each-failure-masked — A failing element of a fan-out was masked by a later success - DONE 2026-11-27 on both eng… — completed thread, swept — 2026-Q4.md
+- hot-deploy-graph-sets — Hot deploy and undeploy of graph sets (RFC-0017 → ADR-0038; Eric's sprint of 2026-11-24, d… — completed thread, swept — 2026-Q4.md
+- math-text-value-rust-twin — The Rust engine reads a text value in a `graph.math` number expression as one number — DON… — completed thread, swept — 2026-Q4.md
+- reverify-invariants-20261125 — Re-verify invariants (due 2026-11-25) - WALKED the same day by Eric against `main` at `4a6… — completed thread, swept — 2026-Q4.md
