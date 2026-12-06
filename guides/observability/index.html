@@ -2613,6 +2613,8 @@
       
         
       
+        
+      
     
     
     
@@ -3317,6 +3319,34 @@
     
   
     Test Report — Hot deployment of graph sets, live on both engines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../test-reports/log-content-live-drive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test Report — Credentials and personal data in the application log, live on both engines and both packs
   
 
     
@@ -4628,7 +4658,8 @@ trace. A collector configuration must not drop a record that has no <code>contex
 <h2 id="log-content">What the log holds, and what the engine masks<a class="headerlink" href="#log-content" title="Permanent link">&para;</a></h2>
 <p>The engine masks what it writes itself where it can tell that a value is a credential. That is a best effort for
 the shapes it recognises, and no more: the engine does not know what a path, a payload or a line of your own
-holds. This section says what is written where, and what is written as it is.</p>
+holds. This section says what is written where, and what is written as it is. The decision and its alternatives
+are recorded in <a href="../../arch-decisions/ADR/#adr-0040">ADR-0040</a>.</p>
 <h3 id="log-content-table">What is written where<a class="headerlink" href="#log-content-table" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
