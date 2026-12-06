@@ -40,8 +40,8 @@
 ---
 
 ## RFC-0019 — Credentials and personal data in the application log: what the engines write, what the engine masks as a best effort, and what stays the application's design
-**Status:** Open · **Raised:** 2026-12-01 · **Serves:** vision-mercury-composable · **Thread:** `log-credential-hardening`
-<!-- id: rfc-0019 | status: open | thread: log-credential-hardening -->
+**Status:** Promoted → ADR-0040 · **Raised:** 2026-12-01 · **Serves:** vision-mercury-composable · **Thread:** `log-credential-hardening`
+<!-- id: rfc-0019 | status: promoted | thread: log-credential-hardening -->
 
 **Proposal.** On 2026-12-01, after two small fixes (#702 and #703), the maintainer set the principle below and set the
 subject aside for a sprint of its own. Round 1 of this entry, the same day, was a survey of every place where the two
@@ -132,9 +132,22 @@ line, what is not masked.
    level says, without a parameter. Asked as a nice-to-have: the same for the Java engine. A probe shows that it is
    possible.
 
-**Resolution.** Open - round 1 drafted 2026-12-01 from the survey (the maintainer: "This is a bigger security subject
-that needs a separate sprint"); round 2 ruled 2026-12-04, with the design spec written the same day. No code yet.
-Next: the build in both engines, then the language packs, a live drive, then promotion to an ADR.
+**Resolution.** Promoted → ADR-0040 (2026-12-06, the maintainer: "good to promote RFC-0019 to ADR", after the build
+and with the live drive that the convention asks for). The rounds, as they were recorded: round 1 drafted 2026-12-01 from the survey (the maintainer: "This is a bigger security subject
+that needs a separate sprint"); round 2 ruled 2026-12-04, with the design spec written the same day. The text above
+is the proposal as it stood then, before any code.
+
+**Built after round 2, in the eight work packages of the spec's section 7,** each test first: the URL function and
+its vectors (#713, mercury #442); the trace path and the rule at its sites (#714, mercury #443); the header rule
+(#717, mercury #446); the refusals and the small lines (#718, mercury #447); the trace record whatever the level
+says (#719, mercury #448); the elective filter (#720, mercury #449); the pages (#721, mercury #450); and the language
+packs (mercury-python #100 and #101, mercury-nodejs #160 and #161). All merged by 2026-12-06.
+
+**Driven live on 2026-12-06,** each of the four runtimes twice, the released version as the control and then the
+build; every scenario held (`docs/test-reports/log-content-live-drive.md`). Outside the decision, as the ADR's last
+paragraph declares: what the drive did not cover; the libraries' own lines and the ways out of a run that are not
+the log, which were not surveyed; what the filter does not reach; and two lines of the packs that are written as
+they are.
 
 ---
 

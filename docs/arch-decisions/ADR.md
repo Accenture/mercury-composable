@@ -33,6 +33,115 @@ in that ADR's own *Rationale* section.
 
 ---
 
+## ADR-0040 — Credentials and personal data in the application log: the engines and the language packs mask what their own lines write by one set of rules, as a best effort, declare what they do not mask, and ship an elective filter for the logger {#adr-0040}
+**Status:** Accepted · **Date:** 2026-12-06 · **Serves:** vision-mercury-composable · **Formalizes:** log-masks-best-effort-declared
+<!-- id: adr-0040 | status: accepted -->
+
+**Abstract.** The four runtimes - this engine, the Rust port and the Python and Node.js language packs - write a
+URL, a header and a configured value to the application log and to a trace annotation by one small set of rules.
+The trace path of an inbound request is the method and the URI path. A URL that a runtime writes holds `***` for a
+user id and password and no query string. The API fetcher's two header logs hold `***` for the credential headers.
+A refusal names the key and not the value. The trace record is written whatever the log level says. Each runtime
+ships an elective module that filters the logger's lines by the rules of a file, and each repository has a page that
+says what is written where and what is written as it is. The masks are a best effort for the shapes a runtime can
+recognise, and never a promise that the log holds no credential.
+
+**Context.** Two small fixes on 2026-12-01 - an `Authorization` value in the tutorial mock's log line (#702) and in
+the API fetcher's request-header log (#703) - led the maintainer to set a principle and to give the subject a sprint
+of its own: a credential in a graph's state is not the issue, since the state lives in memory for the length of a
+run; a credential in the application log is. A survey of both engines the same day read 798 logger calls and trace
+annotations here and 380 outside the tests in the Rust port. It found that the trace path of an inbound request
+carried the caller's query string into every trace record of the request, the log context, the exported span and
+the audit store; that a URL was written in more than a dozen places by three rules, none of which masked a user id
+and password, so that one supported configuration - a Schema Registry URL with basic credentials - put a password
+into the codec's start-up line; that no shipped logging configuration filtered a message; and that the Rust engine,
+which owns the only logger of its process, gave an application no place to add a filter. The proposal was raised as
+RFC-0019 (#704), and the maintainer ruled on its open questions on 2026-12-04. The design is
+`draft-design-specs/log-credentials-and-pii-masking.md`; its section 2 holds the survey's tables, its section 6 the
+rulings and its section 7 the eight work packages, which were built from 2026-12-04 to 2026-12-06.
+
+**Decision.**
+
+- **The log is the concern, and a mask is a best effort.** What a runtime masks is what it writes itself and can
+  recognise by shape. The application's developer, a person or an AI assistant, handles a credential by design, and
+  the guides give the facts for that decision (*Credentials - security by design* in the skills reference). No page
+  and no entry promises a log without a credential.
+- **The trace path of an inbound request is the method and the URI path.** The query string and a fragment are left
+  out at the HTTP edge of both engines and both packs, so that the path can be searched on a dashboard. A path
+  parameter is written. A function reads its query parameters from the request, as before.
+- **One rule for a URL that a runtime writes** to a log line, a trace annotation or a refusal: a user id and
+  password become `***`, and the query string and a fragment are left out. The request itself is never changed. One
+  public function holds the rule in each runtime - `Utility.maskUrl`, `util::mask_url`, `mask_url()` and
+  `maskUrl()` - and one vector file, `mask-url-vectors.json`, is byte for byte the same in the four repositories; it
+  holds the rule's declared limits as cases.
+- **The API fetcher's two header logs** always save `***` for `Authorization`, `Proxy-Authorization`, `Cookie` and
+  `Set-Cookie`, and `fetcher.mask.extra.headers` adds names. Where presence is the point, the name stays and the
+  value becomes `***`.
+- **A refusal names the key and not the value.** A refused setting or request is named by its key, its position or
+  its fault. A target host that is written with a user id and a password is refused before the call, and for an
+  Event-over-HTTP target the text says where a credential travels: in a request header.
+- **The HTTP client's dump at DEBUG stays as it is.** DEBUG is prohibited in production, and the pages say what the
+  level turns on.
+- **The trace record is written whatever the log level says,** with no parameter, in the four runtimes. What can
+  still stop it is a deliberate step, such as a filter on an appender, and not a level.
+- **An elective filter for the logger in each runtime.** The rules of a `log-masking.yaml` - each a name, a pattern
+  and a replacement, with a bound on a text's length for the file - are applied to a line's message, to each text
+  value of a structured message such as a trace record, and to the text of an exception where the runtime's logger
+  attaches one. Here it is `extensions/log-masking`, a rewrite policy for log4j2; the Rust engine makes its
+  `PlatformLogger` public and the crate `mercury-log-masking` wraps it; each pack has a hook on its logger,
+  `add_log_filter()` and `setLogWriter()`, and an extension of the same name. The
+  rules mean the same in the four runtimes, held by `log-masking-vectors.json` and a sample rule file that are byte
+  for byte the same in the four repositories. Nothing is filtered until an installation adopts the module, which it
+  may extend or replace; a rule file that cannot be used stops the start; the filter costs time on every line.
+- **What is not masked is declared.** Each repository's guide has a table of what is written where and a list of
+  what is written as it is, over the whole surface. No runtime gains a detector of credentials or personal data: a
+  list of patterns is never complete, and it teaches that an unmasked value is a safe one.
+- **The language packs follow the engines.** They carry the trace end to end with the engine, so they take the same
+  rules and the same vector files, after the engines have built them.
+
+**Alternatives.** (a) Documentation only: it does not meet the ruling that a logged URL masks a user id and
+password. (b) A filter in the logger in place of masks at the source: a trace annotation and a span attribute never
+pass through the logger. (c) Masked values with the names kept in a query string, the first proposal: the maintainer
+chose a path without a query string, which can be searched. (d) A list of credential parameter names, masking those
+values only: never complete, and it reads as a promise for the rest. (e) The matched URL template in place of the
+path: an operator searches the log by the actual path. (f) A switch for each mask: declined for the request-header
+log, and a developer who needs the values has the Playground's dry run and the dump. (g) A parameter for the level
+of the trace record: ruled out - the record is written. (h) The HTTP client sending a target's user id and password
+as `Authorization: Basic`: offered and not chosen, since the client never supported such a target.
+
+**Consequences.** An installation sees six changes, each an upgrade note of the release that carries it: the trace
+path, `my_trace_path`, the log context's `trace_path`, the exported span attribute and the audit store's column hold
+no query string, so a dashboard query that matched one matches no more; a URL in a line or an annotation holds none
+either; a graph that read a credential header from the fetcher's header log gets `***`; the texts of some refusals
+change, and an Event-over-HTTP target with a user id and a password is refused; an installation that ran the Rust
+engine or a pack at `warn` gets one record for each traced function, and here the `Telemetry` logger's level no
+longer decides; and a new module exists that changes nothing until it is adopted. The evidence: every work package
+began with a test that failed against the code as it was - the URL
+function and its vectors (#713, mercury #442), the trace path and the rule at its sites (#714, mercury #443), the
+header rule (#717, mercury #446), the refusals (#718, mercury #447), the trace record (#719, mercury #448), the
+filter (#720, mercury #449), the pages, with eight claims in this repository's claims registry (#721 and
+mercury #450), and the packs (mercury-python #100 and #101, mercury-nodejs #160 and #161) - and the live drive of
+2026-12-06, which ran each of the four runtimes twice, the released version as the control and then the build: a
+request with a query string, a provider's URL with a user id and a password, a cookie, the level `warn`, the filter
+off and on, and the audit store's column. Every control showed the value where this decision says it was, and no
+build wrote it (`docs/test-reports/log-content-live-drive.md`).
+[What the log holds, and what the engine masks](../guides/observability.md#log-content) and
+[Log Masking](../guides/log-masking.md) are the pages.
+Declared, and no part of the decision: the drive used a receiver, a stub provider and a stand-in for the model in
+the place of a telemetry backend, a provider and a model, wrote the `text` format alone, and drove each runtime at
+its own edge - its report lists what it did not cover; the libraries' own lines were not surveyed; the ways out of
+a run that are not the log - an error response's body, the `env` actuator, a state store - were not surveyed; the
+filter reads a text value and not its key, and does not reach the `context`
+block of a JSON line or what never passes through the logger - an exported span, the audit store, a line that a
+library prints by itself; a flow's own exception handler writes a failure's error as it is; and in the packs a
+reply URL and a graph entry of the `ask-person` extension are masked in a line and not refused, and the line for a
+function that fails with no caller waiting writes a structured error body in full. By the maintainer's ruling of
+2026-12-06 an OTLP endpoint and the URL of an MCP server are no concern of this decision, since neither protocol
+carries a user id and a password in its URL: the packs refuse such an OTLP endpoint when their forwarder starts, the
+engines mask their start-up line, and no refusal is built for an MCP server's URL.
+
+---
+
 ## ADR-0039 — Ask a person: the engine waits and the language pack delivers and collects - one message event to the installation's channels, one reply path through a signed resume link, and the question record in the audit log {#adr-0039}
 **Status:** Accepted · **Date:** 2026-12-06 · **Serves:** vision-mercury-composable · **Formalizes:** ask-person-engine-waits-pack-delivers
 <!-- id: adr-0039 | status: accepted -->

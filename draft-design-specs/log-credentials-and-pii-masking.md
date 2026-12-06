@@ -1,14 +1,16 @@
 # Credentials and personal data in the application log - what the engines and the language packs write, what they mask as a best effort, and an elective filter for the logger
 
-**Status:** DRAFT, round 2 - 2026-12-04 (Claude Code). Round 1 was the survey of both engines and the proposal drawn
+**Status:** ACCEPTED - promoted to [ADR-0040](../docs/arch-decisions/ADR.md#adr-0040) on 2026-12-06 (the
+maintainer), after the build of work packages 1 to 8 in the two engines and the two language packs and the live
+drive of section 7; this spec stays as the design record. Round 2 was drafted 2026-12-04 (Claude
+Code). Round 1 was the survey of both engines and the proposal drawn
 from it, raised as RFC-0019 on 2026-12-01 (#704). In round 2, on 2026-12-04, the maintainer answered the entry's seven
 open questions and four points that the review of those answers left open (sections 5 and 6). This spec holds the
-survey, the rulings and the design that follows from them; no engine code has changed. Next: the build in both
-engines, then the language packs, a live drive, then promotion to an ADR.
+survey, the rulings and the design that follows from them, with a note under each section that a work package built.
 **Concept:** the maintainer's principle of 2026-12-01 - a credential in a graph's state is not the issue, one in the
 application log is; what the engine masks is a best effort; the application's developer, a person or an AI assistant,
 handles a credential by design, and the guides give the facts for that decision.
-**Proposal register:** RFC-0019 in `docs/arch-decisions/RFC.md`; the work item is the open thread
+**Proposal register:** RFC-0019 in `docs/arch-decisions/RFC.md`, promoted to ADR-0040; the work item is the thread
 `log-credential-hardening`.
 **Grounding:** the survey of section 2 read the Java engine at `35983ca70` and the Rust port at `c6e5a051`
 (2026-12-01), and its file and line anchors are to those trees. The design of section 3 was checked on 2026-12-04
@@ -622,6 +624,35 @@ each pack's repository, under its own memory:
 4. **The trace record** whatever the level (3.8).
 5. **The logger's hook and the `log-masking` extension** (3.9).
 
+**Built in the eighth work package,** in both packs, test first, as two changes each: the masks, mercury-python
+pull request 100 and mercury-nodejs 160, and the hook with the extension, mercury-python 101 and mercury-nodejs 161.
+
+- **The survey** read each pack's lines one by one and ran its demo application. Two findings came from a run and
+  not from the code: the Node.js runtime's `fetch` refuses a URL with a user id and a password by a text that holds
+  the whole URL, the twin of what section 2.9 found for the Java client; and the Python host wrote the HTTP
+  library's access line for every request, query string included.
+- **The trace path** at each pack's REST edge is the method and the path. The shared REST automation vectors hold no
+  trace path, so each pack's own test holds it.
+- **The URL function** is `mask_url()` in the Python pack and `maskUrl()` in the Node.js pack, public, on
+  `mask-url-vectors.json`. The forwarder's start-up line and its refusal, two lines of the `ask-person` extension and
+  a refusal of the agent tools pass through it; the Python host's access line leaves the query string out.
+- **An endpoint with a user id and a password is refused** before anything is sent, by the Java engine's text, in
+  each pack's Event-over-HTTP client; each pack's forwarder refuses such an OTLP endpoint when it starts.
+- **The trace record** is written whatever the level says: the logger `distributed.tracing` keeps a level of its
+  own in the Python pack, and the Node.js pack's writer exempts that logger's name.
+- **The hook** is `add_log_filter()` in the Python pack, a filter on the handler that the pack installs, and
+  `setLogWriter()` in the Node.js pack, a writer in the place of the pack's own. **The extension** is
+  `extensions/log-masking` in each, on `log-masking-vectors.json` and the engines' sample rule file. `install()`
+  puts the rules in force, and a rule file that cannot be used stops the start.
+- **Where the packs differ, said on their pages:** a pattern is compiled as each runtime reads it, so `\d`, `\w`
+  and `\b` are Unicode in the Python pack and ASCII in the Node.js pack; the Python extension writes a changed
+  exception through a stand-in of the same class name, and the Node.js logger attaches no error to a line.
+- **Ruled by the maintainer on 2026-12-06:** OTLP and MCP "do not use plain user id and password encoded in URL so
+  it should not be a security issue", so no refusal is built for the URL of an MCP server.
+- **Written as they are, and declared on the packs' pages:** the reply URL and the graph entries of `ask-person`,
+  which are masked in a line and not refused; a structured error body in the line for a function that fails with no
+  caller waiting.
+
 ### 3.12 Out of scope
 
 - **A detector of credentials or personal data in an engine** (3.9).
@@ -750,11 +781,16 @@ it: the trace record at the level `warn` in each runtime, and the filter module 
 
 **Then the decision:** the drive's report, and promotion of RFC-0019 to an ADR.
 
+**Driven and decided 2026-12-06:** the drive ran each of the four runtimes twice, the released version as the
+control and then the build, and every scenario held: `docs/test-reports/log-content-live-drive.md`. The report says
+what the drive did not cover. The maintainer promoted RFC-0019 to ADR-0040.
+
 ---
 
 ## 8. References
 
-- RFC-0019 in `docs/arch-decisions/RFC.md`; the thread `log-credential-hardening`.
+- ADR-0040 in `docs/arch-decisions/ADR.md`, the decision; RFC-0019 in `docs/arch-decisions/RFC.md`, the proposal;
+  the thread `log-credential-hardening`.
 - The two fixes before the sprint: #702 (the tutorial mock's log line) and #703 (the request-header log), and the
   section *Credentials - security by design* of the skills reference.
 - RFC 3986, section 3.2.1, on user information in a URL.
