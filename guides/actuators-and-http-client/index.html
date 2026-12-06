@@ -1615,6 +1615,8 @@
       
         
       
+        
+      
     
     
     
@@ -1703,6 +1705,34 @@
     
   
     Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../log-masking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log Masking
   
 
     
@@ -4294,6 +4324,9 @@ the main "resources" folder in your application.</p>
 <p>The trace record of a traced function needs no entry in that section: it is written whatever the level says
 (see <a href="../observability/#metrics">What a trace records</a>). A copy of an earlier file names the logger
 <code>org.platformlambda.core.services.Telemetry</code> at <code>INFO</code>; it keeps working, and that line has no effect.</p>
+<p>To pass every line through masking rules of your own before an appender writes it, see
+<a href="../log-masking/">Log Masking</a>: the elective <code>log-masking</code> extension ships these three files with that step in
+place.</p>
 <h2 id="handling-numbers-in-a-map">Handling numbers in a Map<a class="headerlink" href="#handling-numbers-in-a-map" title="Permanent link">&para;</a></h2>
 <p>The system assumes each key of a Map object to be a text string. If you use integer as a key,
 it will be converted to a text string. The assumed Map class is <code>Map&lt;String, Object&gt;</code>.</p>

@@ -16,7 +16,7 @@
         <link rel="prev" href="../build-test-deploy/">
       
       
-        <link rel="next" href="../spring-boot/">
+        <link rel="next" href="../log-masking/">
       
       
         
@@ -1617,6 +1617,8 @@
       
         
       
+        
+      
     
     
     
@@ -2035,6 +2037,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../log-masking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log Masking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3922,7 +3952,9 @@ log at INFO, as a line of the logger <code>org.platformlambda.core.services.Tele
 whether it is written: the <code>tracing</code> flag of the REST entry decides whether a request is traced. With
 <code>LOG_LEVEL=WARN</code>, or with a level of its own for that logger in your log4j2 file, the record is still written. It
 passes through the logger's appenders, so a filter or a rewrite step that you put on an appender sees it. What can
-still stop it is such a deliberate step, or a configuration without an appender, and not a level.</p>
+still stop it is such a deliberate step, or a configuration without an appender, and not a level. The elective
+<a href="../log-masking/">log-masking</a> extension is such a step: its rules read the record's values, and the record keeps
+its shape.</p>
 <h3 id="edge-span">The edge's round-trip span<a class="headerlink" href="#edge-span" title="Permanent link">&para;</a></h3>
 <p>A traced endpoint records one more span than its functions: the <strong>round trip</strong> itself. REST automation mints a span
 id when the request arrives, makes it the first function's parent, and emits its record when the response completes -
@@ -4574,13 +4606,13 @@ trace. A collector configuration must not drop a record that has no <code>contex
         
         
           
-          <a href="../spring-boot/" class="md-footer__link md-footer__link--next" aria-label="Next: Spring Boot Integration">
+          <a href="../log-masking/" class="md-footer__link md-footer__link--next" aria-label="Next: Log Masking">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Spring Boot Integration
+                Log Masking
               </div>
             </div>
             <div class="md-footer__button md-icon">
