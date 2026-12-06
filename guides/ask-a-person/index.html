@@ -3500,8 +3500,10 @@
 <li><strong>The shape</strong> — the engine waits, the pack delivers and collects; the tool sends an event and knows no channel;
   every channel is a store-and-forward system of its own; one reply path, the link, for all of them; a GET shows and
   only a submit resumes; a reply never starts a fresh run. The engines' loop changed nothing.</li>
-<li><strong>Where</strong> — the design is RFC-0014 (<code>draft-design-specs/ask-a-person-channel.md</code>); the Playground's
-  <code>order-assistant</code> and <code>plan-assistant</code> are the reference graphs.</li>
+<li><strong>Where</strong> — accepted as <a href="../../arch-decisions/ADR/#adr-0039">ADR-0039</a> on 2026-12-06, after two live drives and
+  the release with 4.12.31 (raised as RFC-0014 in the <a href="../../arch-decisions/RFC/">RFC register</a>; the design record is
+  <code>draft-design-specs/ask-a-person-channel.md</code>). The Playground's <code>order-assistant</code> and <code>plan-assistant</code> are the
+  reference graphs.</li>
 </ul>
 </blockquote>
 <h2 id="two-ways-the-loop-waits">Two ways the loop waits<a class="headerlink" href="#two-ways-the-loop-waits" title="Permanent link">&para;</a></h2>
@@ -3594,9 +3596,9 @@ graph's own knowledge of itself:</p>
   loop does for a refused call - sends the resume
   (<code>{turn, decisions}</code> with the correlation id) and returns the engine's outcome to the invoker. An expired ticket is a
   410 without a call to the engine.</li>
-<li>Who may answer is the pack's <code>ask.reply.auth</code>: <code>none</code> in development, <code>proxy</code> (the installation's SSO: a trusted
-  header set by the gateway names the person) or <code>oauth2</code> (an access token validated against the issuer's published
-  keys). The packs carry no identity provider.</li>
+<li>Who may answer is the pack's <code>ask.reply.auth</code>: <code>none</code> in development, or <code>oauth2</code> - an access token validated
+  against the issuer's published keys, with the page signing the person in by Authorization Code with PKCE. The packs
+  carry no identity provider, and no mode trusts a header set by a gateway.</li>
 </ul>
 <p>The pack's README documents the message, the ticket, the configuration and the shared vector file
 (<code>tests/vectors/ask-person-vectors.json</code>) the two packs implement from.</p>
@@ -3667,7 +3669,8 @@ watching the run.</p>
 <p><strong>What the engine does with the ttl.</strong> <code>graph.suspend</code> takes its <code>ttl</code> as written on the node, so a re-advice suspends
 again for a fresh period. A ticket keeps the expiry of the message that issued it; a suspension that was re-advised
 after the ticket's expiry still waits until its own period ends, and a late decision through a new request finds it.
-Keeping the record's original expiry across a re-suspend is an engine refinement the RFC lists for a later increment.</p>
+Keeping the record's original expiry across a re-suspend is an engine refinement that is not built; ADR-0039 declares
+it.</p>
 <h2 id="delivery-and-collection-the-channels">Delivery and collection: the channels<a class="headerlink" href="#delivery-and-collection-the-channels" title="Permanent link">&para;</a></h2>
 <p>A channel is any route that accepts the message event, delivers it to its medium - a browser, a chat, a mailbox, a
 topic - rendering at least the summary and the link, buffers in whatever that medium already does when the person is
@@ -3678,16 +3681,17 @@ not reachable, and hands the person the link or invokes it on the person's behal
   on the pack framework whose intake route wakes the connected devices, and the backend of the <strong>React UI</strong> built in
   the Node.js pack (<code>extensions/agent-question-ui</code>) and deployed into both packs' <code>resources/public</code>, served from the
   backend's own origin. Since round 4 the app writes nothing: the main flow records every question, answer and
-  advice in the <code>question</code> table of the audit database (see the transcript audit schema guide), and the app reads
+  advice in the <code>question</code> table of the audit database (its contract is the <code>ask-person</code> extension's schema files and
+  the section <em>The question record</em> of its README, in each pack), and the app reads
   it - the newest page, older pages for an infinite scroll, a stream that carries every change and replays from a
   device's last sequence - beside the transcripts the LLM helper writes. The UI shows what waits for the person,
   the history, the transcripts a case led to, and the host's actuator endpoints; the person decides in any order and
   the card's button automates the click. Waits upsert and advices append, so an acknowledgement follows the decision
   it answers and a status update tells the person whether to wait or come back later; a device keeps its own <code>seen</code>
   state. Sign-in is <code>none</code> in development or <code>oauth2</code> - Authorization Code with PKCE against the installation's issuer.</li>
-<li><strong>A chat, mail, a topic</strong> follow as recipe-style examples: a pack function bound to the vendor's MCP server posts the
-  summary and the link, the chat keeps the message, the person clicks the link; a topic is an engine route over the
-  Event-over-HTTP map. A reply by mail is never a decision; the link is.</li>
+<li><strong>A chat, mail, a topic</strong> are channels by the same rule, designed and not built as examples: a pack function bound
+  to the vendor's MCP server posts the summary and the link, the chat keeps the message, the person clicks the link;
+  a topic is an engine route over the Event-over-HTTP map. A reply by mail is never a decision; the link is.</li>
 </ul>
 <h2 id="running-the-reference-graphs">Running the reference graphs<a class="headerlink" href="#running-the-reference-graphs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># the pack's main flow, with the ticket key in its environment and this application's entries in its allowlist</span>
