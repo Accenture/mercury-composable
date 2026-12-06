@@ -198,6 +198,19 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    Person* guide points to the ADR and is corrected in three places: `ask.reply.auth` has no `proxy` mode, the
    question record's contract is the `ask-person` extension's, and the chat, mail and topic channels are designed and
    not built. **Upgrade note:** none - a ledger entry and a page.
+3. **RFC-0019 promoted to ADR-0040 - credentials and personal data in the application log.** The ledger's entry
+   records the decision after the build in the two engines and the two language packs: the trace path of an inbound
+   request is the method and the URI path; a URL that a runtime writes holds `***` for a user id and password and no
+   query string, by one public function and one shared vector file; the API fetcher's header logs mask the
+   credential headers; a refusal names the key and not the value; the trace record is written whatever the level
+   says; each runtime ships an elective filter for its logger; and each repository's guide declares what is not
+   masked. The masks are a best effort. The decision follows a live drive of the four runtimes, the released version
+   of each as the control and then the build, whose record is the new test report *Credentials and personal data in
+   the application log, live on both engines and both packs*. The entry declares what is no part of the decision:
+   what the drive did not cover; the libraries' own lines; and what the filter does not reach. The observability
+   guide's section *What the log holds, and what the engine masks* points to the ADR, and the design spec gains its
+   note for the language packs. **Upgrade note:** none - a ledger entry and a report; the upgrade notes of the
+   behaviour are those of Security 1 to 5, Changed 1 and Added 1 and 2 above.
 ---
 ## Version 4.12.32, 12/2/2026
 
