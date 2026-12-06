@@ -58,6 +58,19 @@
     `feat/trace-record-any-level` in both repositories, one commit each, `0838773d2` here and `825797aa` there,
     and probed with an example of each engine at the level off. #719, squash `458a1f310`, and mercury #448,
     merge `c996108c` over the commit `825797aa`, both MERGED 2026-12-05. Record: 2026-12-05-043420.md.
+  - WP6, the logger's elective filter: `extensions/log-masking`, a module of the root reactor. `LogMasking`, a
+    rewrite policy for log4j2's `Rewrite` appender, applies the rules of a `log-masking.yaml` (`MaskingRules`)
+    to a line's message, to the text values of a structured message and to the text of an attached exception;
+    rules that cannot be used stop the start; a sample rule file and the three log4j2 files with the step in
+    place are files to copy from the jar's folder `log-masking/`. In the Rust engine `PlatformLogger` is public
+    and the crate `mercury-log-masking` wraps it (its Increment 237). `log-masking-vectors.json` is byte for
+    byte the same in the two repositories, and each has a guide, `docs/guides/log-masking.md`. The maintainer's
+    two cases, a text message with a parameter and a map logged as `{}`, are held by tests in both, in the
+    three formats. Declared and not reached: the `context` block of a JSON line, where the probe showed a
+    trace path as it was - a possible ruling of its own. Built test first on the branch `feat/log-masking` in
+    both repositories, one commit each, `7c4425521` here and `125101c2` there. #720, squash `81b59b1aa`, and
+    mercury #449, merge `73f75960` over the commit `125101c2`, both MERGED 2026-12-06. Record:
+    2026-12-06-042636.md.
   **Found at the build of WP2, and closed in WP4:** the HTTP client of both engines could not reach a host that
   is written with a user id and a password, and the error text of that failure named them. The maintainer agreed
   with the spec's 3.5 (2026-12-04), and the client refuses such a target before the call, with status 400.
@@ -78,8 +91,8 @@
   both MERGED 2026-12-05. Record: 2026-12-05-000628.md. What the client's `exec_time` holds was ruled and
   built after it, as a change of its own and no part of this sprint: #716, squash `34cb8a3ed`, and mercury #445,
   merge `fafc7ffb` (its Increment 233), both MERGED 2026-12-05 (2026-12-05-004003.md).
-  **Next:** the further work
-  packages, each starting with a failing test; a live drive; then
+  **Next:** WP7, the pages of the spec's 3.10, and
+  WP8, the packs, each starting with a failing test; a live drive; then
   promotion to an ADR ([[conv-proposals-not-in-adr-ledger]]). Not surveyed yet: the packs' lines, which is the
   first step of their work package, and the libraries' own lines. Answered (the maintainer, 2026-12-04): `Set-Cookie` is
   one of the always-masked base, although the guides name `log-response-headers` as the way a graph reads a
@@ -87,4 +100,4 @@
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-05 | uses: 10 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-06 | uses: 11 | tier: working | origin: 2026-12-01-023831 -->

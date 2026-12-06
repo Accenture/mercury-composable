@@ -223,7 +223,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-05 | uses: 47 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-06 | uses: 48 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -475,7 +475,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-05 | uses: 162 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-06 | uses: 163 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -502,7 +502,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-05 | uses: 97 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-06 | uses: 98 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -636,7 +636,7 @@
     and reports every other `volatile` reference, sound double-checked locking included (`SkillSnapshot`). The
     "sonar.java.libraries is empty" warning is a scanner setting, not a finding in this code.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-05 | uses: 50 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-06 | uses: 51 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -649,7 +649,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-05 | uses: 49 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-06 | uses: 50 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -701,7 +701,7 @@
   open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
   request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
   webapp's own Markdown renderer run in Node, in place of a browser.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-05 | uses: 49 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-06 | uses: 50 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -733,7 +733,7 @@
   bump, the managed versions that changed for libraries in our trees are worth a look in Snyk's database (my reading).
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-02 | uses: 15 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-06 | uses: 16 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
   machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
@@ -757,7 +757,7 @@
   Boot 4.2.0 and in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the
   forwarder's `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the
   test-scoped `junit-bom` literal (41 poms).
-  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-12-02 | uses: 4 | tier: active | origin: 2026-11-30-020048 -->
+  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-12-02 | uses: 4 | tier: archive-candidate | origin: 2026-11-30-020048 -->
 
 - **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
   SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
@@ -780,7 +780,7 @@
   library implements before asking: the answer to "keep the YAML 1.1 number spellings in the packs?" was "Keep
   them", reversed within the hour once that table was on the page. Moving this reader to a YAML 1.2 library would
   change how existing installations' files are read; it is a decision of its own, not taken.
-  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-12-04 | uses: 2 | tier: active | origin: 2026-11-30-072305 -->
+  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-12-06 | uses: 3 | tier: active | origin: 2026-11-30-072305 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
@@ -811,7 +811,7 @@
   technology arm."** A copyright line names Accenture Technology, in the family's five repositories; the
   organization - a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. Publishing
   to Maven Central stays not planned. Closed: [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-04 | uses: 6 | tier: active | origin: 2026-11-30-195734 -->
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-06 | uses: 7 | tier: active | origin: 2026-11-30-195734 -->
 
 - **Release version sweeps must include the starter templates (2026-09-11).** The Java
   sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
@@ -823,7 +823,7 @@
   is BUILD FILES ONLY (40 at that release): template READMEs and all guide prose use the
   `x.y.z` placeholder with an explainer line (Eric's direction — prose never needs a
   version bump again).
-  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-04 | uses: 43 | tier: active | origin: 2026-09-11-005808 -->
+  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-06 | uses: 44 | tier: active | origin: 2026-09-11-005808 -->
 
 - **Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team +
   Eric).** Snyk keys a project on repository+branch+manifest path and never retires it —
@@ -834,7 +834,7 @@
   **release version sweeps must include these non-reactor poms deliberately.** Relates
   [[stack-integration-spring-boot4]]. **Reactivated 2026-10-23:** a lab stays out of the root reactor, so it never
   needs a placeholder ([[conv-lab-outside-root-reactor]]).
-  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-02 | uses: 38 | tier: active | origin: 2026-09-01-022524 -->
+  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-02 | uses: 38 | tier: archive-candidate | origin: 2026-09-01-022524 -->
 
 - **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
   the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
@@ -848,7 +848,7 @@
   relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
-  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-04 | uses: 17 | tier: active | origin: 2026-10-23-215957 -->
+  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-06 | uses: 18 | tier: active | origin: 2026-10-23-215957 -->
 
 - **A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707, squash `03993bce0`,
   MERGED the same day).** `actions/setup-java` keys the cache on a hash of the poms alone, has no restore keys,
