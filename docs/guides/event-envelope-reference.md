@@ -239,7 +239,7 @@ These keys are read-only context — do not set them on outgoing envelopes:
 |-----|-------|
 | `my_route` | Route name of the currently executing function |
 | `my_trace_id` | Distributed trace ID for this transaction |
-| `my_trace_path` | Accumulated trace path through the call chain |
+| `my_trace_path` | Trace path of this transaction - for an HTTP request, the method and the URI path |
 
 Access these inside a function to preserve the trace when constructing a `PostOffice`:
 

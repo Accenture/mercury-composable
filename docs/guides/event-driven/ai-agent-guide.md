@@ -128,6 +128,10 @@ the input type varies). For all other cases, prefer `TypedLambdaFunction<I, O>` 
 >       cached as a field (it carries per-request trace context).
 > - [ ] Numeric values from event headers use `Utility.getInstance().str2int()` / `str2long()`, not
 >       direct `Integer.parseInt()`, to survive the MsgPack Long↔Integer downcast.
+> - [ ] **What the function logs is yours to decide.** A line of its own, a value passed to `annotateTrace`
+>       or `updateContext`, and the message of an exception it throws are written as they are: no
+>       credential, and no personal data that the log must not hold
+>       ([what is declared and not masked](../observability.md#log-content-declared)).
 
 ---
 

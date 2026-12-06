@@ -587,6 +587,28 @@ The three gaps that the survey found in the guides are closed on the same pages:
 (`observability.md`, `event-envelope-wire-format.md`, `reserved-names-and-headers.md`), what `LOG_LEVEL=DEBUG` turns
 on (`actuators-and-http-client.md`), and what the schema codec writes when it starts (`minimalist-kafka.md`).
 
+**Built in the seventh work package.**
+
+- **The section** is *What the log holds, and what the engine masks* (`#log-content`) of the observability
+  guide, before *See also*: the table (`#log-content-table`) and the list (`#log-content-declared`). The table
+  is written as the engine is after work packages 1 to 6, one row for each kind of value and not for each site
+  of the survey.
+- **The three gaps:** `path` in *What a trace records*, the `trace_path` of the wire format, `my_trace_path` in
+  the reserved names - and in the event envelope reference, a fourth page, whose row called the trace path
+  "accumulated through the call chain"; `LOG_LEVEL` and DEBUG in *Customize log4j configuration*; the codec's
+  start-up line beside the registry's credential sources, with `USER_INFO` named as the source that keeps a
+  password out of the URL.
+- **The pointers:** a closing item of *Credentials - security by design*; an item in the checklists of the
+  function guide and of the REST guide, and the pointer in the graph guide's existing item. The flow guide's
+  checklist gains none: a flow writes no line of its own.
+- **Eight claims** in the registry: the trace path, the URL rule, the trace record at any level, the
+  Event-over-HTTP target, the codec's line, and three of the log-masking page. Five pin sentences that work
+  packages 2 to 6 wrote; three were written first and failed the documentation check until the pages held them.
+- **The upgrade notes** of section 4 are in the CHANGELOG, each with the entry of the work package that built
+  it; this package adds an entry under Documentation.
+- **In the Rust engine** the section is the same, with what differs said where it is: one level for the process
+  and no dump of the HTTP client, no relay, WebSocket client or OAuth allow-list line, no mini-scheduler.
+
 ### 3.11 The language packs
 
 The maintainer's ruling: the packs carry the trace end to end with the engine, so they get the same treatment, the

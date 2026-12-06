@@ -64,6 +64,13 @@ annotations={ <your key>=<value>, ... }
 business context to the span with `PostOffice.annotateTrace(key, value)`. To attach context to **application logs**
 instead, see [Application log context](#log-context).
 
+`path` is the trace path. For an inbound HTTP request it is the method and the URI path, without the query string
+and without a fragment: `GET /api/profile/100` for a request to `/api/profile/100?name=value`. A path parameter is
+part of the path and is written. The same text is `my_trace_path` in a function's headers, `trace_path` in the
+[log context](#log-context) and the `path` attribute of an exported span. A function reads its query parameters
+from the request, as before. A trace path that an application sets itself is written as it is, and the Kafka flow
+adapter's is `KAFKA /topic`.
+
 `exec_time` is the time the execution took, in milliseconds. For the built-in HTTP client (`async.http.request`),
 which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
 received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
@@ -603,10 +610,61 @@ Lines emitted outside a traced worker — framework start-up, a `Mono`/`Flux` co
 returns — carry no `context` block and therefore no trace id. They still ship; they simply are not linked to a
 trace. A collector configuration must not drop a record that has no `context`.
 
+## What the log holds, and what the engine masks {#log-content}
+
+The engine masks what it writes itself where it can tell that a value is a credential. That is a best effort for
+the shapes it recognises, and no more: the engine does not know what a path, a payload or a line of your own
+holds. This section says what is written where, and what is written as it is.
+
+### What is written where {#log-content-table}
+
+| What | Where it is written | What the engine does |
+|:-----|:--------------------|:---------------------|
+| The trace path of an inbound HTTP request | The `path` of every trace record of the request, `my_trace_path`, `trace_path` in the log context, the `path` attribute of an exported span | Writes the method and the URI path. The query string and a fragment are left out at the REST edge; a path parameter is written |
+| A URL | The API fetcher's INFO line and its `url` annotation; the HTTP client's `destination` annotation; the `server.url` annotation of a task; an Event-over-HTTP, relay or WebSocket client target; the start-up lines of the schema codec, the OAuth allow-list and the OpenTelemetry forwarder | Writes a user id and password as `***` and leaves the query string and a fragment out (`Utility.maskUrl`, a public function that a line of your own can use) |
+| A provider's request and response headers | `{node}.header.request.*` and `{node}.header.response.*`, by the fetcher's `log-request-headers` and `log-response-headers` features | Saves `***` for `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the names of `fetcher.mask.extra.headers`. A header of another name is recorded as it is |
+| The configured headers of an Event-over-HTTP target and of the OpenTelemetry forwarder | A start-up line | Writes their count, or their names, and never a value |
+| A setting or a request that is refused | An error line, and the error that the caller gets | Names the key at fault and not the value: `server.url` through the URL rule, a `server.header[]` entry by its position, a cookie by `invalid name` or `invalid value`, a REST entry by its methods and its URL |
+| A graph that fails | `Graph traversal aborted:` and the line of the graph's exception handler | Writes the status and the error text, and names a structured error body by its kind and size |
+| The trace record | The application log, at INFO | Writes it whatever the level says: `path`, `service`, `from`, `status`, `exception` and the annotations |
+| An error | The line for a function's exception that no caller waits for; a flow's or a graph's failure; a failed run of an asynchronous `graph.extension` | Writes the status and the error text as they are. A function's exception with a status of 500 or more is written with its stack |
+| An outbound HTTP exchange | The HTTP client's DEBUG lines | Writes the URL with its query string, every header and the body. Nothing is masked: DEBUG is a development setting |
+| The input and output of a journaled route | Sent to `transaction.journal.recorder`, where an installation provides one | Never logs them; the recorder gets whole payloads |
+
+### What is declared and not masked {#log-content-declared}
+
+- **Where a credential travels.** In a request header: an access token or an API key. The engine leaves a query
+  string out of its lines, and that does not make a query string a safe place: a proxy, a gateway and the
+  provider's own access log write it too.
+- **A path.** A path parameter, and a secret inside a URL's path, are written as they are - in the trace path and
+  in every URL that the engine writes.
+- **A payload.** The engine does not know what a body holds. The HTTP client's DEBUG lines write it, and a
+  journaled route's input and output go to the installation's recorder.
+- **An error text.** An exception's message and stack are logged, and the message is the `exception` of the trace
+  record and of an exported span, as their author wrote them.
+- **The application's own values.** What you pass to `annotateTrace` and to `updateContext`, a trace path that you
+  set yourself, and every line of your own.
+- **The level.** DEBUG is a development setting. `LOG_LEVEL=DEBUG` is the root level of the shipped log4j2 files,
+  so it turns on the HTTP client's lines above for every outbound call, and the DEBUG lines of every library
+  ([Customize log4j configuration](actuators-and-http-client.md#customize-log4j-configuration)).
+- **The trace record.** The level does not decide whether it is written; a request's `tracing` flag does
+  ([What a trace records](#metrics)).
+- **The libraries' own lines** - the Kafka, Redis and PostgreSQL clients and the HTTP stack among them - and the
+  retention and masking of your telemetry backend.
+- **Lines that name a person on purpose.** The operator of a manual job run of the mini-scheduler, and the user
+  who suspends or resumes an application instance, are written for an audit.
+- **What the elective filter reaches.** The [log-masking](log-masking.md) extension applies rules of your own to
+  a line before an appender writes it. Nothing is masked until an installation adopts it, and it has limits of
+  its own ([What it reads, and what it does not reach](log-masking.md#reach)).
+
+For a graph, [Credentials - security by design](knowledge-graph/skills-reference.md#credentials) says the same
+from the designer's side: a credential in a graph's state is not the issue, and one in the application log is.
+
 ## See also {#see-also}
 
 - [Build, Test & Deploy](build-test-deploy.md) — enabling tracing and the forwarder hook.
 - [Configuration Reference](configuration-reference.md#observability) — the `trace.*` and `otel.*` keys.
 - [Code-level tracing with an agent](#live-tracing) — the OneAgent invocation observer.
 - [Reserved Names & Headers](reserved-names-and-headers.md) — `distributed.trace.forwarder`, `traceparent`.
+- [Log Masking](log-masking.md) — the elective filter that applies rules of your own to a line.
 - [Architecture Overview](architecture.md) — the three layers the span tree mirrors.

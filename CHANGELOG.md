@@ -172,6 +172,22 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    names of the query parameters and the type of an unknown event. **Upgrade note:** read - a log search that
    matched the reason of `Graph traversal aborted:` or the `error=` of the exception handler's line in the
    application log is to be read again.
+
+### Documentation
+
+1. **The observability guide says what the log holds, what the engine masks, and what it leaves as it is
+   (RFC-0019).** A new section, *What the log holds, and what the engine masks*, has one table of what is
+   written where - the trace path, a URL, the fetcher's header logs, a refusal, a failing graph, the trace
+   record, an error, the HTTP client's DEBUG lines, a journaled route - and the list of what is declared and not
+   masked: where a credential travels, a path, a payload, an error text, the application's own values, the
+   DEBUG level, the libraries' own lines and the lines that name a person on purpose. Three gaps are closed on
+   their pages: what the `path` of a trace record holds (the observability guide, the event envelope's wire
+   format and reference, the reserved names), what `LOG_LEVEL=DEBUG` turns on (*Customize log4j configuration*),
+   and what the schema codec writes when it starts (the `minimalist-kafka` guide). *Credentials - security by
+   design* in the skills reference and the checklists of the function, REST and graph agent guides point to the
+   section, and eight claims of the claims registry pin its statements to the tests of this release's work.
+   **Upgrade note:** none - documentation only; the upgrade notes of the behaviour are those of Security 1 to 5,
+   Changed 1 and Added 2 above.
 ---
 ## Version 4.12.32, 12/2/2026
 
