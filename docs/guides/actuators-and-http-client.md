@@ -559,6 +559,15 @@ The default log4j2.xml configuration file looks like this:
 </Configuration>
 ```
 
+The root level is the environment variable `LOG_LEVEL`, and `INFO` when it is not set.
+
+**DEBUG is a development setting.** `LOG_LEVEL=DEBUG` turns on the DEBUG lines of the engine and of every
+library. One of them is the HTTP client's: `async.http.request` then writes every outbound request in full - the
+URL with its query string, every header and the body - and a response of a known length in the same way, for the
+API fetcher, an Event-over-HTTP call, a REST relay and a call of your own alike. Nothing in those lines is
+masked. Keep the level above DEBUG wherever real credentials or personal data are in use
+([What the log holds, and what the engine masks](observability.md#log-content)).
+
 In the "loggers" section, you can add the classes that log4j is to log at a level of their own.
 
 Please note that the "AppenderRef" must point to the same "Appenders" in the XML file.

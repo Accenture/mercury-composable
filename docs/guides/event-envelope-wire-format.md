@@ -88,7 +88,8 @@ Distributed trace id.
 |------|----------|
 | str | when set |
 
-Trace path, e.g. `GET /api/hello`.
+Trace path, e.g. `GET /api/hello`. For an inbound HTTP request the REST edge sets it to the method and the URI
+path; the query string and a fragment are left out ([What a trace records](observability.md#metrics)).
 
 ### `span_id`
 

@@ -47,6 +47,9 @@ Look up exact fields/values in [`rest-automation.json`](rest-automation.json); f
 >       (never `yes`, `no`, `on`, `off`), a number is a plain decimal (`30`, never `030`, `3_0` or
 >       `1:30`), text that could be read as one of those is quoted, and there is no merge key `<<`
 >       ([why](../configuration-reference.md#yaml-1-2-2)).
+> - [ ] A credential travels in a request header, never in the `url` or in a query string: the trace path of
+>       a request is its method and its path, and a path parameter is written to the log as it is
+>       ([what the log holds](../observability.md#log-content)).
 
 ## Worked example {#example}
 

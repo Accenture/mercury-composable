@@ -123,6 +123,10 @@ input "headers". However, they are not part of the EventEnvelope.
 | my_trace_path     | trace path, if any, for the incoming event                        |
 | my_correlation_id | business correlation-id, if any (the flow's `model.cid`)          |
 
+The trace path of an inbound HTTP request is the method and the URI path, such as `GET /api/profile/100`. The
+query string and a fragment are left out, so the `my_trace_path` of such a request carries no query parameter; a
+function reads its query parameters from the request ([What a trace records](observability.md#metrics)).
+
 These are READ only. Do not set them as response headers - the framework injects them and filters them
 out of responses. Read them through the PostOffice API (`getRoute`, `getTraceId`, `getTracePath`,
 `getMyCorrelationId`) rather than the raw header map.
