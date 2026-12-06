@@ -71,6 +71,15 @@
     both repositories, one commit each, `7c4425521` here and `125101c2` there. #720, squash `81b59b1aa`, and
     mercury #449, merge `73f75960` over the commit `125101c2`, both MERGED 2026-12-06. Record:
     2026-12-06-042636.md.
+  - WP7, the pages: the section *What the log holds, and what the engine masks* (`#log-content`) of the
+    observability guide - a table of what is written where, ten rows, one for each kind of value, and the list
+    of what is declared and not masked, ten items; the three gaps closed on their pages (the trace path, on
+    four pages; `LOG_LEVEL` and DEBUG; the codec's start-up line); pointers from *Credentials - security by
+    design* and three checklists; eight claims in the registry (65), three of which failed first.
+    Documentation only, no engine code. In the Rust repository it is Increment 238, with a fix of its claims
+    check. One commit in each repository on the branch `docs/log-content-pages`, `73c6d13a8` here and
+    `1e82d9ba` there. #721, squash `cd1930f94`, and mercury #450, merge `10e120c2` over the commit `1e82d9ba`,
+    both MERGED 2026-12-06. Record: 2026-12-06-052210.md.
   **Found at the build of WP2, and closed in WP4:** the HTTP client of both engines could not reach a host that
   is written with a user id and a password, and the error text of that failure named them. The maintainer agreed
   with the spec's 3.5 (2026-12-04), and the client refuses such a target before the call, with status 400.
@@ -91,8 +100,7 @@
   both MERGED 2026-12-05. Record: 2026-12-05-000628.md. What the client's `exec_time` holds was ruled and
   built after it, as a change of its own and no part of this sprint: #716, squash `34cb8a3ed`, and mercury #445,
   merge `fafc7ffb` (its Increment 233), both MERGED 2026-12-05 (2026-12-05-004003.md).
-  **Next:** WP7, the pages of the spec's 3.10, and
-  WP8, the packs, each starting with a failing test; a live drive; then
+  **Next:** WP8, the packs, starting with a failing test; a live drive; then
   promotion to an ADR ([[conv-proposals-not-in-adr-ledger]]). Not surveyed yet: the packs' lines, which is the
   first step of their work package, and the libraries' own lines. Answered (the maintainer, 2026-12-04): `Set-Cookie` is
   one of the always-masked base, although the guides name `log-response-headers` as the way a graph reads a
@@ -100,4 +108,4 @@
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-06 | uses: 11 | tier: working | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-06 | uses: 12 | tier: working | origin: 2026-12-01-023831 -->

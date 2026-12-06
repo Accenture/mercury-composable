@@ -227,7 +227,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-06 | uses: 48 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-06 | uses: 49 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -413,6 +413,29 @@
   never content; what a model extracts belongs in the agent's knowledge graph (RFC-0013), not here. (ADR-0035)
   <!-- id: transcript-audit-published-contract | created: 2026-11-17 | last_used: 2026-12-01 | uses: 4 | tier: archive-candidate | origin: 2026-11-17-094416 -->
 
+- **Ask a person: the engine waits and the language pack delivers and collects - one message event to the
+  installation's channels, one reply path through a signed resume link, and the main flow records (ADR-0039,
+  accepted 2026-12-06 on the maintainer's word: "You can promote ask-a-person as ADR"; raised as RFC-0014; #722,
+  squash `8d6ba83a0`, MERGED the same day).** An
+  agent loop's wait - a marked write, or the ask row - is the graph's suspension, and the engines' loop changed
+  nothing for it. `person.ask`, a function of the packs' `extensions/ask-person`, is called by the hold path
+  before the suspend: it issues a signed, opaque, stateless ticket and sends one message (`approval`, `question`
+  or `advice`) to the routes of `ask.channels`, knowing no channel. The link opens the wait and a GET never
+  resumes; only a submit resumes, through the allowlist `ask.graphs`; a reply never starts a fresh run, since the
+  resume node's gate answers a decision that finds nothing waiting with a 410. The main flow records every
+  question, advice and answer in the `question` table and the channels only deliver; identity is `none` or
+  `oauth2`, with no mode that trusts a gateway's header; the agent-question app with its React UI is one channel
+  among equals. Declared as no part of the decision: the chat, mail and topic examples, which are not built; the
+  live drive of the reply page's own sign-in, which is built; the loop carrying a decision into the turn's
+  facts; the record's first expiry across a re-suspend; `llm.transcript.audit.instances`. Records:
+  `docs/guides/ask-a-person.md` and the two live-drive reports under `docs/test-reports/`.
+  **How to apply:** a new channel is a route that accepts the message event and buffers in its own medium,
+  never a store or a reply path of its own in the main flow; a graph that waits for a person wires notify,
+  checkpoint and suspend with a handler for a pack that is down, and gates its resume node; what the record must
+  know is written at `person.ask` or at the reply endpoint, never by a channel; an engine gains no code for a
+  channel. (ADR-0039)
+  <!-- id: ask-person-engine-waits-pack-delivers | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: working | origin: 2026-12-06-055953 -->
+
 - **A flow's timeout is larger than the timeout of the task that waits for it (the maintainer, 2026-12-01; #705,
   squash `3434c6be6`, and the Rust twin mercury #439, merge `575a9800`, both MERGED the same day).** `graph.extension` gave a synchronous target's flow exactly the deadline the node
   waited for the answer, so two timers of one value raced: the node's wait (`Timeout for N ms`) against the
@@ -455,7 +478,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-06 | uses: 163 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-06 | uses: 165 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -482,7 +505,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-06 | uses: 98 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-06 | uses: 100 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -629,7 +652,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-06 | uses: 50 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-06 | uses: 52 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -681,7 +704,7 @@
   open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
   request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
   webapp's own Markdown renderer run in Node, in place of a browser.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-06 | uses: 50 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-06 | uses: 51 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -885,7 +908,7 @@
   engine's REST edge into both packs ([[pack-trace-records-engine-parity]]). Sprint 4 (2026-11-16 to 2026-11-18):
   the transcript audit store, RFC-0012 → ADR-0035 ([[transcript-audit-published-contract]]), and the essential
   tools for agent loops, RFC-0013 → ADR-0036 ([[agent-tools-built-or-bound]]). A person in the loop (RFC-0014,
-  2026-11-19/20, its promotion pending). Sprint 5 (2026-11-24/25): hot deployment of graph sets, RFC-0017 →
+  2026-11-19/20 → ADR-0039, 2026-12-06, [[ask-person-engine-waits-pack-delivers]]). Sprint 5 (2026-11-24/25): hot deployment of graph sets, RFC-0017 →
   ADR-0038 ([[hot-deploy-set-record-on-demand]]) - the engine side of an AI graph's promotion through the
   governance lifecycle, which stays queued as a theme. All of it is released by 4.12.31 on both engines and in
   the packs, and was driven live once more at that release.
@@ -904,7 +927,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-01 | uses: 50 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-06 | uses: 51 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;
