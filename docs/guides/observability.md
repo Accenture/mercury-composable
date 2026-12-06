@@ -74,7 +74,9 @@ log at INFO, as a line of the logger `org.platformlambda.core.services.Telemetry
 whether it is written: the `tracing` flag of the REST entry decides whether a request is traced. With
 `LOG_LEVEL=WARN`, or with a level of its own for that logger in your log4j2 file, the record is still written. It
 passes through the logger's appenders, so a filter or a rewrite step that you put on an appender sees it. What can
-still stop it is such a deliberate step, or a configuration without an appender, and not a level.
+still stop it is such a deliberate step, or a configuration without an appender, and not a level. The elective
+[log-masking](log-masking.md) extension is such a step: its rules read the record's values, and the record keeps
+its shape.
 
 ### The edge's round-trip span {#edge-span}
 

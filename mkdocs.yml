@@ -141,6 +141,7 @@ nav:
   - Operate & integrate:
     - Build, Test & Deploy: guides/build-test-deploy.md
     - Observability: guides/observability.md
+    - Log Masking: guides/log-masking.md
     - Spring Boot Integration: guides/spring-boot.md
     - Event over HTTP: guides/event-over-http.md
     - HTTP Response Streaming: guides/http-streaming.md
