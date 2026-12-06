@@ -1,6 +1,9 @@
 # Ask a person — an agent's question or approval delivered to a person over an occasionally connected channel, answered through a return link that resumes the graph — design spec
 
-**Status:** DRAFT, round 4 (2026-11-20, Claude Code for Eric); steps 1-5 of the build plan were built and driven on
+**Status:** ACCEPTED - promoted to [ADR-0039](../docs/arch-decisions/ADR.md#adr-0039) on 2026-12-06 (the maintainer),
+after the build of steps 1 to 5 and 8 to 11 in both packs, the two live drives and the release with 4.12.31; this spec
+stays as the design record. Step 6 (section 12, the chat, mail and topic examples) was not built and is no part of the
+decision. Round 4 was drafted 2026-11-20 (Claude Code for Eric); steps 1-5 of the build plan were built and driven on
 2026-11-19 (sections 18 to 20). Round 4 records Eric's sprint of 2026-11-20 - the question record as part of the
 transcript audit log, the React UI as the one front-end, static content in the pack hosts, identity by OAuth 2.0 alone
 (sections 13 and 21). Raised as RFC-0014 in
@@ -577,8 +580,9 @@ Kept for the record with the proposals as agreed; none is open.
    flow's own page, from a chat-style message); an answer after expiry (the gate's 410, the card expired); two devices
    on one ticket (one accepted, one `nothing waiting`). Report under `docs/test-reports/`.
 6. **The chat, mail and topic examples** of section 12, each as a recipe-style page, when a server is available to
-   drive.
-7. **Promotion** to an ADR after the drive, on Eric's call - after step 11 since round 4.
+   drive. **Not built, and no part of the decision (ADR-0039).**
+7. **Promotion** to an ADR after the drive, on Eric's call - after step 11 since round 4. **Done 2026-12-06:
+   ADR-0039.**
 8. **Static content in both hosts (round 4, section 21.1):** BUILT 2026-11-20 - mercury-python #73, mercury-nodejs #138.
 9. **The question record (section 21.2), Python first, Node in lockstep:** BUILT and MERGED 2026-11-20 - mercury-python
    #74, mercury-nodejs #139: the recorder in `extensions/ask-person` with the published contract and the

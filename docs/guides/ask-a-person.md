@@ -7,7 +7,7 @@ summary: How an agent loop's wait for a person reaches that person and how the d
 layer: knowledge-graph
 audience: [developer, architect, ai-agent]
 keywords: [ask a person, human in the loop, approval, question, ask row, person.ask, resume link, ticket,
-  reply page, graph.suspend, re-advice, advice, agent-question app, store-and-forward, RFC-0014, ADR-0033]
+  reply page, graph.suspend, re-advice, advice, agent-question app, store-and-forward, RFC-0014, ADR-0033, ADR-0039]
 related:
   - guides/knowledge-graph/workflow-suspension.md
   - guides/agent-tools.md
@@ -31,8 +31,10 @@ related:
 > - **The shape** — the engine waits, the pack delivers and collects; the tool sends an event and knows no channel;
 >   every channel is a store-and-forward system of its own; one reply path, the link, for all of them; a GET shows and
 >   only a submit resumes; a reply never starts a fresh run. The engines' loop changed nothing.
-> - **Where** — the design is RFC-0014 (`draft-design-specs/ask-a-person-channel.md`); the Playground's
->   `order-assistant` and `plan-assistant` are the reference graphs.
+> - **Where** — accepted as [ADR-0039](../arch-decisions/ADR.md#adr-0039) on 2026-12-06, after two live drives and
+>   the release with 4.12.31 (raised as RFC-0014 in the [RFC register](../arch-decisions/RFC.md); the design record is
+>   `draft-design-specs/ask-a-person-channel.md`). The Playground's `order-assistant` and `plan-assistant` are the
+>   reference graphs.
 
 ## Two ways the loop waits
 
@@ -102,9 +104,9 @@ graph's own knowledge of itself:
   loop does for a refused call - sends the resume
   (`{turn, decisions}` with the correlation id) and returns the engine's outcome to the invoker. An expired ticket is a
   410 without a call to the engine.
-- Who may answer is the pack's `ask.reply.auth`: `none` in development, `proxy` (the installation's SSO: a trusted
-  header set by the gateway names the person) or `oauth2` (an access token validated against the issuer's published
-  keys). The packs carry no identity provider.
+- Who may answer is the pack's `ask.reply.auth`: `none` in development, or `oauth2` - an access token validated
+  against the issuer's published keys, with the page signing the person in by Authorization Code with PKCE. The packs
+  carry no identity provider, and no mode trusts a header set by a gateway.
 
 The pack's README documents the message, the ticket, the configuration and the shared vector file
 (`tests/vectors/ask-person-vectors.json`) the two packs implement from.
@@ -187,7 +189,8 @@ watching the run.
 **What the engine does with the ttl.** `graph.suspend` takes its `ttl` as written on the node, so a re-advice suspends
 again for a fresh period. A ticket keeps the expiry of the message that issued it; a suspension that was re-advised
 after the ticket's expiry still waits until its own period ends, and a late decision through a new request finds it.
-Keeping the record's original expiry across a re-suspend is an engine refinement the RFC lists for a later increment.
+Keeping the record's original expiry across a re-suspend is an engine refinement that is not built; ADR-0039 declares
+it.
 
 ## Delivery and collection: the channels
 
@@ -200,16 +203,17 @@ not reachable, and hands the person the link or invokes it on the person's behal
   on the pack framework whose intake route wakes the connected devices, and the backend of the **React UI** built in
   the Node.js pack (`extensions/agent-question-ui`) and deployed into both packs' `resources/public`, served from the
   backend's own origin. Since round 4 the app writes nothing: the main flow records every question, answer and
-  advice in the `question` table of the audit database (see the transcript audit schema guide), and the app reads
+  advice in the `question` table of the audit database (its contract is the `ask-person` extension's schema files and
+  the section *The question record* of its README, in each pack), and the app reads
   it - the newest page, older pages for an infinite scroll, a stream that carries every change and replays from a
   device's last sequence - beside the transcripts the LLM helper writes. The UI shows what waits for the person,
   the history, the transcripts a case led to, and the host's actuator endpoints; the person decides in any order and
   the card's button automates the click. Waits upsert and advices append, so an acknowledgement follows the decision
   it answers and a status update tells the person whether to wait or come back later; a device keeps its own `seen`
   state. Sign-in is `none` in development or `oauth2` - Authorization Code with PKCE against the installation's issuer.
-- **A chat, mail, a topic** follow as recipe-style examples: a pack function bound to the vendor's MCP server posts the
-  summary and the link, the chat keeps the message, the person clicks the link; a topic is an engine route over the
-  Event-over-HTTP map. A reply by mail is never a decision; the link is.
+- **A chat, mail, a topic** are channels by the same rule, designed and not built as examples: a pack function bound
+  to the vendor's MCP server posts the summary and the link, the chat keeps the message, the person clicks the link;
+  a topic is an engine route over the Event-over-HTTP map. A reply by mail is never a decision; the link is.
 
 ## Running the reference graphs
 

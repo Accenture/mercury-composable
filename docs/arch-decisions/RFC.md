@@ -546,8 +546,8 @@ reader's filter in both packs and the UI; the live drive with the database stopp
 ---
 
 ## RFC-0014 — Ask a person: an agent's question or approval delivered to a person over an occasionally connected channel, answered through a return link that resumes the graph
-**Status:** Open · **Raised:** 2026-11-19 · **Serves:** vision-mercury-composable · **Thread:** `ask-a-person-channel`
-<!-- id: rfc-0014 | status: open | thread: ask-a-person-channel -->
+**Status:** Promoted → ADR-0039 · **Raised:** 2026-11-19 · **Serves:** vision-mercury-composable · **Thread:** `ask-a-person-channel`
+<!-- id: rfc-0014 | status: promoted | thread: ask-a-person-channel -->
 
 **Proposal.** The loop can already wait for a person - a row marked `write: true` under the default mode, and the ask
 row of the loop spec's section 7.3, both built in both engines - and the graph suspends durably on the state store;
@@ -582,7 +582,9 @@ unnecessary for version 1. (E) A store inside the main flow so its page renders 
 Eric's generalization of 2026-11-19: the main flow would become a channel's buffer, and every channel is its own. The
 open questions for the review are the spec's section 14.
 
-**Resolution.** Open - round 1 drafted 2026-11-19; round 2 the same day applies Eric's generalization (the
+**Resolution.** Promoted → ADR-0039 (2026-12-06, the maintainer); the last paragraph of this entry says what the
+decision leaves out. The rounds, as they were recorded: round 1 drafted 2026-11-19;
+round 2 the same day applies Eric's generalization (the
 agent-question UI as one store-and-forward channel, a standalone app the tool knows nothing of; the main flow and
 delivery-and-collection as separate parts); round 3 the same day records Eric's agreement on every open question (Q2-Q9) and adds the
 `advice` kind for notifications - status updates and acknowledgements of a long-running run.
@@ -609,7 +611,7 @@ decisions) with 410, so the reply page says the wait has expired; the inbox keep
 devices decide one card at once (both packs, vectors version 2). Narrowed: who decided reaches the audit store only through
 a refused call's note - an approved call's note goes nowhere the audit sees; the loop carrying the decisions into the turn's
 facts is the follow-up, and a wait decided elsewhere staying open on another device's card is a question for the review.
-Next: step 6 (the chat, mail and topic examples) and the promotion to an ADR, on Eric's call.
+Step 6 (the chat, mail and topic examples) was not built; the promotion is recorded below.
 
 ---
 
@@ -623,6 +625,13 @@ and deployed into both packs' `resources/public` (three panels: questions and an
 transcript browsing - useful to inspect without answering, since a topic has no browser of its history); the pack hosts
 serve static content (`static.html.folder`, built 2026-11-20: mercury-python #73, mercury-nodejs #138); identity is
 `none` or `oauth2` alone, PKCE in the browser, `proxy` removed. Steps 8 to 11 of the build plan; promotion after them. **Built 2026-11-20** in both packs (static content #73/#138, the record #74/#139, the backend's reads #75/#140, the React UI mercury-nodejs #141 with the bundle in mercury-python #76) and driven live the same day (`docs/test-reports/agent-question-ui-live-drive.md`): one host defect fixed in both packs - a stopping backend held its streams, so the hosts gained `Platform.on_shutdown` / `onShutdown` and the app ends its streams there.
+
+**Promoted → ADR-0039 (2026-12-06, the maintainer: "these features have been delivered").** Built in both packs and
+in the Playground's reference graphs, driven live on 2026-11-19 and 2026-11-20, released with 4.12.31 and driven once
+more at that release. Outside the decision, as the ADR's last paragraph declares: the chat, mail and topic examples of
+step 6, which were not built; the live drive of the reply page's own sign-in against an issuer, which is built; the
+loop carrying a decision into the turn's facts; the record's first expiry across a re-suspend; and the relaxation of
+the transcript writer's single instance.
 
 ## RFC-0013 — Essential built-in tools for agent loops: files inside a workspace, the web inside an allowlist and a knowledge graph inside one database, as pack functions with published catalog rows
 **Status:** Promoted → ADR-0036 · **Raised:** 2026-11-16 · **Serves:** vision-mercury-composable · **Thread:** `agent-essential-tools`
