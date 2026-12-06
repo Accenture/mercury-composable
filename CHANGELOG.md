@@ -188,6 +188,16 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    section, and eight claims of the claims registry pin its statements to the tests of this release's work.
    **Upgrade note:** none - documentation only; the upgrade notes of the behaviour are those of Security 1 to 5,
    Changed 1 and Added 2 above.
+2. **RFC-0014 promoted to ADR-0039 - ask a person.** The ledger's entry records the decision after the two live
+   drives and the release with 4.12.31: the engine waits and the language pack delivers and collects; `person.ask`
+   sends one message event to the installation's channels and knows none of them; the ticket is signed, opaque and
+   stateless; there is one reply path, the resume link, where a GET shows and only a submit resumes; a reply never
+   starts a fresh run; the main flow records every question, advice and answer, and the channels only deliver;
+   identity is `none` or `oauth2`; the agent-question app is one channel among equals. The entry declares what is no
+   part of the decision: the chat, mail and topic examples, which were not built, and four refinements. The *Ask a
+   Person* guide points to the ADR and is corrected in three places: `ask.reply.auth` has no `proxy` mode, the
+   question record's contract is the `ask-person` extension's, and the chat, mail and topic channels are designed and
+   not built. **Upgrade note:** none - a ledger entry and a page.
 ---
 ## Version 4.12.32, 12/2/2026
 
