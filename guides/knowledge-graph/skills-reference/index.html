@@ -4527,6 +4527,9 @@ a person or an AI assistant - needs to know where a value can go:</p>
   built-in header features are demonstrations - leave them out, or put a <code>FeatureRunner</code> of your
   own in their place, under its own name, that records what your security rules allow
   (<a href="../../annotations-reference/#fetchfeature"><code>@FetchFeature</code></a>).</li>
+<li><strong>The whole of it, for every layer</strong> - what the engine writes where, what it masks and what it
+  leaves as it is - is in the observability guide:
+  <a href="../../observability/#log-content">What the log holds, and what the engine masks</a>.</li>
 </ul>
 <h2 id="extension">graph.extension<a class="headerlink" href="#extension" title="Permanent link">&para;</a></h2>
 <p>Delegates to another <strong>graph model</strong> or an <strong>Event Script flow</strong>, so you can compose larger

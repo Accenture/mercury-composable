@@ -4020,7 +4020,11 @@ the input type varies). For all other cases, prefer <code>TypedLambdaFunction&lt
 - [ ] PostOffice is constructed as <code>new PostOffice(headers, instance)</code> inside <code>handleEvent</code> — not
       cached as a field (it carries per-request trace context).
 - [ ] Numeric values from event headers use <code>Utility.getInstance().str2int()</code> / <code>str2long()</code>, not
-      direct <code>Integer.parseInt()</code>, to survive the MsgPack Long↔Integer downcast.</p>
+      direct <code>Integer.parseInt()</code>, to survive the MsgPack Long↔Integer downcast.
+- [ ] <strong>What the function logs is yours to decide.</strong> A line of its own, a value passed to <code>annotateTrace</code>
+      or <code>updateContext</code>, and the message of an exception it throws are written as they are: no
+      credential, and no personal data that the log must not hold
+      (<a href="../../observability/#log-content-declared">what is declared and not masked</a>).</p>
 </blockquote>
 <hr />
 <h2 id="patterns">Patterns<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h2>

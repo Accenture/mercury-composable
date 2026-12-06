@@ -583,6 +583,88 @@
       "quote": "The target's flow runs under that deadline plus one second",
       "test": "system/minigraph-playground-engine::DeadlineEnforcementTest#aSynchronousTargetOutlivesTheNodeThatWaitsForIt",
       "since": "4.12.32+"
+    },
+    {
+      "id": "trace-path-holds-no-query-string",
+      "claim": "The trace path of an inbound HTTP request is the method and the URI path; the query string and a fragment are left out at the REST edge.",
+      "pages": [
+        "docs/guides/observability.md",
+        "docs/guides/event-envelope-wire-format.md",
+        "docs/guides/reserved-names-and-headers.md"
+      ],
+      "quote": "it is the method and the URI path, without the query string and without a fragment",
+      "test": "system/platform-core::MaskedUrlSitesTest#theTracePathOfAnInboundRequestHoldsNoQueryString",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "written-url-masks-user-id-and-leaves-query-out",
+      "claim": "A URL that the engine writes to a log line or a trace annotation passes through Utility.maskUrl: a user id and password are written as *** and the text is cut at its first ? or #.",
+      "pages": [
+        "docs/guides/observability.md"
+      ],
+      "quote": "Writes a user id and password as `***` and leaves the query string and a fragment out",
+      "test": "system/platform-core::MaskUrlVectorsTest#everyVectorIsWrittenAsTheFileSays",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "trace-record-written-at-any-level",
+      "claim": "The trace record of a traced function is written whatever the log level says: with its logger and the root logger off, the record is still written.",
+      "pages": [
+        "docs/guides/observability.md"
+      ],
+      "quote": "The record is written whatever the log level says",
+      "test": "system/platform-core::TraceRecordLevelTest#theTraceRecordIsWrittenWhenItsLoggerAndTheRootAreOff",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "event-over-http-target-holds-no-user-id",
+      "claim": "An Event-over-HTTP target that holds a user id and a password is refused with an IllegalArgumentException whose text says where a credential travels.",
+      "pages": [
+        "docs/guides/event-over-http.md"
+      ],
+      "quote": "A target URL holds no user id and no password",
+      "test": "system/platform-core::RefusalTextsTest#anEventOverHttpTargetWithAUserIdAndPasswordIsRefused",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "schema-codec-line-masks-registry-url",
+      "claim": "The start-up line of the schema codec writes the Schema Registry URL through Utility.maskUrl, so a user id and password in the URL are written as ***.",
+      "pages": [
+        "docs/guides/minimalist-kafka.md"
+      ],
+      "quote": "a user id and password in the registry URL are written as `***`",
+      "test": "system/minimalist-kafka::WrittenUrlTest#theSchemaCodecLineMasksTheRegistryUrl",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "log-masking-rule-replaces-first-group",
+      "claim": "A log-masking rule replaces what its pattern matches or, with a capture group, its first group only; a match in which that group took no part and a span of no characters are left as they are.",
+      "pages": [
+        "docs/guides/log-masking.md"
+      ],
+      "quote": "A match in which the first group took no part is left as it is",
+      "test": "extensions/log-masking::LogMaskingVectorsTest#everyTextIsWrittenAsItsVectorSays",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "log-masking-structured-message-keeps-shape",
+      "claim": "A map logged as a {} message passes through the log-masking rules value by value and stays a map with its keys in the JSON formats; the application's own map is not changed.",
+      "pages": [
+        "docs/guides/log-masking.md"
+      ],
+      "quote": "The message keeps its shape and its keys",
+      "test": "extensions/log-masking::LogMaskingPolicyTest#aMapMessageIsMaskedInTheJsonFormatsAndStaysAMap",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "log-masking-unusable-rules-stop-the-start",
+      "claim": "A log-masking rule file that cannot be read, or that holds a rule the module cannot use, stops the start of the application.",
+      "pages": [
+        "docs/guides/log-masking.md"
+      ],
+      "quote": "A filter that quietly filters nothing is worse than none",
+      "test": "extensions/log-masking::LogMaskingStartupTest#rulesThatCouldNotBeReadStopTheStart",
+      "since": "4.12.33+"
     }
   ]
 }

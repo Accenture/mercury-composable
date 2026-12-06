@@ -4083,7 +4083,8 @@ decode it.</p>
 </tr>
 </tbody>
 </table>
-<p>Trace path, e.g. <code>GET /api/hello</code>.</p>
+<p>Trace path, e.g. <code>GET /api/hello</code>. For an inbound HTTP request the REST edge sets it to the method and the URI
+path; the query string and a fragment are left out (<a href="../observability/#metrics">What a trace records</a>).</p>
 <h3 id="span_id"><code>span_id</code><a class="headerlink" href="#span_id" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

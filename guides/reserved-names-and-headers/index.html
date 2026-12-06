@@ -3953,6 +3953,9 @@ input "headers". However, they are not part of the EventEnvelope.</p>
 </tr>
 </tbody>
 </table>
+<p>The trace path of an inbound HTTP request is the method and the URI path, such as <code>GET /api/profile/100</code>. The
+query string and a fragment are left out, so the <code>my_trace_path</code> of such a request carries no query parameter; a
+function reads its query parameters from the request (<a href="../observability/#metrics">What a trace records</a>).</p>
 <p>These are READ only. Do not set them as response headers - the framework injects them and filters them
 out of responses. Read them through the PostOffice API (<code>getRoute</code>, <code>getTraceId</code>, <code>getTracePath</code>,
 <code>getMyCorrelationId</code>) rather than the raw header map.</p>

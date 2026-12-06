@@ -2023,6 +2023,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#log-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the log holds, and what the engine masks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the log holds, and what the engine masks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#log-content-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is written where
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#log-content-declared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is declared and not masked
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3866,6 +3905,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#log-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the log holds, and what the engine masks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the log holds, and what the engine masks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#log-content-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is written where
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#log-content-declared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is declared and not masked
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3943,6 +4021,12 @@ is <strong>OpenTelemetry-compliant</strong>, so the spans drop straight into the
 <p><code>span_id</code> and <code>parent_span_id</code> are the OpenTelemetry-compatible IDs (see <a href="#w3c">W3C trace context</a>); you can attach
 business context to the span with <code>PostOffice.annotateTrace(key, value)</code>. To attach context to <strong>application logs</strong>
 instead, see <a href="#log-context">Application log context</a>.</p>
+<p><code>path</code> is the trace path. For an inbound HTTP request it is the method and the URI path, without the query string
+and without a fragment: <code>GET /api/profile/100</code> for a request to <code>/api/profile/100?name=value</code>. A path parameter is
+part of the path and is written. The same text is <code>my_trace_path</code> in a function's headers, <code>trace_path</code> in the
+<a href="#log-context">log context</a> and the <code>path</code> attribute of an exported span. A function reads its query parameters
+from the request, as before. A trace path that an application sets itself is written as it is, and the Kafka flow
+adapter's is <code>KAFKA /topic</code>.</p>
 <p><code>exec_time</code> is the time the execution took, in milliseconds. For the built-in HTTP client (<code>async.http.request</code>),
 which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
 received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
@@ -4541,12 +4625,107 @@ back-pressure, for no benefit the platform does not already provide.</p>
 <p>Lines emitted outside a traced worker — framework start-up, a <code>Mono</code>/<code>Flux</code> completion after the worker
 returns — carry no <code>context</code> block and therefore no trace id. They still ship; they simply are not linked to a
 trace. A collector configuration must not drop a record that has no <code>context</code>.</p>
+<h2 id="log-content">What the log holds, and what the engine masks<a class="headerlink" href="#log-content" title="Permanent link">&para;</a></h2>
+<p>The engine masks what it writes itself where it can tell that a value is a credential. That is a best effort for
+the shapes it recognises, and no more: the engine does not know what a path, a payload or a line of your own
+holds. This section says what is written where, and what is written as it is.</p>
+<h3 id="log-content-table">What is written where<a class="headerlink" href="#log-content-table" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">What</th>
+<th style="text-align: left;">Where it is written</th>
+<th style="text-align: left;">What the engine does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">The trace path of an inbound HTTP request</td>
+<td style="text-align: left;">The <code>path</code> of every trace record of the request, <code>my_trace_path</code>, <code>trace_path</code> in the log context, the <code>path</code> attribute of an exported span</td>
+<td style="text-align: left;">Writes the method and the URI path. The query string and a fragment are left out at the REST edge; a path parameter is written</td>
+</tr>
+<tr>
+<td style="text-align: left;">A URL</td>
+<td style="text-align: left;">The API fetcher's INFO line and its <code>url</code> annotation; the HTTP client's <code>destination</code> annotation; the <code>server.url</code> annotation of a task; an Event-over-HTTP, relay or WebSocket client target; the start-up lines of the schema codec, the OAuth allow-list and the OpenTelemetry forwarder</td>
+<td style="text-align: left;">Writes a user id and password as <code>***</code> and leaves the query string and a fragment out (<code>Utility.maskUrl</code>, a public function that a line of your own can use)</td>
+</tr>
+<tr>
+<td style="text-align: left;">A provider's request and response headers</td>
+<td style="text-align: left;"><code>{node}.header.request.*</code> and <code>{node}.header.response.*</code>, by the fetcher's <code>log-request-headers</code> and <code>log-response-headers</code> features</td>
+<td style="text-align: left;">Saves <code>***</code> for <code>Authorization</code>, <code>Proxy-Authorization</code>, <code>Cookie</code>, <code>Set-Cookie</code> and the names of <code>fetcher.mask.extra.headers</code>. A header of another name is recorded as it is</td>
+</tr>
+<tr>
+<td style="text-align: left;">The configured headers of an Event-over-HTTP target and of the OpenTelemetry forwarder</td>
+<td style="text-align: left;">A start-up line</td>
+<td style="text-align: left;">Writes their count, or their names, and never a value</td>
+</tr>
+<tr>
+<td style="text-align: left;">A setting or a request that is refused</td>
+<td style="text-align: left;">An error line, and the error that the caller gets</td>
+<td style="text-align: left;">Names the key at fault and not the value: <code>server.url</code> through the URL rule, a <code>server.header[]</code> entry by its position, a cookie by <code>invalid name</code> or <code>invalid value</code>, a REST entry by its methods and its URL</td>
+</tr>
+<tr>
+<td style="text-align: left;">A graph that fails</td>
+<td style="text-align: left;"><code>Graph traversal aborted:</code> and the line of the graph's exception handler</td>
+<td style="text-align: left;">Writes the status and the error text, and names a structured error body by its kind and size</td>
+</tr>
+<tr>
+<td style="text-align: left;">The trace record</td>
+<td style="text-align: left;">The application log, at INFO</td>
+<td style="text-align: left;">Writes it whatever the level says: <code>path</code>, <code>service</code>, <code>from</code>, <code>status</code>, <code>exception</code> and the annotations</td>
+</tr>
+<tr>
+<td style="text-align: left;">An error</td>
+<td style="text-align: left;">The line for a function's exception that no caller waits for; a flow's or a graph's failure; a failed run of an asynchronous <code>graph.extension</code></td>
+<td style="text-align: left;">Writes the status and the error text as they are. A function's exception with a status of 500 or more is written with its stack</td>
+</tr>
+<tr>
+<td style="text-align: left;">An outbound HTTP exchange</td>
+<td style="text-align: left;">The HTTP client's DEBUG lines</td>
+<td style="text-align: left;">Writes the URL with its query string, every header and the body. Nothing is masked: DEBUG is a development setting</td>
+</tr>
+<tr>
+<td style="text-align: left;">The input and output of a journaled route</td>
+<td style="text-align: left;">Sent to <code>transaction.journal.recorder</code>, where an installation provides one</td>
+<td style="text-align: left;">Never logs them; the recorder gets whole payloads</td>
+</tr>
+</tbody>
+</table>
+<h3 id="log-content-declared">What is declared and not masked<a class="headerlink" href="#log-content-declared" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Where a credential travels.</strong> In a request header: an access token or an API key. The engine leaves a query
+  string out of its lines, and that does not make a query string a safe place: a proxy, a gateway and the
+  provider's own access log write it too.</li>
+<li><strong>A path.</strong> A path parameter, and a secret inside a URL's path, are written as they are - in the trace path and
+  in every URL that the engine writes.</li>
+<li><strong>A payload.</strong> The engine does not know what a body holds. The HTTP client's DEBUG lines write it, and a
+  journaled route's input and output go to the installation's recorder.</li>
+<li><strong>An error text.</strong> An exception's message and stack are logged, and the message is the <code>exception</code> of the trace
+  record and of an exported span, as their author wrote them.</li>
+<li><strong>The application's own values.</strong> What you pass to <code>annotateTrace</code> and to <code>updateContext</code>, a trace path that you
+  set yourself, and every line of your own.</li>
+<li><strong>The level.</strong> DEBUG is a development setting. <code>LOG_LEVEL=DEBUG</code> is the root level of the shipped log4j2 files,
+  so it turns on the HTTP client's lines above for every outbound call, and the DEBUG lines of every library
+  (<a href="../actuators-and-http-client/#customize-log4j-configuration">Customize log4j configuration</a>).</li>
+<li><strong>The trace record.</strong> The level does not decide whether it is written; a request's <code>tracing</code> flag does
+  (<a href="#metrics">What a trace records</a>).</li>
+<li><strong>The libraries' own lines</strong> - the Kafka, Redis and PostgreSQL clients and the HTTP stack among them - and the
+  retention and masking of your telemetry backend.</li>
+<li><strong>Lines that name a person on purpose.</strong> The operator of a manual job run of the mini-scheduler, and the user
+  who suspends or resumes an application instance, are written for an audit.</li>
+<li><strong>What the elective filter reaches.</strong> The <a href="../log-masking/">log-masking</a> extension applies rules of your own to
+  a line before an appender writes it. Nothing is masked until an installation adopts it, and it has limits of
+  its own (<a href="../log-masking/#reach">What it reads, and what it does not reach</a>).</li>
+</ul>
+<p>For a graph, <a href="../knowledge-graph/skills-reference/#credentials">Credentials - security by design</a> says the same
+from the designer's side: a credential in a graph's state is not the issue, and one in the application log is.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../build-test-deploy/">Build, Test &amp; Deploy</a> — enabling tracing and the forwarder hook.</li>
 <li><a href="../configuration-reference/#observability">Configuration Reference</a> — the <code>trace.*</code> and <code>otel.*</code> keys.</li>
 <li><a href="#live-tracing">Code-level tracing with an agent</a> — the OneAgent invocation observer.</li>
 <li><a href="../reserved-names-and-headers/">Reserved Names &amp; Headers</a> — <code>distributed.trace.forwarder</code>, <code>traceparent</code>.</li>
+<li><a href="../log-masking/">Log Masking</a> — the elective filter that applies rules of your own to a line.</li>
 <li><a href="../architecture/">Architecture Overview</a> — the three layers the span tree mirrors.</li>
 </ul>
 

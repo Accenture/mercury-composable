@@ -4919,6 +4919,12 @@ settings — one credential for broker and registry), <code>STATIC_TOKEN</code> 
 <code>basic.auth.credentials.source=USER_INFO</code> for basic authentication. Keep secrets in environment
 variables via the <code>${ENV_VAR}</code> substitution; the shipped template is fully commented out, so an
 unauthenticated registry (like the local mock) keeps working with zero configuration.</p>
+<p><strong>What the codec writes when it starts.</strong> One INFO line, <code>Schema codec ready</code>, names the registry URL, the key
+prefix and the bearer source, and never a client secret or a token. The URL passes through the engine's rule for
+a URL that it writes: a user id and password in the registry URL are written as <code>***</code>, and a query string is left
+out. That matters for <code>basic.auth.credentials.source=URL</code>, with which the Confluent client reads the basic
+credentials from the registry URL itself. Prefer <code>USER_INFO</code>, which keeps them out of the URL
+(<a href="../observability/#log-content">What the log holds, and what the engine masks</a>).</p>
 <h3 id="schema-produce">Produce: subject-driven<a class="headerlink" href="#schema-produce" title="Permanent link">&para;</a></h3>
 <p><code>simple.kafka.notification</code> serializes the body into the wire format when you supply a <code>subject</code> header:</p>
 <table>

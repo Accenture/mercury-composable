@@ -3497,7 +3497,10 @@
 - [ ] The file is YAML 1.2.2 without the additional syntax of YAML 1.1: a boolean is <code>true</code> or <code>false</code>
       (never <code>yes</code>, <code>no</code>, <code>on</code>, <code>off</code>), a number is a plain decimal (<code>30</code>, never <code>030</code>, <code>3_0</code> or
       <code>1:30</code>), text that could be read as one of those is quoted, and there is no merge key <code>&lt;&lt;</code>
-      (<a href="../../configuration-reference/#yaml-1-2-2">why</a>).</p>
+      (<a href="../../configuration-reference/#yaml-1-2-2">why</a>).
+- [ ] A credential travels in a request header, never in the <code>url</code> or in a query string: the trace path of
+      a request is its method and its path, and a path parameter is written to the log as it is
+      (<a href="../../observability/#log-content">what the log holds</a>).</p>
 </blockquote>
 <h2 id="example">Worked example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
 <p>The canonical example below covers all three binding forms — a flow-backed endpoint with
