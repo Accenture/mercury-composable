@@ -100,9 +100,33 @@
   both MERGED 2026-12-05. Record: 2026-12-05-000628.md. What the client's `exec_time` holds was ruled and
   built after it, as a change of its own and no part of this sprint: #716, squash `34cb8a3ed`, and mercury #445,
   merge `fafc7ffb` (its Increment 233), both MERGED 2026-12-05 (2026-12-05-004003.md).
-  **Next:** WP8, the packs, starting with a failing test; a live drive; then
-  promotion to an ADR ([[conv-proposals-not-in-adr-ledger]]). Not surveyed yet: the packs' lines, which is the
-  first step of their work package, and the libraries' own lines. Answered (the maintainer, 2026-12-04): `Set-Cookie` is
+  **WP8, the packs (the maintainer, 2026-12-06: "please proceed with WP8 for the language packs"): BUILT in
+  both packs, test first, on two stacked branches each, OPENED on the maintainer's word ("Yes, open
+  them") and all four MERGED 2026-12-06.** mercury-python: `ea4f3ef` on `fix/log-credential-hardening`, #100, and `e0b11e4` on
+  `feat/log-masking-extension`, #101. mercury-nodejs: `6db4358`, #160, and `40d40a5`, #161, on branches of the
+  same names. **The merges:** #100 `67b8fb2`, #160 `673c06f`, then #101 `94743d9` and #161 `91bdb4f`, the
+  two drafts after GitHub moved their base to `main` and they were marked ready on the maintainer's word.
+  #101's commit is
+  `67aa942`: the type check of its Python 3.11 job failed on the hook's filter type, which now follows the
+  running Python. The first change in each pack: the trace path at its REST edge, the
+  URL function (`mask_url()`, `maskUrl()`) on the shared vectors, the lines that wrote a URL, the trace record
+  at any level, and an endpoint with a user id and a password refused by the engines' text. The second: the
+  logger's hook (`add_log_filter()`, `setLogWriter()`) and `extensions/log-masking` on the shared vectors and
+  the engines' sample file. The four repositories hold the two vector files and the sample byte for byte.
+  **Found by the packs' survey:** the Node.js runtime's `fetch` refuses a URL with a user id and a password
+  by a text that holds the whole URL, the twin of what section 2.9 found for the Java client; and the Python
+  host wrote the HTTP library's access line for every request, query string included, a line that no code of
+  the pack writes and that only a run showed. **Ruled (the maintainer, 2026-12-06): "Your notes about OTLP
+  and MCP. Both of these protocols do not use plain user id and password encoded in URL so it should not be a
+  security issue."** So no refusal is built for an MCP server `url`, and the packs' refusal of such an OTLP
+  endpoint stays as merged - that it stays is my reading. **Still left for the maintainer's ruling,** in each
+  pack's thread (`log-credential-hardening-python`, `log-credential-hardening-nodejs`): `ask.graphs` and
+  `ask.reply.url`, masked and not refused; a structured error body in the line for a function that fails
+  with no caller waiting. **The spec's section 3.11 has no "Built" note yet:** it
+  is a tracked file, so the note goes with the next pull request of this repository. Records: 2026-12-06-161356.md in
+  mercury-python, 2026-12-06-161509.md in mercury-nodejs, 2026-12-06-161603.md here.
+  **Next:** a live drive; then
+  promotion to an ADR ([[conv-proposals-not-in-adr-ledger]]). Not surveyed: the libraries' own lines. Answered (the maintainer, 2026-12-04): `Set-Cookie` is
   one of the always-masked base, although the guides name `log-response-headers` as the way a graph reads a
   provider's response headers; a graph that carries a session cookie uses a fetch feature of its own.
   - origin: 2026-12-01-023831
