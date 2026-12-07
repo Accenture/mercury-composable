@@ -73,11 +73,7 @@ class HttpClientExecTimeTest extends TestBase {
     static void startPeer() throws IOException {
         peer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         peer.createContext("/slow", exchange -> {
-            try {
-                Thread.sleep(PEER_DELAY_MS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            Utility.getInstance().sleep(PEER_DELAY_MS);
             byte[] body = "{\"hello\":\"world\"}".getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("content-type", "application/json");
             exchange.sendResponseHeaders(200, body.length);

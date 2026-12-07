@@ -86,6 +86,23 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    it saw a fraction of a millisecond, and the record is written when the client has its answer, so it arrives later
    than it did.
 
+3. **A local SonarQube and IDE inspection round on this release's code (2026-12-06): code smells closed; no behaviour
+   change for the lines that the engine's loggers write.** In `extensions/log-masking` the rewrite policy no longer
+   calls two methods that log4j2 deprecates. `Log4jLogEvent.Builder.setThrownProxy` does nothing since log4j2 2.25.0 -
+   the engine builds on 2.26.1 - so its two calls are gone. The pattern of a message is read from the two kinds of
+   message that the engine's JSON appenders read one from, a parameterized message and the event that log4j2 reuses,
+   and no longer through `Message.getFormat()`, which log4j2 deprecates because its meaning differs between
+   implementations; a message of another class whose own format is `{}` is masked as the text that an appender writes
+   for it. In `MaskingRules` the constant of the `rules` key no longer differs from the field of that name by case
+   alone. `WorkerHandler.recordDeferredTrace` reads the claim of a record as the claim it is and sends the record from
+   a method of its own. In the test scope: a test that polls waits through `Utility.sleep`; helper parameters that
+   always held one value are constants; the two tests of `LogMaskingStartupTest` for rules that could not be read are
+   one parameterized test; `assertNull` and `assertFalse` stand where a comparison with null and a negation stood; and
+   `LogMaskingPolicyTest` gains three tests of an event that is built by hand - the shape of a line in an application
+   that runs without log4j2's thread locals, a web application for one - which the tests that log through a logger do
+   not reach. The IDE's grammar check asked for "the best effort" in four comments: they keep "a best effort", which
+   says something else, and a fifth comment keeps the configured value that it quotes. **Upgrade note:** none.
+
 ### Security
 
 1. **The trace path of an inbound HTTP request holds no query string (RFC-0019).** The REST edge built the trace

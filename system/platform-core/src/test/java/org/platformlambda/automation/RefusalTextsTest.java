@@ -101,7 +101,7 @@ class RefusalTextsTest extends TestBase {
     }
 
     @Test
-    void aRefusedCookieIsNamedWithoutItsValue() throws InterruptedException {
+    void aRefusedCookieIsNamedWithoutItsValue() {
         AsyncHttpRequest request = new AsyncHttpRequest();
         try (LogCapture capture = new LogCapture(AsyncHttpRequest.class)) {
             // the encoder's own message repeats a value whose wrapping quotes are not balanced

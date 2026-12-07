@@ -82,7 +82,7 @@ class MaskedUrlSitesTest extends TestBase {
     @Test
     void theTracePathIsCutAtAFragment() throws IOException {
         // a browser sends no fragment, so the request line is written by hand
-        String response = rawGet("/api/trace/path/100#top");
+        String response = rawGetWithFragment();
         var found = TRACE_PATH.matcher(response);
         assertTrue(found.find(), response);
         assertEquals("GET /api/trace/path/100", found.group(1));
@@ -124,7 +124,7 @@ class MaskedUrlSitesTest extends TestBase {
     }
 
     @Test
-    void anEventOverHttpFailureLineMasksItsTarget() throws InterruptedException {
+    void anEventOverHttpFailureLineMasksItsTarget() {
         // event-over-http.yaml maps this route to a target with a query string
         try (LogCapture capture = new LogCapture(EventEmitter.class)) {
             EventEmitter.getInstance().send(new EventEnvelope().setTo("mock.masked.target").setBody("hello"));
@@ -134,7 +134,7 @@ class MaskedUrlSitesTest extends TestBase {
     }
 
     @Test
-    void aRestEntryLineMasksItsRelayTarget() throws InterruptedException {
+    void aRestEntryLineMasksItsRelayTarget() {
         RoutingEntry routing = RoutingEntry.getInstance();
         String written = MASKED_HOST + port;
         try (LogCapture capture = new LogCapture(RoutingEntry.class)) {
@@ -150,7 +150,7 @@ class MaskedUrlSitesTest extends TestBase {
     }
 
     @Test
-    void theWebSocketClientLinesMaskTheirTargets() throws InterruptedException {
+    void theWebSocketClientLinesMaskTheirTargets() {
         // the first target is not a URI, the second is refused for its protocol: the client tries
         // them five seconds apart, and nothing is connected before it is closed
         PersistentWsClient client = new PersistentWsClient((headers, input, instance) -> null,
@@ -170,10 +170,11 @@ class MaskedUrlSitesTest extends TestBase {
         }
     }
 
-    private String rawGet(String target) throws IOException {
+    /** A GET of the probe endpoint whose request line ends with a fragment. */
+    private String rawGetWithFragment() throws IOException {
         try (Socket socket = new Socket("127.0.0.1", port)) {
             socket.setSoTimeout((int) WAIT_MS);
-            String request = "GET " + target + " HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+            String request = "GET /api/trace/path/100#top HTTP/1.1\r\nHost: 127.0.0.1\r\n"
                     + "Accept: application/json\r\nConnection: close\r\n\r\n";
             socket.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
             socket.getOutputStream().flush();

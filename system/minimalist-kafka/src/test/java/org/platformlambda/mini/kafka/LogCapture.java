@@ -25,6 +25,7 @@ import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.apache.logging.log4j.core.config.Property;
+import org.platformlambda.core.util.Utility;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -61,9 +62,8 @@ public class LogCapture extends AbstractAppender implements AutoCloseable {
      * @param text that the line holds
      * @param waitMs the longest time to wait for the line
      * @return the line, or an empty text when none arrived in time
-     * @throws InterruptedException when the wait is interrupted
      */
-    public String await(String text, long waitMs) throws InterruptedException {
+    public String await(String text, long waitMs) {
         long deadline = System.currentTimeMillis() + waitMs;
         while (true) {
             for (String line : lines) {
@@ -74,7 +74,7 @@ public class LogCapture extends AbstractAppender implements AutoCloseable {
             if (System.currentTimeMillis() >= deadline) {
                 return "";
             }
-            Thread.sleep(POLL_INTERVAL_MS);
+            Utility.getInstance().sleep(POLL_INTERVAL_MS);
         }
     }
 

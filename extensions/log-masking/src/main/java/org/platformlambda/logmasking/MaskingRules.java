@@ -18,6 +18,7 @@
 
 package org.platformlambda.logmasking;
 
+import org.jspecify.annotations.NonNull;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -63,12 +64,12 @@ public final class MaskingRules {
     private static final String FILEPATH = "file:";
     private static final String MASKING = "masking";
     private static final String MAX_LENGTH = "max.length";
-    private static final String RULES = "rules";
+    private static final String RULES_TAG = "rules";
     private static final String NAME = "name";
     private static final String PATTERN = "pattern";
     private static final String REPLACEMENT = "replacement";
     private static final String IGNORE_CASE = "ignore.case";
-    private static final List<String> SECTION_KEYS = List.of(MAX_LENGTH, RULES);
+    private static final List<String> SECTION_KEYS = List.of(MAX_LENGTH, RULES_TAG);
     private static final List<String> RULE_KEYS = List.of(NAME, PATTERN, REPLACEMENT, IGNORE_CASE);
     private static final int MAX_DEPTH = 64;
     private static final String DEPTH_MARK = "[log-masking: nested deeper than " + MAX_DEPTH + " levels]";
@@ -147,13 +148,13 @@ public final class MaskingRules {
         }
         refuseOtherKeys(section, SECTION_KEYS, origin + "'" + MASKING);
         int maxLength = maxLengthOf(section.get(MAX_LENGTH), origin);
-        if (!(section.get(RULES) instanceof List<?> entries) || entries.isEmpty()) {
-            throw new IllegalArgumentException(origin + "'" + MASKING + "." + RULES + "' must hold at least "
+        if (!(section.get(RULES_TAG) instanceof List<?> entries) || entries.isEmpty()) {
+            throw new IllegalArgumentException(origin + "'" + MASKING + "." + RULES_TAG + "' must hold at least "
                     + "one rule");
         }
         List<Rule> rules = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
-            rules.add(ruleOf(entries.get(i), "'" + MASKING + "." + RULES + "[" + i + "]", origin));
+            rules.add(ruleOf(entries.get(i), "'" + MASKING + "." + RULES_TAG + "[" + i + "]", origin));
         }
         return new MaskingRules(rules, maxLength);
     }
@@ -303,7 +304,7 @@ public final class MaskingRules {
     /** @return the rules as they were read, one line: two sets of rules are the same when this is */
     @Override
     public String toString() {
-        return MAX_LENGTH + "=" + maxLength + "; " + RULES + "=" + rules;
+        return MAX_LENGTH + "=" + maxLength + "; " + RULES_TAG + "=" + rules;
     }
 
     private record Rule(String name, Pattern pattern, String replacement) {
@@ -345,7 +346,7 @@ public final class MaskingRules {
         }
 
         @Override
-        public String toString() {
+        public @NonNull String toString() {
             boolean ignoreCase = (pattern.flags() & Pattern.CASE_INSENSITIVE) != 0;
             return name + "|" + pattern.pattern() + "|" + IGNORE_CASE + "=" + ignoreCase + "|" + replacement;
         }

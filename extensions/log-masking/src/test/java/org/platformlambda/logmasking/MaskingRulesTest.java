@@ -26,12 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * What the rules do in this runtime beside the shared vectors: where a rule file is read from, the
@@ -113,7 +108,7 @@ class MaskingRulesTest {
         }
         String written = String.valueOf(rules.maskValues(value));
         assertTrue(written.contains("[log-masking: nested deeper than 64 levels]"), written);
-        assertTrue(!written.contains(ADDRESS), written);
+        assertFalse(written.contains(ADDRESS), written);
     }
 
     @Test
