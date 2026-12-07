@@ -457,7 +457,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: working | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-07 | uses: 2 | tier: active | origin: 2026-12-06-171610 -->
 
 - **A flow's timeout is larger than the timeout of the task that waits for it (the maintainer, 2026-12-01; #705,
   squash `3434c6be6`, and the Rust twin mercury #439, merge `575a9800`, both MERGED the same day).** `graph.extension` gave a synchronous target's flow exactly the deadline the node
@@ -528,7 +528,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-06 | uses: 101 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-07 | uses: 102 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -661,8 +661,17 @@
     (`PubSubManager.startProducer`). S3077 exempts primitives, enums, `String` and the JDK's immutable value types
     and reports every other `volatile` reference, sound double-checked locking included (`SkillSnapshot`). The
     "sonar.java.libraries is empty" warning is a scanner setting, not a finding in this code.
+  - **The local scan of the RFC-0019 code (2026-12-06):** a deprecated call is answered from the library's
+    source - `Log4jLogEvent.Builder.setThrownProxy` does nothing since log4j2 2.25.0, and `Message.getFormat()` is
+    deprecated on the interface only, so the pattern is read from `ParameterizedMessage` and `MutableLogEvent`,
+    as `JsonLogger` reads it. "Calls to boolean method are always inverted": make one call positive (a guard
+    around an extracted method), never rename a compare-and-set. A helper that returns an `AutoCloseable` it does
+    not own reads as a resource that is never closed: let the helper do the work and keep the object in a local.
+    S5976, look-alike tests: one `@ParameterizedTest`, which needs `junit-jupiter-params` in test scope, under the
+    name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
+    the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-06 | uses: 51 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-07 | uses: 52 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -675,7 +684,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-06 | uses: 53 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-07 | uses: 54 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
