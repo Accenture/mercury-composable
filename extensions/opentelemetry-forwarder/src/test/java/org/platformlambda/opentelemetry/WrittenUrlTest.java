@@ -32,7 +32,7 @@ class WrittenUrlTest {
     private static final String ENDPOINT = "otel.exporter.otlp.endpoint";
 
     @Test
-    void theStartUpLineMasksTheEndpoint() throws InterruptedException {
+    void theStartUpLineMasksTheEndpoint() {
         // a system property takes the place of the configured value for this test
         String saved = System.getProperty(ENDPOINT);
         System.setProperty(ENDPOINT, "http://someone:placeholder@127.0.0.1:8299/api/v2/otlp/v1/traces?view=full");

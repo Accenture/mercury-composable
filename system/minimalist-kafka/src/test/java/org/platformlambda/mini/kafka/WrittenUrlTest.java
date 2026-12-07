@@ -56,7 +56,7 @@ class WrittenUrlTest {
     }
 
     @Test
-    void theSchemaCodecLineMasksTheRegistryUrl() throws InterruptedException {
+    void theSchemaCodecLineMasksTheRegistryUrl() {
         try (LogCapture capture = new LogCapture(SchemaCodec.class)) {
             // no call is made against this URL: only the line the codec writes is under test
             SchemaCodec codec = SchemaCodec.fromConfig(new NoConfig(),
@@ -68,7 +68,7 @@ class WrittenUrlTest {
     }
 
     @Test
-    void theAllowListLineMasksTheTokenEndpoint() throws InterruptedException {
+    void theAllowListLineMasksTheTokenEndpoint() {
         try (LogCapture capture = new LogCapture(OAuthUrlAllowList.class)) {
             OAuthUrlAllowList.register("https://" + USER_INFO + "@login.example.com/oauth2/token?tenant=demo");
             String line = capture.await("OAuth token endpoint allow-listed: ", 0);

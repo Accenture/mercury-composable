@@ -23,6 +23,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
+import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.message.ParameterizedMessage;
 import org.apache.logging.log4j.message.SimpleMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,6 +35,7 @@ import org.platformlambda.core.serializers.SimpleMapper;
 import org.platformlambda.core.system.AutoStart;
 import org.platformlambda.core.system.Platform;
 import org.platformlambda.core.system.PostOffice;
+import org.platformlambda.core.util.Utility;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,12 +51,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The rewrite policy at work in the three log4j2 files that the module ships, with the sample rules:
@@ -184,7 +182,7 @@ class LogMaskingPolicyTest {
             PostOffice po = new PostOffice("unit.test", "40100", TRACE_PATH);
             EventEnvelope response = po.request(new EventEnvelope().setTo(ROUTE).setBody("hello"), WAIT_MS).get();
             assertEquals(200, response.getStatus());
-            Map<String, Object> written = capture.awaitTraceRecord(ROUTE, WAIT_MS);
+            Map<String, Object> written = capture.awaitTraceRecord();
             assertFalse(written.isEmpty(), "no trace record of " + ROUTE + " was written");
             Map<?, ?> message = assertInstanceOf(Map.class, written.get(MESSAGE));
             Map<?, ?> trace = assertInstanceOf(Map.class, message.get("trace"));
@@ -252,7 +250,7 @@ class LogMaskingPolicyTest {
         assertEquals(4, status.rules());
         assertEquals(8192, status.maxLength());
         assertEquals(RULES, status.location());
-        assertEquals(null, status.refusal());
+        assertNull(status.refusal());
     }
 
     @Test
@@ -289,9 +287,55 @@ class LogMaskingPolicyTest {
         assertEquals(4, status.rules());
     }
 
+    @Test
+    void aStructuredMessageOfAnEventBuiltByHandStaysStructured() {
+        // the shape of a line in an application that runs without log4j2's thread locals, a web
+        // application for one: the event holds a parameterized message, and is not a reused event
+        LogMasking policy = LogMasking.createPolicy(RULES);
+        Map<String, Object> content = Map.of("user", ADDRESS, "attempt", 2);
+        Message written = policy.rewrite(eventOf(new ParameterizedMessage("{}", content), null)).getMessage();
+        ParameterizedMessage structured = assertInstanceOf(ParameterizedMessage.class, written);
+        assertEquals("{}", structured.getFormat());
+        assertEquals(Map.of("user", MASKED_ADDRESS, "attempt", 2), structured.getParameters()[0]);
+        // the application's own map is the one it was
+        assertEquals(ADDRESS, content.get("user"));
+    }
+
+    @Test
+    void aMapInAMessageOfAnotherPatternIsMaskedAsText() {
+        LogMasking policy = LogMasking.createPolicy(RULES);
+        Message message = new ParameterizedMessage("signed in: {}", Map.of("user", ADDRESS));
+        Message written = policy.rewrite(eventOf(message, null)).getMessage();
+        assertInstanceOf(SimpleMessage.class, written);
+        assertEquals("signed in: {user=" + MASKED_ADDRESS + "}", written.getFormattedMessage());
+    }
+
+    @Test
+    void theExceptionOfAnEventBuiltByHandIsMaskedAndAWithheldLineHasNone() {
+        var failure = new IllegalStateException("login failed for " + ADDRESS);
+        LogEvent event = eventOf(new SimpleMessage("unable to sign in"), failure);
+        LogEvent rewritten = LogMasking.createPolicy(RULES).rewrite(event);
+        assertEquals("unable to sign in", rewritten.getMessage().getFormattedMessage());
+        // a stand-in that prints as the exception does, with the masked text and its own frames
+        assertNotSame(failure, rewritten.getThrown());
+        assertEquals("java.lang.IllegalStateException: login failed for " + MASKED_ADDRESS,
+                rewritten.getThrown().toString());
+        assertArrayEquals(failure.getStackTrace(), rewritten.getThrown().getStackTrace());
+        // the application's own exception is the one it was
+        assertEquals("login failed for " + ADDRESS, failure.getMessage());
+        // rules that could not be read: the line is withheld, and its exception with it
+        LogEvent withheld = LogMasking.createPolicy("classpath:/no-such-rules.yaml").rewrite(event);
+        assertNull(withheld.getThrown());
+        assertFalse(withheld.getMessage().getFormattedMessage().contains("unable to sign in"));
+    }
+
     private static LogEvent eventOf(String text) {
+        return eventOf(new SimpleMessage(text), null);
+    }
+
+    private static LogEvent eventOf(Message message, Throwable thrown) {
         return Log4jLogEvent.newBuilder().setLoggerName(THIS_CLASS).setLevel(Level.INFO)
-                .setMessage(new SimpleMessage(text)).build();
+                .setMessage(message).setThrown(thrown).build();
     }
 
     /**
@@ -307,16 +351,19 @@ class LogMaskingPolicyTest {
             System.setOut(new PrintStream(buffer, true, StandardCharsets.UTF_8));
             // a console appender keeps the stream it started with for as long as a configuration with a
             // console is in force, so a configuration without one comes first
-            context().setConfigLocation(locationOf(JSON_FORMAT));
-            context().setConfigLocation(locationOf(shippedFile));
+            configure(locationOf(JSON_FORMAT));
+            configure(locationOf(shippedFile));
         }
 
         private static URI locationOf(String shippedFile) throws URISyntaxException {
             return Objects.requireNonNull(LogMasking.class.getResource(shippedFile)).toURI();
         }
 
-        private static LoggerContext context() {
-            return (LoggerContext) LogManager.getContext(false);
+        /** Puts a configuration in force; with no location, the default one. */
+        private static void configure(URI location) {
+            // the context is the one log4j2 keeps for the application: it is not this test's to close
+            var context = (LoggerContext) LogManager.getContext(false);
+            context.setConfigLocation(location);
         }
 
         String text() {
@@ -333,20 +380,21 @@ class LogMaskingPolicyTest {
                     .findFirst().orElseThrow(() -> new AssertionError("no record with '" + part + "' in:\n" + text()));
         }
 
-        Map<String, Object> awaitTraceRecord(String service, long waitMs) throws InterruptedException {
-            long deadline = System.currentTimeMillis() + waitMs;
+        /** The trace record of the test's function, or an empty map when none arrived in time. */
+        Map<String, Object> awaitTraceRecord() {
+            long deadline = System.currentTimeMillis() + WAIT_MS;
             while (true) {
                 for (Map<String, Object> written : records()) {
                     if (written.get(MESSAGE) instanceof Map<?, ?> message
                             && message.get("trace") instanceof Map<?, ?> trace
-                            && service.equals(trace.get("service"))) {
+                            && ROUTE.equals(trace.get("service"))) {
                         return written;
                     }
                 }
                 if (System.currentTimeMillis() >= deadline) {
                     return Map.of();
                 }
-                Thread.sleep(POLL_INTERVAL_MS);
+                Utility.getInstance().sleep(POLL_INTERVAL_MS);
             }
         }
 
@@ -373,8 +421,8 @@ class LogMaskingPolicyTest {
             System.setOut(original);
             // the same two steps back, so that the console of the default configuration writes to the
             // standard output again
-            context().setConfigLocation(locationOf(JSON_FORMAT));
-            context().setConfigLocation(null);
+            configure(locationOf(JSON_FORMAT));
+            configure(null);
         }
     }
 }

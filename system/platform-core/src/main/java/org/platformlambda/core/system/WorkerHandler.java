@@ -206,9 +206,12 @@ public class WorkerHandler {
      * @param execTime the time the work took, in milliseconds
      */
     public static void recordDeferredTrace(TraceInfo trace, String from, float execTime) {
-        if (trace == null || trace.id == null || trace.path == null || !trace.claimRecord()) {
-            return;
+        if (trace != null && trace.id != null && trace.path != null && trace.claimRecord()) {
+            sendDeferredTrace(trace, from, execTime);
         }
+    }
+
+    private static void sendDeferredTrace(TraceInfo trace, String from, float execTime) {
         try {
             float rounded = Float.parseFloat(String.format(java.util.Locale.US, "%.3f", Math.max(0.0f, execTime)));
             Map<String, Object> payload = new HashMap<>();

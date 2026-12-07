@@ -20,6 +20,8 @@ package org.platformlambda.logmasking;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -44,16 +46,11 @@ class LogMaskingStartupTest {
         LogMaskingStartup.onRefusal(() -> { });
     }
 
-    @Test
-    void rulesThatCouldNotBeReadStopTheStart() {
-        LogMasking.createPolicy("classpath:/refused-rules.yaml");
-        new LogMaskingStartup().start(new String[0]);
-        assertEquals(1, stopped.get());
-    }
-
-    @Test
-    void aRuleFileThatIsNotThereStopsTheStart() {
-        LogMasking.createPolicy("classpath:/no-such-rules.yaml");
+    /** A pattern that does not compile, and a rule file that is not there. */
+    @ParameterizedTest
+    @ValueSource(strings = {"classpath:/refused-rules.yaml", "classpath:/no-such-rules.yaml"})
+    void rulesThatCouldNotBeReadStopTheStart(String rules) {
+        LogMasking.createPolicy(rules);
         new LogMaskingStartup().start(new String[0]);
         assertEquals(1, stopped.get());
     }

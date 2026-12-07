@@ -91,7 +91,7 @@ class RefusalsAndSmallLinesTest {
     }
 
     @Test
-    void anAbortedTraversalWritesTheStatusAndTheErrorText() throws TimeoutException, InterruptedException {
+    void anAbortedTraversalWritesTheStatusAndTheErrorText() throws TimeoutException {
         try (LogCapture capture = new LogCapture(GraphExecutor.class)) {
             EventEnvelope response = runGraph(GRAPH, "text");
             assertEquals(409, response.getStatus(), String.valueOf(response.getBody()));
@@ -101,7 +101,7 @@ class RefusalsAndSmallLinesTest {
     }
 
     @Test
-    void aStructuredErrorBodyIsNamedByItsKindAndSize() throws TimeoutException, InterruptedException {
+    void aStructuredErrorBodyIsNamedByItsKindAndSize() throws TimeoutException {
         try (LogCapture capture = new LogCapture(GraphExecutor.class)) {
             EventEnvelope response = runGraph(GRAPH, "map");
             assertEquals(422, response.getStatus(), String.valueOf(response.getBody()));
@@ -123,7 +123,7 @@ class RefusalsAndSmallLinesTest {
     }
 
     @Test
-    void theExceptionHandlerNamesAStructuredErrorBodyByItsKindAndSize() throws TimeoutException, InterruptedException {
+    void theExceptionHandlerNamesAStructuredErrorBodyByItsKindAndSize() throws TimeoutException {
         // a node of a built-in skill that fails writes no aborted record: the graph's exception handler
         // writes the failure, where the application runs with app.env=dev, the default
         try (LogCapture capture = new LogCapture(GraphExceptionHandler.class)) {
@@ -143,7 +143,7 @@ class RefusalsAndSmallLinesTest {
     }
 
     @Test
-    void theExceptionHandlerWritesAnErrorTextAndItsStack() throws InterruptedException {
+    void theExceptionHandlerWritesAnErrorTextAndItsStack() {
         GraphExceptionHandler handler = new GraphExceptionHandler();
         try (LogCapture capture = new LogCapture(GraphExceptionHandler.class)) {
             handler.handleEvent(Map.of(), Map.of("status", 500, "message", "the provider is away",
@@ -168,7 +168,7 @@ class RefusalsAndSmallLinesTest {
     }
 
     @Test
-    void anEventOfAnUnknownTypeIsNamedByItsType() throws InterruptedException {
+    void anEventOfAnUnknownTypeIsNamedByItsType() {
         Map<String, String> headers = Map.of(WsEnvelope.TYPE, "unit-kind", WsEnvelope.ROUTE, "ws.900003.1.in",
                 WsEnvelope.TOKEN, "placeholder-token", WsEnvelope.QUERY, "key=placeholder");
         try (LogCapture capture = new LogCapture(GraphUserInterface.class)) {

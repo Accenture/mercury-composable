@@ -29,6 +29,7 @@ import org.platformlambda.common.TestBase;
 import org.platformlambda.core.logging.JsonLogger;
 import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.system.PostOffice;
+import org.platformlambda.core.util.Utility;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
@@ -61,7 +62,7 @@ class TraceRecordLevelTest extends TestBase {
             EventEnvelope request = new EventEnvelope().setTo(HELLO_WORLD).setBody("hello");
             EventEnvelope response = po.request(request, WAIT_MS).get();
             assertEquals(200, response.getStatus());
-            Map<String, Object> written = capture.await(HELLO_WORLD, WAIT_MS);
+            Map<String, Object> written = capture.awaitRecord();
             assertFalse(written.isEmpty(), "no trace record was written while its logger was off");
             // the record is the line it was: its level, and its source the function that writes it
             assertEquals("INFO", written.get("level"));
@@ -99,20 +100,21 @@ class TraceRecordLevelTest extends TestBase {
             lines.add(getJson(event));
         }
 
-        Map<String, Object> await(String service, long waitMs) throws InterruptedException {
-            long deadline = System.currentTimeMillis() + waitMs;
+        /** The trace record of the test's request, or an empty map when none arrived in time. */
+        Map<String, Object> awaitRecord() {
+            long deadline = System.currentTimeMillis() + WAIT_MS;
             while (true) {
                 for (Map<String, Object> line : lines) {
                     if (line.get("message") instanceof Map<?, ?> message
                             && message.get("trace") instanceof Map<?, ?> trace
-                            && service.equals(trace.get("service")) && TRACE_PATH.equals(trace.get("path"))) {
+                            && HELLO_WORLD.equals(trace.get("service")) && TRACE_PATH.equals(trace.get("path"))) {
                         return line;
                     }
                 }
                 if (System.currentTimeMillis() >= deadline) {
                     return Map.of();
                 }
-                Thread.sleep(POLL_INTERVAL_MS);
+                Utility.getInstance().sleep(POLL_INTERVAL_MS);
             }
         }
 

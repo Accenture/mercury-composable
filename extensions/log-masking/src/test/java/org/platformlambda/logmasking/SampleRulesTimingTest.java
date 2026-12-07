@@ -17,6 +17,7 @@
  */
 package org.platformlambda.logmasking;
 
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -41,16 +42,7 @@ class SampleRulesTimingTest {
         MaskingRules rules = MaskingRules.load(SAMPLE);
         int length = rules.maxLength();
         assertEquals(8192, length);
-        Map<String, String> provoking = new LinkedHashMap<>();
-        provoking.put("letters and no @", "a".repeat(length));
-        provoking.put("an @ after every letter", "a@".repeat(length / 2));
-        provoking.put("a domain without an end", "a@" + "a.".repeat(length / 2 - 1));
-        provoking.put("Bearer and spaces", "Bearer" + " ".repeat(length - 6));
-        provoking.put("a name and spaces", "password" + " ".repeat(length - 8));
-        provoking.put("a name again and again", "password=".repeat(length / 9));
-        provoking.put("quotes", "token\"'".repeat(length / 7));
-        provoking.put("groups of four digits", "0000 ".repeat(length / 5));
-        provoking.put("digits", "0".repeat(length));
+        Map<String, String> provoking = createProvoking(length);
         List<String> slow = new ArrayList<>();
         for (var entry : provoking.entrySet()) {
             long best = Long.MAX_VALUE;
@@ -64,5 +56,19 @@ class SampleRulesTimingTest {
             }
         }
         assertEquals(List.of(), slow);
+    }
+
+    private static @NonNull Map<String, String> createProvoking(int length) {
+        Map<String, String> provoking = new LinkedHashMap<>();
+        provoking.put("letters and no @", "a".repeat(length));
+        provoking.put("an @ after every letter", "a@".repeat(length / 2));
+        provoking.put("a domain without an end", "a@" + "a.".repeat(length / 2 - 1));
+        provoking.put("Bearer and spaces", "Bearer" + " ".repeat(length - 6));
+        provoking.put("a name and spaces", "password" + " ".repeat(length - 8));
+        provoking.put("a name again and again", "password=".repeat(length / 9));
+        provoking.put("quotes", "token\"'".repeat(length / 7));
+        provoking.put("groups of four digits", "0000 ".repeat(length / 5));
+        provoking.put("digits", "0".repeat(length));
+        return provoking;
     }
 }

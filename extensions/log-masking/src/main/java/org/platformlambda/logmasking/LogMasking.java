@@ -25,6 +25,7 @@ import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
 import org.apache.logging.log4j.core.config.plugins.PluginFactory;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
+import org.apache.logging.log4j.core.impl.MutableLogEvent;
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.message.ParameterizedMessage;
 import org.apache.logging.log4j.message.SimpleMessage;
@@ -95,7 +96,7 @@ public final class LogMasking implements RewritePolicy {
     public LogEvent rewrite(LogEvent source) {
         if (rules == null) {
             return new Log4jLogEvent.Builder(source).setMessage(new SimpleMessage(refusal + WITHHELD))
-                    .setThrown(null).setThrownProxy(null).build();
+                    .setThrown(null).build();
         }
         Message message = source.getMessage();
         Message masked = masked(message);
@@ -109,7 +110,7 @@ public final class LogMasking implements RewritePolicy {
             builder.setMessage(masked);
         }
         if (maskedThrown != thrown) {
-            builder.setThrown(maskedThrown).setThrownProxy(null);
+            builder.setThrown(maskedThrown);
         }
         return builder.build();
     }
@@ -123,7 +124,7 @@ public final class LogMasking implements RewritePolicy {
             return null;
         }
         Object[] parameters = message.getParameters();
-        if (ONE_PARAMETER.equals(message.getFormat()) && parameters != null && parameters.length > 0
+        if (ONE_PARAMETER.equals(patternOf(message)) && parameters != null && parameters.length > 0
                 && parameters[0] instanceof Map<?, ?> content) {
             Object written = rules.maskValues(content);
             return written == content ? message : new ParameterizedMessage(ONE_PARAMETER, written);
@@ -131,6 +132,19 @@ public final class LogMasking implements RewritePolicy {
         String text = message.getFormattedMessage();
         String written = rules.mask(text);
         return written == null || written.equals(text) ? message : new SimpleMessage(written);
+    }
+
+    /**
+     * The pattern of a message, for the two kinds that the engine's JSON appenders read one from: a
+     * parameterized message, and the event that log4j2 reuses, which stands in for its own message.
+     * Each defines its {@code getFormat()} as the pattern. The method of the {@code Message}
+     * interface is not asked: it is deprecated, since its meaning differs between implementations.
+     */
+    private static String patternOf(Message message) {
+        if (message instanceof ParameterizedMessage parameterized) {
+            return parameterized.getFormat();
+        }
+        return message instanceof MutableLogEvent reused ? reused.getFormat() : null;
     }
 
     /**

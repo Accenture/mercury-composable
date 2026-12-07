@@ -92,7 +92,7 @@ class WrittenUrlTest {
     }
 
     @Test
-    void theFetcherLinesAndAnnotationsHoldNoQueryString() throws TimeoutException, InterruptedException {
+    void theFetcherLinesAndAnnotationsHoldNoQueryString() throws TimeoutException {
         String traceId = Utility.getInstance().getUuid();
         String written = "GET http://127.0.0.1:" + port + "/api/mdm/profile/100";
         try (LogCapture capture = new LogCapture(GraphApiFetcher.class)) {
@@ -110,7 +110,7 @@ class WrittenUrlTest {
     }
 
     @Test
-    void theServerUrlAnnotationHoldsNoUserIdPasswordOrQueryString() throws TimeoutException, InterruptedException {
+    void theServerUrlAnnotationHoldsNoUserIdPasswordOrQueryString() throws TimeoutException {
         String traceId = Utility.getInstance().getUuid();
         EventEnvelope response = runGraph("unit-test-written-url-2", traceId, Map.of("hello", "world"));
         // an Event-over-HTTP target with a user id and a password is refused before the call, so the
@@ -121,7 +121,7 @@ class WrittenUrlTest {
     }
 
     @Test
-    void theOpenLineOfTheJsonPathSessionHoldsNoQueryString() throws InterruptedException {
+    void theOpenLineOfTheJsonPathSessionHoldsNoQueryString() {
         try (LogCapture capture = new LogCapture(JsonPathHandler.class)) {
             new JsonPathHandler().handleEvent(openEvent("ws.900001.1"), null, 1);
             assertEquals("Started ws.900001.1.in, ws.900001.1.out, ip=127.0.0.1, path=/ws/unit/test, token=unit",
@@ -130,7 +130,7 @@ class WrittenUrlTest {
     }
 
     @Test
-    void theOpenLineOfThePlaygroundSessionHoldsNoQueryString() throws InterruptedException {
+    void theOpenLineOfThePlaygroundSessionHoldsNoQueryString() {
         Platform platform = Platform.getInstance();
         String txPath = "ws.900002.1.out";
         // the function greets the session through its outbound route
@@ -156,8 +156,7 @@ class WrittenUrlTest {
     /**
      * The values of one annotation in the trace records of a trace, once the expected number arrived.
      */
-    private static Set<Object> annotationValues(String traceId, String key, int expected)
-            throws InterruptedException {
+    private static Set<Object> annotationValues(String traceId, String key, int expected) {
         long deadline = System.currentTimeMillis() + TIMEOUT;
         while (true) {
             List<Object> values = ANNOTATED.getOrDefault(traceId, List.of()).stream()
@@ -167,7 +166,7 @@ class WrittenUrlTest {
                 assertEquals(expected, values.size(), "records with the annotation '" + key + "'");
                 return new HashSet<>(values);
             }
-            Thread.sleep(POLL_INTERVAL_MS);
+            Utility.getInstance().sleep(POLL_INTERVAL_MS);
         }
     }
 
