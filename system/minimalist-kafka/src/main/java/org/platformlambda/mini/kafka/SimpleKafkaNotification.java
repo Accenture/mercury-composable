@@ -176,9 +176,6 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
         return publisher;
     }
 
-    // resource: the publisher is the process-wide shared singleton owned by KafkaRuntime,
-    // not a resource this function opens - closing it here would tear it down for everyone
-    @SuppressWarnings("resource")
     @Override
     public Void handleEvent(Map<String, String> headers, EventEnvelope input, int instance) {
         Object body = input.getRawBody();
@@ -226,7 +223,9 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
                 kafkaHeaders.put(KafkaHeaders.OBSERVER_TAG_PREFIX + key, value.getBytes(StandardCharsets.UTF_8)));
         byte[] payload = encode(topic, headers, body, instance);
         // checked last: every caller-input error (missing topic, a non-byte[] schema document) is the
-        // caller's own mistake and must surface ahead of an environment condition
+        // caller's own mistake and must surface ahead of an environment condition. The publisher is the
+        // process-wide singleton that KafkaRuntime owns: it is used here and never closed here, since
+        // closing it would tear it down for everyone
         KafkaRequestPublisher publisher = requirePublisher();
         // this execution's trace context and its start, captured on the worker thread: the answer is sent
         // after this method has returned, and by then the context cannot be looked up
