@@ -90,7 +90,10 @@ producer, each route's **elastic queue** holds the first events in memory and sp
 per-route append-only segment files under the temp directory, removing the need for explicit
 back-pressure handling in user code. The spill tier is transient — nothing survives a restart — and is a
 dependency-free segmented FIFO, so its blocking I/O parks a virtual thread rather than pinning a carrier;
-that is what lets every route dispatch off the event loop on its own virtual thread.
+that is what lets every route dispatch off the event loop on its own virtual thread. The event loop hands
+an event to its route and never waits for the route, so a route that cannot keep up holds its own events
+and the other routes are served. Nothing here slows a sender: a sender of bulk work asks for a reply and
+bounds its requests in flight.
 
 **Composable functions** are the innermost stage and the only place where application business logic
 lives. A function knows nothing about HTTP, the flow configuration, or other user functions. It receives

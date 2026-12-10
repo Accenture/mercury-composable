@@ -102,6 +102,24 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    that runs without log4j2's thread locals, a web application for one - which the tests that log through a logger do
    not reach. The IDE's grammar check asked for "the best effort" in four comments: they keep "a best effort", which
    says something else, and a fifth comment keeps the configured value that it quotes. **Upgrade note:** none.
+4. **A route that receives events faster than it can dispatch them no longer holds the event loop (ADR-0041).**
+   Each route has a dispatch mailbox between the Vert.x event loop and the route's own dispatch thread. The mailbox
+   was bounded at `elastic.queue.dispatch.mailbox.size` (1,024), and when it was full the event loop waited for
+   room. The routes that an application registers at start-up are served by one event-loop thread, so the wait held
+   all of them - the health endpoints and the inbox of every RPC reply among them. The sender is not on the loop
+   and was not slowed, and the events queued on the loop in place of the mailbox. The mailbox now takes every event
+   and the loop returns at once. Measured with 300,000 events of 2 KB sent fire-and-forget to a route of five
+   workers: another route's slowest answer was 2,158 ms before the change and 21 ms after it, and a mailbox of
+   4,096 did not help (2,445 ms). `elastic.queue.dispatch.mailbox.size` keeps its name and its default and is now
+   the number of waiting events above which a route logs `<route> dispatch mailbox holds <n> events (warning level
+   <size>)`, once a minute at most; the line `dispatch mailbox full ... applying back-pressure` is gone.
+   `ServiceQueueTest.aRouteThatCannotDispatchDoesNotHoldTheEventLoop` holds the behaviour and failed before the
+   change. **Upgrade note:** no action. An installation that set `elastic.queue.dispatch.mailbox.size` keeps
+   running; the value now sets a warning level and not a capacity, so raising it changes when the warning is
+   written and nothing else. The events that wait for a route are in memory until the route forwards or spills
+   them, as they were before on the event loop's queue, and nothing in the engine slows a sender: a sender of bulk
+   work asks for a reply (`po.request`, or a flow's task) and bounds its requests in flight. A log search or an
+   alert on `dispatch mailbox full` is changed to `dispatch mailbox holds`.
 
 ### Security
 
@@ -228,6 +246,13 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    guide's section *What the log holds, and what the engine masks* points to the ADR, and the design spec gains its
    note for the language packs. **Upgrade note:** none - a ledger entry and a report; the upgrade notes of the
    behaviour are those of Security 1 to 5, Changed 1 and Added 1 and 2 above.
+4. **ADR-0041 - the event loop never waits for a route; it supersedes ADR-0024.** The ledger's entry states the
+   dispatch model in one record: each service route has a mailbox, a dispatch thread and a file FIFO of its own,
+   the event loop hands an event over and returns, and flow control is a route's choice made at the sender. It
+   carries ADR-0024's file FIFO and its single dispatch mode forward unchanged and replaces the bounded mailbox;
+   ADR-0024 is marked superseded, its text left in place. The configuration reference's entry for
+   `elastic.queue.dispatch.mailbox.size` and the architecture guide say the same, and the claims registry pins the
+   sentence to the test of Fixed 4. **Upgrade note:** none - the behaviour's note is that of Fixed 4.
 ---
 ## Version 4.12.32, 12/2/2026
 
