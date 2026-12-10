@@ -58,11 +58,6 @@ public class SecondaryKafkaNotification extends SimpleKafkaNotification {
     private static final String TRACEPARENT_HEADER = secondaryOrGlobal(
             "secondary.kafka.traceparent.header", "kafka.traceparent.header", W3cTrace.TRACEPARENT);
 
-    // When a caller is answered: on delivery (default) or as soon as the Kafka client has the record.
-    // (named apart from the base class's constant, which a field of the same name would hide)
-    private static final boolean SECONDARY_ANSWER_ON_DELIVERY = !"false".equalsIgnoreCase(secondaryOrGlobal(
-            "secondary.kafka.publishing.answer.on.delivery", ANSWER_ON_DELIVERY, "true").trim());
-
     /** The secondary-cluster key when set, else the global key, else the hard default (may be null). */
     private static String secondaryOrGlobal(String secondaryKey, String globalKey, String hardDefault) {
         AppConfigReader config = AppConfigReader.getInstance();
@@ -96,11 +91,6 @@ public class SecondaryKafkaNotification extends SimpleKafkaNotification {
     @Override
     protected String traceparentHeader() {
         return TRACEPARENT_HEADER;
-    }
-
-    @Override
-    protected boolean answerOnDelivery() {
-        return SECONDARY_ANSWER_ON_DELIVERY;
     }
 
     @Override

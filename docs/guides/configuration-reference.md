@@ -1462,14 +1462,6 @@ Producer client config template location. Externalization of configuration is op
 
 Consumer client config template location. Externalize the same way as the producer template.
 
-### `kafka.publishing.answer.on.delivery`
-
-| Type | Default |
-|------|---------|
-| `boolean` | `true` |
-
-When `simple.kafka.notification` answers a caller that gave a reply address (`po.request`, or a flow's task). `true`: when the broker has acknowledged the record, with an empty body, or with the failure as an error when the delivery failed, so a flow's next task runs once the record is in Kafka and a publishing failure reaches the flow's exception handler. `false`: as soon as the Kafka client has accepted the record, for bulk work where publishing speed counts for more than being told of each failure; a record that the client refuses at once is still answered with its error, and a delivery that fails later is logged only. In both settings the function's worker is free once the client has the record, a failed delivery is logged, and a caller without a reply address is not answered. Read at start-up. See [when the caller is answered](minimalist-kafka.md#answer-on-delivery).
-
 ### `kafka.dlq.timeout.ms`
 
 | Type | Default |
@@ -1610,14 +1602,6 @@ Opt-in [separate Schema Registry identity for the consumer side](minimalist-kafk
 | `String` | fall back to the `kafka.*` globals |
 
 [twin-kafka](twin-kafka.md): outbound header names on the secondary cluster when the two clusters follow different conventions. Each key falls back to its primary `kafka.*` setting when unset (`secondary.kafka.traceparent.header` → `kafka.traceparent.header` → `traceparent`).
-
-### `secondary.kafka.publishing.answer.on.delivery`
-
-| Type | Default |
-|------|---------|
-| `boolean` | falls back to `kafka.publishing.answer.on.delivery` (`true`) |
-
-[twin-kafka](twin-kafka.md): when `secondary.kafka.notification` answers a caller that gave a reply address, with the meaning of [`kafka.publishing.answer.on.delivery`](minimalist-kafka.md#answer-on-delivery). Set it when the two clusters need different settings, a bulk leg and a leg that must know of each delivery, for example.
 
 The Kafka **connection and security** settings (`bootstrap.servers`, `security.protocol`, `sasl.*`, `ssl.*`,
 `acks`, `auto.offset.reset`) live in the `kafka-producer.properties` / `kafka-consumer.properties` template

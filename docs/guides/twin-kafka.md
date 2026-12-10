@@ -53,7 +53,6 @@ cluster's schema-id cache is isolated (Confluent global ids are only unique with
 | Schema Registry (optional) | `schema.registry.url` + `schema-registry.properties` | `secondary.schema.registry.url` + `secondary-schema-registry.properties` |
 | Client opt-out (default `true`) | `kafka.producer.enabled` / `kafka.consumer.enabled` | `secondary.kafka.producer.enabled` / `secondary.kafka.consumer.enabled` |
 | Outbound header names | `kafka.correlation.id.header` / `kafka.trace.id.header` / `kafka.traceparent.header` | `secondary.kafka.correlation.id.header` / `secondary.kafka.trace.id.header` / `secondary.kafka.traceparent.header` (fall back to the globals) |
-| When a caller is answered | `kafka.publishing.answer.on.delivery` | `secondary.kafka.publishing.answer.on.delivery` (falls back to the primary key) |
 
 All secondary templates follow the same mechanics as the primary ones: loaded from the bundled
 classpath template by default, `${ENV_VAR:default}` substitution, and OAuth token endpoint URLs
@@ -214,7 +213,6 @@ crossing the two emulated clusters with trace/correlation continuity — see the
 | `secondary.kafka.correlation.id.header` | falls back to `kafka.correlation.id.header` (`cid`) | Outbound correlation-id header on the secondary cluster. |
 | `secondary.kafka.trace.id.header` | falls back to `kafka.trace.id.header` (unset) | Optional outbound trace-id header on the secondary cluster. |
 | `secondary.kafka.traceparent.header` | falls back to `kafka.traceparent.header` (`traceparent`) | Header name carrying the full W3C trace context on the secondary cluster — for backward compatibility with a legacy convention only (prefer the standard `traceparent`); when customized, the notification stamps the same value under both this and the standard name. |
-| `secondary.kafka.publishing.answer.on.delivery` | falls back to `kafka.publishing.answer.on.delivery` (`true`) | When `secondary.kafka.notification` answers a caller that gave a reply address: on the broker's acknowledgement (`true`) or as soon as the Kafka client has the record (`false`) - see [when the caller is answered](minimalist-kafka.md#answer-on-delivery). |
 
 The retry/dead-letter tuning keys (`kafka.dlq.timeout.ms`, `kafka.flow.max.retries`,
 `kafka.flow.retry.backoff.ms`) are application-level policy shared by both adapters. Per-binding

@@ -58,15 +58,6 @@ class SecondaryKafkaOptOutTest {
                 SECONDARY_PRODUCER_TEMPLATE);
     }
 
-    /**
-     * The test configuration sets {@code secondary.kafka.publishing.answer.on.delivery=false} and leaves the
-     * primary key unset: the secondary function reads its own key.
-     */
-    @Test
-    void theSecondaryClusterReadsItsOwnAnswerOnDeliverySetting() {
-        assertFalse(new SecondaryKafkaNotification().answerOnDelivery());
-    }
-
     @Test
     void publishingWithoutASecondaryProducerNamesTheSecondaryKey() {
         var notification = new SecondaryKafkaNotification() {

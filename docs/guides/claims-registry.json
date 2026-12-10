@@ -688,24 +688,12 @@
     },
     {
       "id": "kafka-notification-answer-on-delivery",
-      "claim": "With kafka.publishing.answer.on.delivery at its default, true, a caller that gave a reply address is answered when the delivery of its record is known, and a failed delivery is answered with the failure as an error.",
+      "claim": "A caller of simple.kafka.notification that gave a reply address is answered when the delivery of its record is known, and a failed delivery is answered with the failure as an error.",
       "pages": [
-        "docs/guides/minimalist-kafka.md",
-        "docs/guides/configuration-reference.md"
+        "docs/guides/minimalist-kafka.md"
       ],
-      "quote": "when the broker has acknowledged the record, or its delivery has failed",
+      "quote": "is answered by the function itself when the delivery of its record is known",
       "test": "system/minimalist-kafka::NotificationDeliveryTest#aFailedDeliveryIsAnsweredWithItsError",
-      "since": "4.12.33+"
-    },
-    {
-      "id": "kafka-notification-answer-at-hand-over",
-      "claim": "With kafka.publishing.answer.on.delivery=false a caller that gave a reply address is answered as soon as the Kafka client has the record, before any acknowledgement; a delivery that fails afterwards is logged and the caller is not answered a second time.",
-      "pages": [
-        "docs/guides/minimalist-kafka.md",
-        "docs/guides/configuration-reference.md"
-      ],
-      "quote": "as soon as the Kafka client has accepted the record",
-      "test": "system/minimalist-kafka::NotificationDeliveryTest#withAnswerOnDeliveryOffTheCallerIsAnsweredAtHandOver",
       "since": "4.12.33+"
     },
     {
@@ -726,16 +714,6 @@
       ],
       "quote": "leaves inside the hop's continuation",
       "test": "system/minimalist-kafka::NotificationDeliveryTest#anAgentsHopIsResumedForTheAnswerOnDelivery",
-      "since": "4.12.33+"
-    },
-    {
-      "id": "secondary-kafka-answer-on-delivery-own-key",
-      "claim": "secondary.kafka.notification reads secondary.kafka.publishing.answer.on.delivery, its own key, and falls back to the primary key when it is unset.",
-      "pages": [
-        "docs/guides/twin-kafka.md"
-      ],
-      "quote": "falls back to `kafka.publishing.answer.on.delivery`",
-      "test": "system/twin-kafka::SecondaryKafkaOptOutTest#theSecondaryClusterReadsItsOwnAnswerOnDeliverySetting",
       "since": "4.12.33+"
     }
   ]

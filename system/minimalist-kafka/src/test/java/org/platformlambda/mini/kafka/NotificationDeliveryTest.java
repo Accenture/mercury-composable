@@ -93,25 +93,14 @@ class NotificationDeliveryTest {
     /** The shipped function with the publisher of a test's own Kafka client. */
     private static class TestNotification extends SimpleKafkaNotification {
         private final KafkaRequestPublisher publisher;
-        private final boolean onDelivery;
 
         TestNotification(MockProducer<String, byte[]> producer) {
-            this(producer, true);
-        }
-
-        TestNotification(MockProducer<String, byte[]> producer, boolean onDelivery) {
             this.publisher = new KafkaRequestPublisher(producer);
-            this.onDelivery = onDelivery;
         }
 
         @Override
         protected KafkaRequestPublisher publisher() {
             return publisher;
-        }
-
-        @Override
-        protected boolean answerOnDelivery() {
-            return onDelivery;
         }
     }
 
@@ -288,32 +277,11 @@ class NotificationDeliveryTest {
     }
 
     /**
-     * With {@code kafka.publishing.answer.on.delivery=false} the caller is answered once the Kafka client has
-     * the record, before any acknowledgement. A delivery that fails afterwards is logged, and the caller, who
-     * has its answer, is not answered a second time.
+     * A record that the Kafka client fails before it returns - one too large for the client - reports the
+     * failure on the worker's own thread. The caller is answered with that error, once.
      */
     @Test
-    void withAnswerOnDeliveryOffTheCallerIsAnsweredAtHandOver() {
-        MockProducer<String, byte[]> producer = heldProducer();
-        Answers answers = new Answers();
-        String replyTo = register(answers, 5);
-        String route = register(new TestNotification(producer, false), 1);
-        try (LogCapture logs = new LogCapture(KafkaRequestPublisher.class)) {
-            EventEmitter.getInstance().send(request(route, replyTo, "at-hand-over"));
-            assertTrue(answers.await(1), "the caller was not answered at hand-over");
-            assertEquals(1, producer.history().size());
-            assertEquals(200, answers.received.getFirst().getStatus());
-            assertTrue(producer.errorNext(new IllegalStateException("broker down")));
-            assertFalse(logs.await("Failed to publish to topic " + TOPIC, WAIT_MS).isEmpty(),
-                    "the later failure left no line in the log");
-            Utility.getInstance().sleep(200);
-            assertEquals(1, answers.received.size(), "the caller was answered a second time");
-        }
-    }
-
-    /** With the setting off, a record that the Kafka client fails at once is still answered with its error. */
-    @Test
-    void withAnswerOnDeliveryOffAnImmediateFailureIsStillAnswered() {
+    void aRecordThatTheClientFailsAtOnceIsAnsweredWithItsError() {
         MockProducer<String, byte[]> producer = new MockProducer<>(true, null, new StringSerializer(),
                 new ByteArraySerializer()) {
             @Override
@@ -326,7 +294,7 @@ class NotificationDeliveryTest {
         };
         Answers answers = new Answers();
         String replyTo = register(answers, 5);
-        String route = register(new TestNotification(producer, false), 1);
+        String route = register(new TestNotification(producer), 1);
         EventEmitter.getInstance().send(request(route, replyTo, "too-large"));
         assertTrue(answers.await(1), "the caller was not answered");
         Utility.getInstance().sleep(200);
@@ -335,12 +303,6 @@ class NotificationDeliveryTest {
         assertEquals(500, answer.getStatus());
         assertTrue(String.valueOf(answer.getError()).contains("record is too large"),
                 "the answer: " + answer.getError());
-    }
-
-    /** Unset, {@code kafka.publishing.answer.on.delivery} is on: a caller learns of the delivery. */
-    @Test
-    void theCallerIsAnsweredOnDeliveryByDefault() {
-        assertTrue(new SimpleKafkaNotification().answerOnDelivery());
     }
 
     /** A subclass for another cluster answers for itself too: the worker must not answer in its place. */
@@ -441,21 +403,6 @@ class NotificationDeliveryTest {
         assertEquals(1, hops.seen.stream().filter("resume"::equals).count(), "the hop: " + hops.seen);
         assertTrue(hops.seen.contains("resumed-end"), "the continuation was left open: " + hops.seen);
         assertEquals(1, answers.received.size());
-    }
-
-    /** With the setting off, the answer leaves on the worker's thread while the agent's hop is open. */
-    @Test
-    void withAnswerOnDeliveryOffTheAnswerIsSentInsideTheAgentsHop() {
-        MockProducer<String, byte[]> producer = heldProducer();
-        Answers answers = new Answers();
-        String replyTo = register(answers, 5);
-        String route = register(new TestNotification(producer, false), 1);
-        Hops hops = observe(route);
-        EventEmitter.getInstance().send(request(route, replyTo, "observed").setTrace(TRACE_ID, "POST /api/test"));
-        assertTrue(answers.await(1), "the caller was not answered at hand-over");
-        assertTrue(hops.await("end"));
-        assertEquals(List.of("begin", "end"), List.copyOf(hops.seen));
-        assertEquals("hop", answers.received.getFirst().getTag(HOP_TAG));
     }
 
     /** Without a reply address there is no answer to send, so nothing is resumed. */

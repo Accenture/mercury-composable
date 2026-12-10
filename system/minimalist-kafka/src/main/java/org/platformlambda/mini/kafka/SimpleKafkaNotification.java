@@ -27,7 +27,6 @@ import org.platformlambda.core.models.TypedLambdaFunction;
 import org.platformlambda.core.serializers.SimpleMapper;
 import org.platformlambda.core.spi.InvocationContinuation;
 import org.platformlambda.core.spi.InvocationObservers;
-import org.platformlambda.core.spi.InvocationScope;
 import org.platformlambda.core.system.EventEmitter;
 import org.platformlambda.core.system.PostOffice;
 import org.platformlambda.core.system.WorkerHandler;
@@ -75,12 +74,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * full buffer holds the worker up to {@code max.block.ms}) and not by the number of workers. A caller without
  * a reply address ({@code po.send}) is not answered; a failed delivery is in the log either way.</p>
  *
- * <p><b>{@code kafka.publishing.answer.on.delivery} (default {@code true}).</b> With {@code false} a caller is
- * answered as soon as the Kafka client has accepted the record, without waiting for the broker: the fastest
- * path for bulk work whose sender awaits each answer, since the sender is then slowed only by the client's
- * buffer. A record that the client refuses at once is still answered with its error; a delivery that fails
- * later is logged and its caller is not told. See {@link #answerOnDelivery()}.</p>
- *
  * <p><b>{@code @KernelThreadRunner}.</b> When the Schema Registry is used, this function builds Confluent
  * serializers, which use {@code synchronized} internally and are not thread-safe. Running on a kernel thread
  * (rather than a virtual thread) avoids pinning a virtual-thread carrier on those {@code synchronized}
@@ -108,13 +101,6 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
 
     /** The route this function registers under. */
     public static final String ROUTE = "simple.kafka.notification";
-    /**
-     * The application property that says when a caller is answered: {@code true} (default) when the broker has
-     * acknowledged its record, {@code false} as soon as the Kafka client has accepted it.
-     */
-    public static final String ANSWER_ON_DELIVERY = "kafka.publishing.answer.on.delivery";
-    private static final boolean ANSWER_ON_DELIVERY_SETTING = !"false".equalsIgnoreCase(
-            AppConfigReader.getInstance().getProperty(ANSWER_ON_DELIVERY, "true").trim());
 
     // Read-only reserved headers injected by the framework; never forwarded to Kafka as raw headers.
     private static final String MY_ROUTE = "my_route";
@@ -166,15 +152,6 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
     /** The registry-url application property named in error messages (for accurate diagnostics). */
     protected String registryUrlKey() {
         return "schema.registry.url";
-    }
-
-    /**
-     * Whether a caller is answered when the broker has acknowledged its record ({@code true}, from
-     * {@code kafka.publishing.answer.on.delivery}) or as soon as the Kafka client has accepted it
-     * ({@code false}) - twin-kafka overrides with its secondary key.
-     */
-    protected boolean answerOnDelivery() {
-        return ANSWER_ON_DELIVERY_SETTING;
     }
 
     /** The producer opt-out property named in error messages - twin-kafka overrides with its secondary key. */
@@ -253,7 +230,7 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
         KafkaRequestPublisher publisher = requirePublisher();
         // this execution's trace context and its start, captured on the worker thread: the answer is sent
         // after this method has returned, and by then the context cannot be looked up
-        Answer answer = Answer.of(po.getTrace(), input, headers.get(MY_ROUTE), answerOnDelivery());
+        Answer answer = Answer.of(po.getTrace(), input, headers.get(MY_ROUTE));
         answer.publish(publisher, topic, partition, kafkaHeaders, payload);
         return null;
     }
@@ -262,83 +239,63 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
      * The answer to one call: its caller, the trace context of its execution, and the moment it arrived.
      * <p>
      * This function answers after its worker has returned, so no worker stamps the answer. The answer carries
-     * this execution's annotations, its span and the time the call took, as the answer of any other function
-     * does: the trace record of a request-response call is written from them. For a call that is no
-     * request-response and is answered on delivery, the function writes the trace record itself at that
-     * moment, with the time until the delivery was known, in place of the record the worker would have
-     * written when it returned. An answer is sent once.
+     * this execution's annotations, its span and the time until the delivery was known, as the answer of any
+     * other function does: the trace record of a request-response call is written from them. For a call that is
+     * no request-response, the function writes the trace record itself when the delivery is known, in place of
+     * the record the worker would have written when it returned. An answer is sent once.
      * <p>
      * A live invocation observer (an APM agent's SDK) sees the answer as it sees the answer of a function that
-     * returns a Mono: the hop ends when this function returns, and an answer on delivery leaves inside the
-     * hop's continuation, on the thread that learns of the delivery. An answer at hand-over leaves inside the
-     * hop itself.
+     * returns a Mono: the hop ends when this function returns, and the answer leaves inside the hop's
+     * continuation, on the thread that learns of the delivery.
      */
     private static final class Answer {
         private final TraceInfo trace;
         private final EventEnvelope request;
         private final String route;
         private final boolean ownRecord;
-        private final boolean onDelivery;
-        // the worker's thread and the observer's scope on it, for an answer that leaves at hand-over
-        private final Thread worker = Thread.currentThread();
-        private final InvocationScope hop;
-        // the observer's continuation, for an answer that leaves on delivery
+        // the observer's continuation of this execution's hop, or null when there is nothing to resume
         private final InvocationContinuation continuation;
         private final long begin = System.nanoTime();
         private final AtomicBoolean sent = new AtomicBoolean(false);
 
-        private Answer(TraceInfo trace, EventEnvelope request, String route, boolean ownRecord,
-                       boolean onDelivery) {
+        private Answer(TraceInfo trace, EventEnvelope request, String route, boolean ownRecord) {
             this.trace = trace;
             this.request = request;
             this.route = route;
             this.ownRecord = ownRecord;
-            this.onDelivery = onDelivery;
-            this.hop = InvocationObservers.current();
-            this.continuation = onDelivery && request.getReplyTo() != null
-                                    ? InvocationObservers.detach(hop) : null;
+            // without a reply address there is no answer to send, so nothing is resumed
+            this.continuation = request.getReplyTo() == null
+                                    ? null : InvocationObservers.detach(InvocationObservers.current());
         }
 
-        static Answer of(TraceInfo trace, EventEnvelope request, String route, boolean onDelivery) {
-            // the record of a request-response call is written by the caller, from the answer, and a call
-            // that is answered at hand-over leaves its record to the worker
-            boolean ownRecord = onDelivery && trace != null && trace.id != null && trace.path != null
+        static Answer of(TraceInfo trace, EventEnvelope request, String route) {
+            // the record of a request-response call is written by the caller, from the answer
+            boolean ownRecord = trace != null && trace.id != null && trace.path != null
                                     && request.getTag(EventEmitter.RPC) == null;
             if (ownRecord) {
                 trace.deferRecord();
             }
-            return new Answer(trace, request, route, ownRecord, onDelivery);
+            return new Answer(trace, request, route, ownRecord);
         }
 
         /**
-         * Hand the record to the Kafka client. The caller is answered when the client knows the delivery or,
-         * where the setting says so, as soon as the client has the record; a failure that the client reports
-         * is answered in both cases.
+         * Hand the record to the Kafka client. The caller is answered when the client knows the delivery:
+         * later, on the client's I/O thread, or at once on this thread for a record that the client fails
+         * before it returns.
          */
         void publish(KafkaRequestPublisher publisher, String topic, Integer partition,
                      Map<String, byte[]> kafkaHeaders, byte[] payload) {
             try {
-                publisher.publish(topic, partition, kafkaHeaders, payload, this::delivered);
+                publisher.publish(topic, partition, kafkaHeaders, payload, this::send);
             } catch (RuntimeException e) {
                 // the Kafka client refused the record by throwing, so the worker answers with the error
                 cancel(e);
                 throw e;
             }
-            if (!onDelivery) {
-                // the client has the record; a record it refused at once has been answered with its error
-                send(null);
-            }
-        }
-
-        private void delivered(Throwable failure) {
-            if (onDelivery || failure != null) {
-                send(failure);
-            }
         }
 
         /**
          * Answer the caller, if it gave a reply address: with an empty body, or with the failure as an error.
-         * Called from the Kafka client's delivery callback or from the worker thread; the first call wins.
          *
          * @param failure why the record was not delivered, or null
          */
@@ -355,14 +312,8 @@ public class SimpleKafkaNotification implements TypedLambdaFunction<EventEnvelop
                 return;
             }
             EventEnvelope response = response(failure).setExecutionTime(elapsed);
-            String error = failure == null ? null : reason(failure);
-            if (continuation != null) {
-                InvocationObservers.resume(continuation, error, () -> deliver(response));
-            } else if (Thread.currentThread() == worker) {
-                InvocationObservers.reply(hop, error, () -> deliver(response));
-            } else {
-                deliver(response);
-            }
+            InvocationObservers.resume(continuation, failure == null ? null : reason(failure),
+                    () -> deliver(response));
         }
 
         /** The answer as a worker would build it: to the reply address, with this execution's trace. */
