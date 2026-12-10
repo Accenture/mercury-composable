@@ -643,7 +643,7 @@ Size of each spill segment file in the ElasticQueue overflow buffer. The buffer 
 |------|---------|
 | `int` | `1024` |
 
-Capacity of the per-route dispatch mailbox. The Vert.x event loop enqueues to this bounded queue and a per-route virtual thread drains it, running the state machine and the blocking spill I/O off the loop. When the mailbox fills, the enqueueing loop **blocks** rather than dropping — back-pressure, not loss — and a warning is logged once per route. Floored at the 20-event memory buffer size.
+The number of events waiting in a route's dispatch mailbox above which the route logs a warning. The Vert.x event loop hands each event for a route to that route's mailbox and returns, and a per-route virtual thread takes the events from it, running the state machine and the blocking spill I/O off the loop. The mailbox has no limit: the routes of an application share one event-loop thread, so the event loop never waits for a route ([ADR-0041](../arch-decisions/ADR.md#adr-0041)), and a route that cannot keep up holds its own events while the other routes are served. A route whose mailbox holds more events than this value logs `<route> dispatch mailbox holds <n> events`, once a minute at most: it receives events faster than it can forward or spill them. Those events are in memory until then, and nothing slows the sender, so a sender of bulk work asks for a reply and awaits it (`po.request`, or a flow's task) with a bounded number of requests in flight. Floored at the 20-event memory buffer size. In releases up to 4.12.32 the value was the mailbox's capacity, and a full mailbox held the event loop.
 
 ### `kernel.thread.pool`
 

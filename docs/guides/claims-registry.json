@@ -665,6 +665,16 @@
       "quote": "A filter that quietly filters nothing is worse than none",
       "test": "extensions/log-masking::LogMaskingStartupTest#rulesThatCouldNotBeReadStopTheStart",
       "since": "4.12.33+"
+    },
+    {
+      "id": "event-loop-never-waits-for-a-route",
+      "claim": "The event loop hands each event to its route's dispatch mailbox and never waits for the route: while a route cannot dispatch, another route is still served, the events wait in the held route's own mailbox, a warning is logged above the warning level, and the route then receives every event in the order sent.",
+      "pages": [
+        "docs/guides/configuration-reference.md"
+      ],
+      "quote": "the event loop never waits for a route",
+      "test": "system/platform-core::ServiceQueueTest#aRouteThatCannotDispatchDoesNotHoldTheEventLoop",
+      "since": "4.12.33+"
     }
   ]
 }

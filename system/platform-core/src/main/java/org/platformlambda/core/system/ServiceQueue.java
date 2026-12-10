@@ -35,8 +35,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * This is reserved for system use.
@@ -57,6 +57,7 @@ public class ServiceQueue {
     private static final int STREAM_IN_LENGTH = STREAM_PREFIX.length() + UUID_LENGTH + STREAM_IN.length();
     private static final String DISPATCH_MAILBOX_SIZE = "elastic.queue.dispatch.mailbox.size";
     private static final int DEFAULT_DISPATCH_MAILBOX_SIZE = 1024;
+    private static final long MAILBOX_WARNING_INTERVAL_MS = 60_000;
     private final ElasticQueue elasticQueue;
     private final ServiceDef service;
     private final String readyPrefix;
@@ -69,24 +70,35 @@ public class ServiceQueue {
     private MessageConsumer<Object> consumer;
     private boolean buffering = true;
     private volatile boolean stopped = false;
-    // Off-loop dispatch: the Vert.x consumer enqueues to this bounded mailbox (blocking only when full,
-    // for back-pressure) and a per-route virtual thread runs the state machine + blocking spill I/O. The
-    // elastic store is a per-route segmented file FIFO, so a blocking segment op parks the virtual thread's
-    // carrier cleanly instead of pinning it. (Before v4.12.10 a carrier-pinning Berkeley DB store was
-    // selectable and forced an inline-on-the-loop alternative; retiring it left this one mode.)
-    private final BlockingQueue<Object> mailbox;
-    private final AtomicBoolean mailboxBackPressureLogged = new AtomicBoolean(false);
+    // Off-loop dispatch (ADR-0041): the Vert.x consumer hands each event to this mailbox and returns, and a
+    // per-route virtual thread runs the state machine + blocking spill I/O. The mailbox has no limit, because
+    // the consumer runs on an event-loop thread that the routes registered on one thread share: a consumer
+    // that waited for room would hold every one of those routes, and the sender would not be slowed by it.
+    // The elastic store is a per-route segmented file FIFO, so a blocking segment op parks the virtual
+    // thread's carrier cleanly instead of pinning it.
+    private final BlockingQueue<Object> mailbox = new LinkedBlockingQueue<>();
+    private final int mailboxWarningLevel = dispatchMailboxSize();
+    private final AtomicLong mailboxWarnedAt = new AtomicLong(0);
     private Thread dispatchThread;
 
     public ServiceQueue(ServiceDef service) {
+        this(service, new ElasticQueue(service.getRoute()));
+    }
+
+    /**
+     * For a test that needs to hold the overflow buffer, and with it this route's dispatch thread.
+     *
+     * @param service the route's definition
+     * @param elasticQueue the route's overflow buffer
+     */
+    ServiceQueue(ServiceDef service, ElasticQueue elasticQueue) {
         this.service = service;
         String route = service.getRoute();
         this.isControlRoute = isControlRoute(service, route);
         this.readyPrefix = READY + ":" + route + HASH;
         this.streamRoute = service.isStream() ? route + HASH + 1 : null;
-        this.elasticQueue = new ElasticQueue(route);
+        this.elasticQueue = elasticQueue;
         this.system = Platform.getInstance().getEventSystem();
-        this.mailbox = new LinkedBlockingQueue<>(dispatchMailboxSize());
         initConsumer(route, new ServiceHandler());
         setupWorkers(route);
     }
@@ -108,7 +120,7 @@ public class ServiceQueue {
         if (DISPATCH_MODE_LOGGED.compareAndSet(false, true)) {
             log.info("ServiceQueue dispatch = vthread (per-route virtual thread)");
         }
-        // event loop enqueues; if the bounded mailbox fills, block here to apply back-pressure, not drops
+        // the event loop hands the event over and returns: it never waits for this route
         consumer = system.localConsumer(route, message -> {
             if (!stopped) {
                 enqueue(route, message.body());
@@ -117,28 +129,31 @@ public class ServiceQueue {
         dispatchThread = Thread.ofVirtual().name("dispatch." + route).start(() -> drainLoop(handler));
     }
 
-    int getDispatchMailboxRemainingCapacity() {
-        return mailbox.remainingCapacity();
+    int getDispatchMailboxDepth() {
+        return mailbox.size();
     }
 
     private void enqueue(String route, Object body) {
-        if (mailbox.offer(body)) {
-            return;
+        // this runs on the event loop, so it must not wait: the mailbox takes every event
+        mailbox.add(body);
+        int waiting = mailbox.size();
+        if (waiting > mailboxWarningLevel) {
+            warnOfWaitingEvents(route, waiting);
         }
-        if (mailboxBackPressureLogged.compareAndSet(false, true)) {
-            log.warn("{} dispatch mailbox full (capacity={}); applying back-pressure",
-                    route, dispatchMailboxSize());
-        }
-        // block here to apply back-pressure until space frees or the route stops; an interrupt
-        // (shutdown) restores the flag and abandons this event
-        try {
-            while (!stopped) {
-                if (mailbox.offer(body, 100, TimeUnit.MILLISECONDS)) {
-                    return;
-                }
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+    }
+
+    /**
+     * Say that the route receives events faster than it can forward or spill them, once a minute at most.
+     * The events that wait are in memory, and nothing slows the sender: a sender that must not outrun
+     * the route asks for a reply and awaits it.
+     */
+    private void warnOfWaitingEvents(String route, int waiting) {
+        long now = System.currentTimeMillis();
+        long last = mailboxWarnedAt.get();
+        if (now - last >= MAILBOX_WARNING_INTERVAL_MS && mailboxWarnedAt.compareAndSet(last, now)) {
+            log.warn("{} dispatch mailbox holds {} events (warning level {}); "
+                    + "the route receives faster than it can forward or spill them",
+                    route, waiting, mailboxWarningLevel);
         }
     }
 

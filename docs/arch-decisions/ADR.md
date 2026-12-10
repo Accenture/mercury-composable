@@ -33,6 +33,108 @@ in that ADR's own *Rationale* section.
 
 ---
 
+## ADR-0041 — The event loop never waits for a route: each service route's messaging is independent, on its own mailbox, dispatch thread and file FIFO {#adr-0041}
+**Status:** Accepted · **Date:** 2026-12-10 · **Serves:** vision-mercury-composable · **Formalizes:** event-loop-never-waits-for-a-route · **Supersedes:** [ADR-0024](#adr-0024)
+<!-- id: adr-0041 | status: accepted | supersedes: adr-0024 -->
+
+**Abstract.** Every service route has a messaging path of its own: a mailbox without a limit, to which the Vert.x
+event loop hands each event for the route; a virtual thread of its own, which takes the events from the mailbox and
+forwards each to a free worker or spills it; and an overflow buffer of its own (`ElasticQueue`: the first 20 events
+in memory, the overflow in a per-route sequence of append-only segment files, transient, with no third-party
+dependency). For a route the event loop does one thing - it hands the event over and returns - and it never waits
+for the route. A route that receives events faster than it can work therefore holds its own events, in its mailbox
+and its files, and no other route waits for it. Nothing on this path slows a sender: flow control is a choice per
+route and per use case, made where the sender is, and today that is a request that awaits its reply.
+`elastic.queue.dispatch.mailbox.size` (default 1024) is the number of waiting events above which a route logs a
+warning; it is no longer a limit. This entry supersedes ADR-0024. It carries two parts of that decision forward
+unchanged - the file FIFO as the only spill store, and dispatch off the event loop on a virtual thread per route as
+the only dispatch mode - and replaces the third: the bounded mailbox, whose consumer waited on the event loop when
+the mailbox was full. The maintainer's direction of 2026-12-10, after a field report.
+
+**Context.** ADR-0024 moved a route's state machine and its spill I/O off the event loop, onto a virtual thread per
+route, so that a burst on one route would not delay another. Between the loop and that thread stands a mailbox. It
+had no limit at first; the review of that change (2026-07-05) bounded it at 1,024 events, "instead of growing the
+heap without bound", and let the loop wait when it was full. The check made at the time ran a workload with a fixed
+number of requests in flight, and under it the mailbox did not fill. Three facts decide what a wait on the loop
+does:
+
+- Vert.x gives a consumer that is registered from a thread that is not its own an event loop chosen by that
+  thread's id (`VertxImpl.stickyEventLoop`, read in 5.2.3). An application registers its routes at start-up on one
+  thread, so its functions, the flow engine, the actuator endpoints and the inbox that carries every RPC reply are
+  served by ONE event-loop thread.
+- The event bus queues a message for a consumer as a task of that loop (`HandlerRegistration.receive`), in a queue
+  without a limit.
+- A sender is not on the loop: `send` returns at once.
+
+So when one route's mailbox was full, the wait held the thread that every route shares. The events for that route
+queued on the loop in place of the mailbox - on the heap, as before the bound - and the events for every other
+route queued behind them. The sender was not slowed. A field report fits this: a bulk batch, sent fire-and-forget,
+reached a route faster than the route could spill, the route logged `dispatch mailbox full ... applying
+back-pressure`, and at about that time the instance stopped answering its health checks. The cause in that
+installation was not confirmed from its logs; the mechanism is reproduced here.
+
+Measured on 2026-12-10 on a development machine: 300,000 events of 2 KB, sent fire-and-forget by four threads to a
+route of five workers that each take 10 ms, while a second route is called every 10 ms.
+
+| Hand-off | The second route's slowest answer | Tasks queued on the event loop |
+|---|---|---|
+| Bounded mailbox, 1,024 | 2,158 ms | 261,687 |
+| Bounded mailbox, 4,096 | 2,445 ms | 256,920 |
+| Mailbox without a limit (this decision) | 21 ms | 6 |
+
+The bound did not slow the senders, which handed all the events over in half a second, and it did not lower the heap
+in use: a peak of 1.4 GB with it and 0.9 GB without it, sampled twice a second. The stall lasts as long as the spill
+of the backlog takes - about 130,000 events a second on that machine's disk - so a slower volume makes it longer.
+Vert.x's blocked-thread check wrote nothing during the stall, because no single wait reached its two seconds.
+
+**Decision.**
+
+- **The event loop hands off and returns.** The consumer of a route's address adds the event to the route's
+  mailbox, which takes every event, and returns. Nothing that runs on the event loop waits for a route: the engine's
+  two other consumers, a worker's and a stream route's, submit their work to an executor and return.
+- **A route's backlog is its own.** An event waits in the route's mailbox, in memory, until the route's dispatch
+  thread takes it; that thread forwards it to a free worker or writes it to the route's overflow buffer. The buffer
+  is ADR-0024's, unchanged: the first 20 events in memory, the overflow in append-only segment files under
+  `transient.data.store`, a segment deleted as soon as it is fully read, nothing kept across a restart, and
+  `ElasticStore` as the interface seam with one implementation. The Berkeley DB store, the `elastic.queue.store`
+  switch, the `deferred.commit.log` property and the `elastic.queue.cleanup` route stay retired.
+- **One dispatch mode.** Unchanged from ADR-0024: the file store's blocking I/O parks a virtual thread and does not
+  pin its carrier, so every route dispatches on a virtual thread of its own, and the store and the dispatch model
+  are not configured separately.
+- **Flow control is a route's choice, made at the sender.** The engine slows no sender on this path. A wait on a
+  stage that routes share is not flow control: it moves the backlog and couples the routes. A sender that must not
+  outrun a route asks for a reply and awaits it - `po.request`, or a flow's task - with a bounded number of requests
+  in flight.
+- **The warning.** A route whose mailbox holds more events than `elastic.queue.dispatch.mailbox.size` (default
+  1024, at least 20) logs a warning with its name, the number waiting and the level, once a minute at most.
+
+**Alternatives.** (a) *A larger mailbox.* Measured above: 4,096 changes nothing, because a burst fills it in
+milliseconds. (b) *Keep the bound and pause the consumer.* Vert.x buffers a paused consumer's messages up to a
+maximum and discards the rest, so events are lost, or the buffer has no limit and is the same queue under another
+name. (c) *Keep the bound and slow the sender*, by parking the sending thread while the route's mailbox is over its
+limit. This is flow control, and this entry does not take it: it changes what `send` means for every caller, it
+needs a rule for a sender that runs on an event loop and for a route that sends to itself, and whether a route
+wants it depends on the use case. It is a proposal of its own. (d) *An event loop per route.* Once the loop never
+waits it is not the scarce resource, and a route already has a thread of its own. (e) *Amend ADR-0024's clause in
+place.* The maintainer asked for a new entry, so that the dispatch model stands in one record.
+
+**Consequences.** `ServiceQueue` no longer waits on the event loop, and the line `dispatch mailbox full ...
+applying back-pressure` is gone; the warning above stands in its place. The setting keeps its name and its default,
+and an installation that set it keeps running: the value is now a warning level. The events that wait for a
+dispatch thread are in memory, as they were on the event loop's queue before, so the heap is bounded by the sender
+and not by the engine, and a bulk sender bounds its own requests in flight.
+`ServiceQueueTest.aRouteThatCannotDispatchDoesNotHoldTheEventLoop` holds the decision: with one route's dispatch
+thread held and 200 events sent to it, another route is served, the events wait in the held route's mailbox, and
+the route then receives all of them in the order sent. The test failed on the bounded mailbox. ADR-0024 is marked
+*Superseded*, its text left in place.
+
+Declared as no part of this decision: a limit per route that slows the sender; how long a worker of a route is held
+by what its function awaits - a function that returns a `Mono` to a caller with a reply address is held until the
+`Mono` completes; and the other runtimes. The Rust engine and the two language packs have event systems of their
+own, read on the same day: none has a stage that routes share and that waits for one of them. In the Rust engine a
+full mailbox suspends the sender's own task, and in the Python and Node.js packs a route's mailbox has no limit.
+What each does under a burst is a question for its own repository.
+
 ## ADR-0040 — Credentials and personal data in the application log: the engines and the language packs mask what their own lines write by one set of rules, as a best effort, declare what they do not mask, and ship an elective filter for the logger {#adr-0040}
 **Status:** Accepted · **Date:** 2026-12-06 · **Serves:** vision-mercury-composable · **Formalizes:** log-masks-best-effort-declared
 <!-- id: adr-0040 | status: accepted -->
@@ -1386,8 +1488,8 @@ candidate). The `mercury-python` and `mercury-nodejs` language packs need no eng
 ---
 
 ## ADR-0024 — The elastic queue spills to a dependency-free file FIFO, and that choice sets the dispatch model {#adr-0024}
-**Status:** Accepted · **Date:** 2026-09-16 · **Serves:** vision-mercury-composable · **Formalizes:** elastic-queue-file-store
-<!-- id: adr-0024 | status: accepted -->
+**Status:** Superseded by [ADR-0041](#adr-0041) (2026-12-10: the file FIFO as the only spill store and dispatch off the event loop on a virtual thread per route stand there unchanged; the bounded mailbox, whose consumer waited on the event loop when it was full, is replaced by a hand-off that never waits) · **Date:** 2026-09-16 · **Serves:** vision-mercury-composable · **Formalizes:** elastic-queue-file-store
+<!-- id: adr-0024 | status: superseded | superseded-by: adr-0041 -->
 
 **Abstract.** Every route's back-pressure overflow buffer (`ElasticQueue`) holds the
 first 20 events in memory and spills the overflow to a **per-route sequence of
