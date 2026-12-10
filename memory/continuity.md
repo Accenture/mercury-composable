@@ -194,12 +194,14 @@
   blocking-style code performs on par with reactive — and a function may still return `Mono`/`Flux`.
   This is why e.g. 250 instances of a blocking `sync.await` are cheap. (ADR-0002)
   **Since v4.12.10 the DISPATCH path is virtual-threaded too (ADR-0024; enrichment confirmed by Eric
-  2026-09-16):** the Vert.x event loop only enqueues to a bounded per-route mailbox, and a per-route
+  2026-09-16):** the Vert.x event loop only hands each event to a per-route mailbox, and a per-route
   virtual thread runs the ServiceQueue state machine *and* the elastic-queue spill I/O. There is ONE
   dispatch mode — there used to be two, because a carrier-pinning spill store had to run inline on
   the loop. So the loop is now reserved for handing off work, and a slow consumer's spill parks its
-  own virtual thread instead of blocking every route that shares that loop. See
-  [[elastic-queue-file-store]].
+  own virtual thread instead of blocking every route that shares that loop. **Since 2026-12-10 the
+  mailbox has no limit and the loop never waits for a route (ADR-0041, which supersedes ADR-0024; the
+  maintainer's direction):** the bounded mailbox of 2026-07 made the loop wait when it was full, and the
+  routes registered at start-up share one loop. See [[event-loop-never-waits-for-a-route]].
   <!-- id: virtual-threads-rpc | created: 2026-06-20 | last_used: 2026-06-27 | uses: 4 | tier: core -->
 
 ## Key Decisions
@@ -227,7 +229,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-06 | uses: 51 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-10 | uses: 52 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -473,7 +475,33 @@
   a failure on a commit that cannot have caused it is a race until shown otherwise. Not changed: the asynchronous
   path, whose wait is already the target's TTL plus its own margin, and the API fetcher's `x-ttl`, which another
   Mercury application's ingress takes as its own timeout.
-  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-01 | uses: 1 | tier: archive-candidate | origin: 2026-12-01-023831 -->
+  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-10 | uses: 2 | tier: active | origin: 2026-12-01-023831 -->
+
+- **The event loop never waits for a route: each service route's messaging is independent, and flow control is
+  a route's choice made at the sender (ADR-0041, the maintainer, 2026-12-10, after a field report; it
+  supersedes ADR-0024).** A route has a mailbox without a limit, a dispatch virtual thread and a file FIFO of its
+  own (the FIFO and the single dispatch mode are ADR-0024's, unchanged); the Vert.x consumer hands the event over
+  and returns. **Why:** the routes an application registers at start-up share ONE event-loop thread
+  (`VertxImpl.stickyEventLoop` picks the loop by the registering thread's id) - its functions, the flow engine,
+  the actuator routes and `temporary.inbox` - the event bus queues a consumer's messages as tasks of that loop
+  without a limit, and a sender is not on the loop. So the bounded mailbox of 2026-07 (1,024, the loop waiting
+  when it was full) held every route, moved the backlog onto the loop's queue and slowed no sender. Measured with
+  300,000 events of 2 KB sent to a route of five 10 ms workers: another route's slowest answer was 2,158 ms at
+  1,024, 2,445 ms at 4,096 and 21 ms without a limit. `elastic.queue.dispatch.mailbox.size` is now the number of
+  waiting events above which a route logs a warning, once a minute at most. #726, squash `50aea4890`, MERGED
+  2026-12-10.
+  **How to apply:** nothing that runs on the event loop waits on a route's state; a bound that makes a shared
+  stage wait moves the backlog and bounds nothing, so back-pressure belongs where the sender is; an isolation
+  check sends an unbounded fire-and-forget burst and not only a fixed number in flight, which is why the check
+  of 2026-07-06 passed; the absence of Vert.x's blocked-thread warning rules nothing out; a test holds a route's
+  dispatch through the `ServiceQueue(ServiceDef, ElasticQueue)` seam and pins that another route is served.
+  **The mailbox stays (the maintainer, 2026-12-10: "We will keep the per-route mailbox for non-blocking
+  operation"),** after a measurement of two designs without it: deleted, the manager's step and the backlog go
+  back to the shared loop (1,254 ms, no heap saved), because Vert.x has no queue per consumer; with the step on
+  the sender's thread the heap falls from 1.1 GB to 160 MB and `send` waits on the disk.
+  Not decided: a limit per route that parks the sender ([[route-flow-control-and-bulk-publish]]). The Rust
+  engine keeps the setting as a capacity, where a full mailbox suspends the sender's own task.
+  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-10 | uses: 1 | tier: working | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
 
 ## Conventions
 
@@ -501,7 +529,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-06 | uses: 166 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-10 | uses: 167 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -528,7 +556,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-07 | uses: 102 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-10 | uses: 103 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -671,7 +699,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-07 | uses: 52 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-10 | uses: 53 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -684,7 +712,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-07 | uses: 54 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-10 | uses: 55 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
