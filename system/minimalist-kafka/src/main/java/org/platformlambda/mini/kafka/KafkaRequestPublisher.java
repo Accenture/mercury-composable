@@ -36,6 +36,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * Thread-safe wrapper around a Kafka producer, shared as a singleton by {@code
@@ -45,8 +46,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * await delivery and fail-fast on a publishing failure, while a drop-n-forget caller can simply ignore the
  * Mono (the record is still sent).
  *
- * <p>Delivery failures (e.g. broker unreachable past {@code delivery.timeout.ms}) are always logged via
- * {@code doOnError}, so a failed publishing is visible even when no subscriber observes the Mono.</p>
+ * <p>A delivery failure (e.g. broker unreachable past {@code delivery.timeout.ms}) is logged in the client's
+ * delivery callback, once for each record, so a failed publishing is visible whether or not anyone observes
+ * the Mono or gave a callback of their own.</p>
  */
 public class KafkaRequestPublisher implements AutoCloseable {
 
@@ -76,21 +78,43 @@ public class KafkaRequestPublisher implements AutoCloseable {
      * @return a {@code Mono<Void>} that completes when the broker acknowledges, or errors on failure.
      */
     public Mono<Void> publish(String topic, Integer partition, Map<String, byte[]> headers, byte[] body) {
-        ProducerRecord<String, byte[]> producerRecord = new ProducerRecord<>(topic, partition, null, body);
-        if (headers != null) {
-            headers.forEach((key, value) -> producerRecord.headers().add(key, value));
-        }
         // send eagerly; bridge the delivery callback to a future the Mono observes
         CompletableFuture<Void> ack = new CompletableFuture<>();
-        send(producerRecord, (metadata, exception) -> {
-            if (exception != null) {
-                ack.completeExceptionally(exception);
+        publish(topic, partition, headers, body, failure -> {
+            if (failure != null) {
+                ack.completeExceptionally(failure);
             } else {
                 ack.complete(null);
             }
         });
-        return Mono.fromFuture(ack)
-                .doOnError(e -> log.error("Failed to publish to topic {}: {}", topic, e.getMessage()));
+        return Mono.fromFuture(ack);
+    }
+
+    /**
+     * Send a message and call back once, when its delivery is known. The record is handed to the Kafka client
+     * before this method returns; the client keeps it in its buffer and sends it with others, and this method
+     * waits only when that buffer is full (up to {@code max.block.ms}). A failed delivery is logged here.
+     *
+     * @param topic destination topic (required).
+     * @param partition target partition, or {@code null} to let the configured partitioner choose.
+     * @param headers Kafka record headers, already byte[]-encoded; may be {@code null}.
+     * @param body message body.
+     * @param delivered called once: with {@code null} when the broker has acknowledged the record, or with the
+     *                  failure. It runs on the Kafka client's I/O thread, or on the calling thread when the
+     *                  client refuses the record at once, so it must not wait.
+     */
+    public void publish(String topic, Integer partition, Map<String, byte[]> headers, byte[] body,
+                        Consumer<Throwable> delivered) {
+        ProducerRecord<String, byte[]> producerRecord = new ProducerRecord<>(topic, partition, null, body);
+        if (headers != null) {
+            headers.forEach((key, value) -> producerRecord.headers().add(key, value));
+        }
+        send(producerRecord, (metadata, exception) -> {
+            if (exception != null) {
+                log.error("Failed to publish to topic {}: {}", topic, exception.getMessage());
+            }
+            delivered.accept(exception);
+        });
     }
 
     /**

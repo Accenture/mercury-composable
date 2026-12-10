@@ -28,8 +28,13 @@ import java.lang.annotation.*;
  * request to the destination.
  * <p>
  * Return value from an EventInterceptor will be ignored.
+ * <p>
+ * The annotation is inherited: a subclass of an interceptor is an interceptor. A function that answers its
+ * caller itself would otherwise be answered for a second time by the worker, in a subclass that left the
+ * annotation out.
  */
 @Target({ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
+@Inherited
 public @interface EventInterceptor { }

@@ -55,6 +55,7 @@ class InvocationObserverTest extends TestBase {
     private static final String NEVER = PREFIX + "never";
     private static final String ONLY = PREFIX + "only";
     private static final String COLLECTOR = PREFIX + "collector";
+    private static final String SCOPE = PREFIX + "scope";
     private static final String TAG = "rec_tag";
     private static final long TIMEOUT = 5000;
     private static final AtomicBoolean routesRegistered = new AtomicBoolean(false);
@@ -80,6 +81,8 @@ class InvocationObserverTest extends TestBase {
         platform.registerPrivate(NEVER, never, 1);
         platform.registerPrivate(ONLY, echo, 1);
         platform.registerPrivate(COLLECTOR, (LambdaFunction) (headers, input, instance) -> null, 1);
+        platform.registerPrivate(SCOPE, (LambdaFunction) (headers, input, instance) ->
+                InvocationObservers.current() != null, 1);
     }
 
     @AfterEach
@@ -317,6 +320,28 @@ class InvocationObserverTest extends TestBase {
         assertTrue(filter.isUnlinked("z.z"));
         assertFalse(filter.isUnlinked("z.y"));
         assertFalse(new InvocationObservers.RouteFilter("x.*", "", "").isObserved("y.y"));
+    }
+
+    /**
+     * A function that answers its caller itself reads the scope of its own execution, to send its answer
+     * inside it or to defer it. The scope is the thread's while the function runs and no longer.
+     */
+    @Test
+    void aRunningFunctionReadsItsOwnScope() throws Exception {
+        register(new Recorder("a"));
+
+        assertEquals(true, request(SCOPE, "x", "trace-120").getBody());
+        // an event without a trace is not observed, so its function has no scope
+        EventEnvelope untraced = new EventEnvelope().setTo(SCOPE).setBody("x");
+        assertEquals(false, EventEmitter.getInstance().eRequest(untraced, TIMEOUT)
+                .get(TIMEOUT, TimeUnit.MILLISECONDS).getBody());
+
+        assertNull(InvocationObservers.current());
+        EventEnvelope event = new EventEnvelope().setTo(ECHO).setBody("x").setTrace("trace-121", "GET /api/test");
+        InvocationScope scope = InvocationObservers.begin(event, ECHO, 1);
+        assertSame(scope, InvocationObservers.current());
+        InvocationObservers.close(scope, null);
+        assertNull(InvocationObservers.current());
     }
 
     @Test

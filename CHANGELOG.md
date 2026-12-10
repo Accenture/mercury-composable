@@ -39,6 +39,27 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    and 15 refused rule files, byte for byte the same in the Rust engine's crate `mercury-log-masking`. See
    [Log Masking](docs/guides/log-masking.md). **Upgrade note:** none - nothing is masked until an installation
    adopts the module.
+3. **`kafka.publishing.answer.on.delivery` says when `simple.kafka.notification` answers its caller.** A caller that
+   gives a reply address - `po.request`, or a flow's task - is answered by the function itself. With `true`, the
+   default, the answer is sent when the broker has acknowledged the record: an empty body, or the failure as an
+   error, which a flow's exception handler receives. With `false` the answer is sent as soon as the Kafka client has
+   accepted the record, for bulk work where publishing speed counts for more than being told of each failure: a
+   record that the client refuses at once is still answered with its error, and a delivery that fails later is logged
+   only. The setting changes when the answer is sent and nothing else: in both settings the worker is free once the
+   client has the record (Changed 2). `secondary.kafka.notification` of `twin-kafka` reads
+   `secondary.kafka.publishing.answer.on.delivery` and falls back to this key, so a bridge may set its two clusters
+   apart. Measured on a development machine against one embedded broker, records of 1 KB, six partitions, `acks=all`,
+   the client's default `linger.ms`, five workers: a sender that keeps 64 requests in flight and waits for each
+   answer publishes 12,835 records a second with `true` and 40,998 with `false`; with 500 in flight, 55,439 and
+   51,352; a burst of 300,000 events that each carry a reply address, 61,209 and 60,203. See *When the caller is
+   answered* in the `minimalist-kafka` guide. **Upgrade note:** none - the default tells a caller what it was told
+   before, whether its record was delivered.
+4. **`InvocationObservers.current()` is the scope of the function that runs on the calling thread.** A function that
+   answers its caller itself (an event interceptor) has no answer sent by its worker, so a live invocation observer -
+   an APM agent's SDK - saw that answer leave outside the function's hop. Such a function now reads its scope, sends
+   its answer inside it with `InvocationObservers.reply`, or detaches it and resumes it for an answer that it sends
+   later, as the worker does for a function that returns a `Mono`. `simple.kafka.notification` uses it (Changed 2).
+   The value is null when the function is not observed. **Upgrade note:** none.
 
 ### Changed
 
@@ -55,6 +76,32 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    **Upgrade note:** read - a log4j2 file of your own that names the logger keeps working, and that line has no
    effect; an installation that kept the record out of its log by a level for that logger gets the record again,
    and turns tracing off in the REST entry, or puts a filter on its appender, in its place.
+2. **`simple.kafka.notification` no longer holds a worker for a broker's acknowledgement.** The function returned a
+   `Mono` that completed on the acknowledgement, and for an event with a reply address the worker waited for it.
+   Every task of a flow carries a reply address, so the function's five workers published five records for each round
+   of acknowledgements, whatever the Kafka client could batch: 727 records a second in the measurement of Added 3,
+   with fewer than five records in a request. A caller without a reply address was not affected. The function is now
+   an event interceptor: it hands the record to the Kafka client, its worker takes the next event, and it answers a
+   caller that gave a reply address from the client's delivery callback, or at hand-over where
+   `kafka.publishing.answer.on.delivery=false` (Added 3). The same burst of events with a reply address is published
+   at 61,209 records a second, with 65 records in a request, and each of the 300,000 callers is answered. The records
+   in flight are bounded by the Kafka client's buffer (`buffer.memory`, and `max.block.ms` for a worker that waits
+   for room) and no longer by the number of workers. What a caller receives is not changed: an empty body with status
+   200, or the failure with its status, the function's annotations and its span, and the time until the delivery was
+   known as the execution time. A record that the client refuses by throwing, an input error and a producer that is
+   switched off are answered by the worker, as before. For an APM agent the hop ends when the function returns and
+   the answer on delivery leaves inside the hop's continuation, as before (Added 4). `@EventInterceptor` is now
+   inherited, so a function that extends `SimpleKafkaNotification` for another cluster answers for itself too;
+   `SecondaryKafkaNotification` does. `KafkaRequestPublisher.publish` gains an overload that takes a delivery
+   callback; the one that returns a `Mono` stays. **Upgrade note:** read - (1) a flow or a function that publishes
+   through the route needs no change; code that calls `SimpleKafkaNotification.handleEvent` itself, a test for one,
+   passes an `EventEnvelope` and receives no `Mono`. (2) The trace record of the function is written when the
+   delivery is known, and its `exec_time` is the time until then, where it was the worker's time; with the setting
+   `false` it is the time of the hand-over. (3) A sender that relied on five records in flight at a time is no longer
+   paced by the workers: it bounds its own requests in flight, and the client's buffer bounds the rest. (4) A
+   subclass of any event interceptor is an event interceptor: an application class that extends an interceptor and
+   relied on the worker to send its return value as the answer declares a function of its own in place of the
+   subclass.
 
 ### Fixed
 
@@ -120,6 +167,13 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    them, as they were before on the event loop's queue, and nothing in the engine slows a sender: a sender of bulk
    work asks for a reply (`po.request`, or a flow's task) and bounds its requests in flight. A log search or an
    alert on `dispatch mailbox full` is changed to `dispatch mailbox holds`.
+5. **A failed delivery of a record that was published without a reply address is logged.**
+   `simple.kafka.notification` logged a failed delivery where its `Mono` failed, and the worker subscribes to a
+   function's `Mono` only for an event with a reply address. A record that was sent with `po.send` and failed - a
+   record larger than the broker accepts, a broker that could not be reached within `delivery.timeout.ms` - therefore
+   left no line, although the guide said that a failed delivery is logged. The publisher now writes `Failed to
+   publish to topic <topic>: <reason>` in the Kafka client's delivery callback, once for each record, whoever the
+   caller is. **Upgrade note:** none - a line appears where there was none.
 
 ### Security
 

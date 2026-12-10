@@ -10,6 +10,7 @@ audience: [developer, ai-agent]
 keywords: [kafka, flow adapter, minimalist-kafka, consumer, producer, dead letter queue, dlq, dlq-topic,
   topic-pattern, regex subscription, partition, consumer group, kafka-flow-adapter.yaml,
   simple.kafka.notification, at-least-once, auto-commit, max-poll-records, traceparent,
+  kafka.publishing.answer.on.delivery, answer on delivery, bulk publishing, publishing speed,
   metadata, input.metadata, offset, message key,
   second-level routing, flows, routing rules, serializer, task, ttl, wildcard, first match wins,
   partitioner, content-based partitioning, SimpleRandomPartitioner, partitioner.class,
@@ -559,8 +560,12 @@ serialized to JSON bytes** — the outbound symmetry of the inbound
 bytes, and a consuming binding with `serializer: 'json'` hands its flow a Map again. This JSON
 convenience applies to **non-schema-registry topics only**; `null` stays `null` (a Kafka tombstone).
 
-Publishing is **drop-n-forget** (Kafka's commit log is the durable buffer), but async delivery failures are
-logged rather than silently masked.
+The function hands the record to the Kafka client and its worker takes the next event. The client keeps the
+record in its buffer and sends it with others, so no worker waits for a broker. A caller that gives no reply
+address, as `po.send` above, is not answered: for it the publishing is **drop-n-forget**, and Kafka's commit
+log is the durable buffer. A failed delivery is logged, once for each record, whoever the caller is. A caller
+that gives a reply address is answered by the function itself; see
+[when the caller is answered](#answer-on-delivery).
 
 Two contract details worth knowing: any **other body type** (a String, a PoJo) is rejected
 loudly with an `IllegalArgumentException` — convert to `byte[]` or a `Map`/`List` first. And
@@ -576,12 +581,40 @@ forwarded as a Kafka header. On this schema path **the body must be `byte[]` (a 
 document) — passing a `Map` or `List` is rejected with `IllegalArgumentException`**; the Map/List
 JSON convenience applies to non-schema topics only.
 
-> **Keep the worker pool small.** When the Schema Registry is in use, `simple.kafka.notification` runs
-> on **kernel threads** (`@KernelThreadRunner`) because Confluent's serializers are not thread-safe.
-> Each worker instance owns its own encoder and is single-flight, so a small pool (the default is 5)
-> sustains high throughput — Kafka publishing is fast and mostly waits on the broker acknowledgement.
-> Raise `instances` only if profiling shows the publishing path is the genuine bottleneck. This
-> constraint does not apply to raw `byte[]` publishing (no Schema Registry).
+> **Keep the worker pool small.** `simple.kafka.notification` runs on **kernel threads**
+> (`@KernelThreadRunner`) because Confluent's serializers, which it builds when the Schema Registry is in
+> use, are not thread-safe. Each worker instance owns its own encoder and is single-flight. A worker is held
+> only while it prepares a record and hands it to the Kafka client, never for a broker's acknowledgement, so
+> a small pool (the default is 5) sustains high throughput. Raise `instances` only if profiling shows that
+> preparing the records - the serialization of a schema topic, for example - is the genuine bottleneck.
+
+### When the caller is answered {#answer-on-delivery}
+
+A caller that gives a reply address - `po.request`, or a flow's task, which the flow engine always calls with
+one - is answered by the function itself, and `kafka.publishing.answer.on.delivery` says when:
+
+| `kafka.publishing.answer.on.delivery` | The caller is answered | What the answer tells |
+|---|---|---|
+| `true` (default) | when the broker has acknowledged the record, or its delivery has failed | whether the record was delivered: an empty body, or the failure as an error, which a flow's exception handler receives |
+| `false` | as soon as the Kafka client has accepted the record | that the client has the record. A record that the client refuses at once is still answered with its error; a delivery that fails later is in the log and its caller is not told |
+
+Choose by what the caller does next. With `true` a flow's next task runs when the record is in Kafka, and a
+publishing failure takes the flow to its exception handler: delivery safety. With `false` the next task runs
+at once: publishing speed, for bulk work that would rather go on than be told of each failure.
+
+The setting changes only when the answer is sent. In both settings the worker is free once the client has the
+record, and the records in flight are bounded by the Kafka client's buffer (`buffer.memory`) and not by the
+number of workers: when the buffer is full, a worker waits for room up to `max.block.ms` and the call then
+fails. So the setting matters to a sender that waits for each answer before it sends more: with `true` it is
+paced by the broker's acknowledgement (`acks`, `linger.ms`), with `false` by the hand-over alone. A sender
+that does not wait for its answers is slowed by neither: the event loop never waits for a route (see
+`elastic.queue.dispatch.mailbox.size` in the [Configuration Reference](configuration-reference.md)), so its
+events wait in the route's own queue, and pacing such a sender is the sender's design.
+
+The setting is read at start-up and applies to every call. `secondary.kafka.notification` of
+[twin-kafka](twin-kafka.md) reads `secondary.kafka.publishing.answer.on.delivery` and falls back to this key.
+A function of your own that extends `SimpleKafkaNotification` answers for itself too: the
+`@EventInterceptor` annotation is inherited.
 
 ### Partitioning strategies {#partitioning}
 
@@ -656,6 +689,11 @@ dispatches: each message is one incoming hop on `kafka.flow.adapter`, linked to 
 request into the flow is sent inside it, retries included. A message that carries no `traceparent` and no trace-id
 header continues the agent's trace context, as a REST request does. The flow's `input.header` map does not include
 these headers, and a stale one mapped into a notification is not forwarded.
+
+The observer's hop on `simple.kafka.notification` ends when the function has handed the record to the Kafka
+client. An [answer on delivery](#answer-on-delivery) leaves inside the hop's continuation, as the result of a
+function that returns a `Mono` does ([deferred results](observability.md#live-tracing)), and an answer at
+hand-over leaves inside the hop, so the caller's next step stays in the agent's trace in both settings.
 
 ## Health check {#health}
 
@@ -1030,6 +1068,7 @@ The essentials:
 | `kafka.consumer.enabled` | `true` | Set `false` on a produce-only leg to start no adapter consumer; [`kafka.health`](#health) then probes through the producer template. |
 | `kafka.producer.properties` | `classpath:/kafka-producer.properties` | Producer template location. Set to an external file path (or explicit fallback list) to externalize. |
 | `kafka.consumer.properties` | `classpath:/kafka-consumer.properties` | Consumer template location. Set to an external file path (or explicit fallback list) to externalize. |
+| `kafka.publishing.answer.on.delivery` | `true` | When `simple.kafka.notification` answers a caller that gave a reply address: `true` when the broker has acknowledged the record, `false` as soon as the Kafka client has accepted it — see [when the caller is answered](#answer-on-delivery). |
 | `kafka.dlq.timeout.ms` | `10000` | Confirm-write timeout for the dead-letter publish. (Flow processing has no timeout knob — the flow's own `ttl` is the deadline.) |
 | `kafka.flow.max.retries` | `3` | Retry attempts before dead-lettering. |
 | `kafka.flow.retry.backoff.ms` | `500` | Pause between retry attempts. |

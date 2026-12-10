@@ -83,6 +83,8 @@ public final class InvocationObservers {
     private static final AtomicReference<RouteFilter> filter = new AtomicReference<>();
     // set while an unlinked route's reply is delivered on this thread: send leaves its tags as they are
     private static final ThreadLocal<Boolean> keepingTags = new ThreadLocal<>();
+    // the open scope of the function that runs on this thread, for a function that answers its caller itself
+    private static final ThreadLocal<InvocationScope> running = new ThreadLocal<>();
 
     private InvocationObservers() { }
 
@@ -141,7 +143,24 @@ public final class InvocationObservers {
             return NONE;
         }
         InvocationScope scope = scopes.size() == 1? scopes.getFirst() : new CompositeScope(scopes);
-        return carrier == NO_TAGS? new UnlinkedScope(scope) : scope;
+        InvocationScope opened = carrier == NO_TAGS? new UnlinkedScope(scope) : scope;
+        running.set(opened);
+        return opened;
+    }
+
+    /**
+     * Integration call, on the thread that runs a function, while the function runs: the open scope of that
+     * function. It is for a function that answers its caller itself (an event interceptor), for which the
+     * worker sends no answer. Such a function sends its answer with {@link #reply} while it runs, or it defers
+     * the answer with {@link #detach} and delivers it with {@link #resume} when its result is known - what
+     * the worker does for a function that returns a Mono - and calls {@link #abandon} when it will not
+     * deliver. So the answer leaves inside the function's hop or inside the hop's continuation, and an agent
+     * links the caller's next step to it.
+     *
+     * @return the scope, or null when the function that runs on this thread is not observed
+     */
+    public static InvocationScope current() {
+        return running.get();
     }
 
     /**
@@ -265,6 +284,9 @@ public final class InvocationObservers {
     public static void close(InvocationScope scope, String error) {
         if (scope == null || scope == NONE) {
             return;
+        }
+        if (running.get() == scope) {
+            running.remove();
         }
         if (error != null) {
             try {
