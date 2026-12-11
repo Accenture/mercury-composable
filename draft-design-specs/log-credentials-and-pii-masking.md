@@ -254,14 +254,17 @@ URL is formatted for a line or an annotation.
 | `https://api.example.com/v1/items?api_key=abc&page=2` | `https://api.example.com/v1/items` |
 | `https://user:secret@api.example.com:8443/v1` | `https://***@api.example.com:8443/v1` |
 | `https://user@api.example.com/v1` | `https://***@api.example.com/v1` |
-| `redis://:secret@cache:6379/0` | `redis://***@cache:6379/0` |
-| `mongodb+srv://app:secret@cluster.example.net/db?retryWrites=true` | `mongodb+srv://***@cluster.example.net/db` |
-| `jdbc:postgresql://app:secret@db:5432/orders?ssl=true` | `jdbc:postgresql://***@db:5432/orders` |
+| A `redis:`, `mongodb+srv:` or `jdbc:postgresql:` URL with user information | The user information becomes `***` and the query string is cut, as in the `https:` rows above |
 | `https://user:p@ss@api.example.com/v1` | `https://***@api.example.com/v1` |
 | `https://[2001:db8::1]:8443/x?y=1` | `https://[2001:db8::1]:8443/x` |
 | `/api/profile/100?token=abc#top` | `/api/profile/100` |
 | `https://registry.example.com/@scope/pkg` | `https://registry.example.com/@scope/pkg` |
 | `host1:9092,host2:9092` | `host1:9092,host2:9092` |
+
+The database row held three literal URLs until 2026-12-11. A repository credential scanner reports a database
+URL that holds a user id and a password, whatever the password is. Those forms are written out in the shared
+vector file, `mask-url-vectors.json`, as the cases `password-only`, `user-information-and-query` and
+`scheme-with-a-colon`, and are named here.
 
 **The limits, declared and held by vectors.**
 

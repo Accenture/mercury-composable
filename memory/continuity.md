@@ -417,7 +417,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-11 | uses: 3 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-11 | uses: 4 | tier: active | origin: 2026-12-06-171610 -->
 
 - **A flow's timeout is larger than the timeout of the task that waits for it (the maintainer, 2026-12-01; #705,
   squash `3434c6be6`, and the Rust twin mercury #439, merge `575a9800`, both MERGED the same day).** `graph.extension` gave a synchronous target's flow exactly the deadline the node
@@ -901,7 +901,7 @@
   identity under no credential-like key; an answer that was read and not run says so, and is run when the
   finding is asked about again; what a field page shows of the field's own handling - a person, a ticket id, an
   exemption - is never recorded (the maintainer, 2026-12-11; [[conv-compartment-downstream-secrets]]).
-  <!-- id: finding-answered-for-every-input-of-its-line | created: 2026-12-11 | last_used: 2026-12-11 | uses: 1 | tier: working | supersedes: snyk-code-medium-findings-answered | origin: 2026-12-11-200620 -->
+  <!-- id: finding-answered-for-every-input-of-its-line | created: 2026-12-11 | last_used: 2026-12-11 | uses: 2 | tier: active | supersedes: snyk-code-medium-findings-answered | origin: 2026-12-11-200620 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
