@@ -70,6 +70,7 @@
     repository's "Docs are enough": it sets `enable.idempotence: true` "with recovery" - the Rust publisher
     replaces a producer that the client has stopped - and `linger.ms: 0` ("agree to set linger.ms=0 in the
     template"), since with an idempotent librdkafka producer `0` was the faster setting for every sender that
-    waits for its answers. Built on a local Rust branch (its Increment 243), not pushed.
+    waits for its answers. That is mercury #456 (its Increment 243, merge `5a8c8a02`), MERGED 2026-12-11.
+    With it every piece of work in this thread is merged; what is left is the two observations named above.
   - origin: 2026-12-10-222859
   <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: working | origin: 2026-12-10-222859 -->

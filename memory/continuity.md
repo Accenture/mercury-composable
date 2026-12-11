@@ -555,7 +555,11 @@
   are enough"): an installation that tunes a setting supplies a template of its own.
   **The Rust twin is mercury #454 (merge `16ba5ff2`, MERGED 2026-12-11).** There the function is no event
   interceptor, since a Rust interceptor cannot build a worker's answer: it hands the wait for the delivery to its
-  worker as a future, `PostOffice::answer_later`, the Rust ledger's ADR-0020.
+  worker as a future, `PostOffice::answer_later`, the Rust ledger's ADR-0020. The Rust producer template
+  differs from this repository's on the maintainer's word (mercury #456, merge `5a8c8a02`): idempotent, with a
+  publisher that replaces a producer which librdkafka has stopped, and `linger.ms: 0`. An idempotent librdkafka
+  producer stops for good on a sequence error, where the Java client continues, and with it `0` was the faster
+  setting for every sender that waits for its answers.
   <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: active | origin: 2026-12-10-233242 -->
 
 ## Conventions
