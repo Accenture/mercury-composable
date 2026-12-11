@@ -38,8 +38,9 @@
   - **Re-affirmed 2026-12-11 at the stalled-thread gate** (the maintainer: "Close REST only"): it stays open
     with [[llm-chat-single-call-audit]], on which its audit part depends, for the schema page, the measurement
     and a live drive; the entry's defaults are still open to the review.
-  - **The schema page's part on an attachment: WRITTEN 2026-12-11** in the same commit (`3f8be6e57`, PR #730,
-    open): the reference block that stands for a file in the turn's `request`, from the shared vector case.
+  - **The schema page's part on an attachment: DONE 2026-12-11** in the same change (#730, squash `53fc6f011`,
+    MERGED 2026-12-11): the reference block that stands for a file in the turn's `request`, from the shared
+    vector case.
     Left: the measurement of a PDF cut beside a stream, a live drive.
   → proposal: RFC-0016
   → serves: vision-mercury-composable
