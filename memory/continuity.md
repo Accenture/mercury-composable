@@ -38,8 +38,8 @@
   literals. Readiness: `mvn -o clean install` 313 suites, 3,246 tests, 0 failures. The family the same day,
   each tagged and released on GitHub: Rust 4.12.33 (mercury #457, merge `52e28edc4`; fourteen crates,
   `mercury-log-masking` new among them), mercury-python #113 (merge `2f523a240`) and mercury-nodejs #167
-  (merge `64f924c13`); the crates, PyPI and npm are the maintainer's to publish, and each repository's thread
-  `release-4-12-33` records them. Origin 2026-12-11-042647.md.
+  (merge `64f924c13`). Published by the maintainer and read from the registries, each equal to its tag: the
+  fourteen crates at 05:05Z, PyPI at 05:06Z, npm at 05:11Z. Origin 2026-12-11-042647.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
   v4.12.32 (2026-12-02, lock-step with Rust 4.12.32, the packs staying at 4.12.31: the field's Snyk fix for
   4.12.31 - `commons-codec` 1.23.0 by `commons-codec.version` in the ten poms that resolve the library
