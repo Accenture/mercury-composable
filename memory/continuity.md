@@ -229,7 +229,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-10 | uses: 52 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-10 | uses: 53 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -280,6 +280,9 @@
   `exec_time` was the time to start the exchange: the answer carries the elapsed time, and for a call that is no
   request-response the client writes the record itself when it has its answer (`TraceInfo.deferRecord`,
   `HttpClientExecTimeTest`).
+  **Fourth instance (2026-12-10, the Kafka notification's answer on delivery):** the same capture, and with it the
+  live observer's scope, which is thread-bound too: `InvocationObservers.current()` on the worker thread,
+  detached and resumed for the answer ([[kafka-notification-answers-for-itself]]).
   <!-- id: trace-thread-keyed-mono-gotcha | created: 2026-06-28 | last_used: 2026-06-28 | uses: 1 | tier: core -->
 
 - **Service mesh is opt-in, not the default.** `cloud.connector=none` is the framework default. The Kafka
@@ -436,7 +439,7 @@
   checkpoint and suspend with a handler for a pack that is down, and gates its resume node; what the record must
   know is written at `person.ask` or at the reply endpoint, never by a channel; an engine gains no code for a
   channel. (ADR-0039)
-  <!-- id: ask-person-engine-waits-pack-delivers | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: working | origin: 2026-12-06-055953 -->
+  <!-- id: ask-person-engine-waits-pack-delivers | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: active | origin: 2026-12-06-055953 -->
 
 - **Credentials and personal data in the application log: a runtime masks what its own lines write by one set of
   rules, as a best effort, declares what it does not mask, and ships an elective filter for its logger (ADR-0040,
@@ -475,7 +478,7 @@
   a failure on a commit that cannot have caused it is a race until shown otherwise. Not changed: the asynchronous
   path, whose wait is already the target's TTL plus its own margin, and the API fetcher's `x-ttl`, which another
   Mercury application's ingress takes as its own timeout.
-  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-10 | uses: 2 | tier: active | origin: 2026-12-01-023831 -->
+  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-10 | uses: 3 | tier: active | origin: 2026-12-01-023831 -->
 
 - **The event loop never waits for a route: each service route's messaging is independent, and flow control is
   a route's choice made at the sender (ADR-0041, the maintainer, 2026-12-10, after a field report; it
@@ -501,7 +504,37 @@
   the sender's thread the heap falls from 1.1 GB to 160 MB and `send` waits on the disk.
   Not decided: a limit per route that parks the sender ([[route-flow-control-and-bulk-publish]]). The Rust
   engine keeps the setting as a capacity, where a full mailbox suspends the sender's own task.
-  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-10 | uses: 1 | tier: working | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
+  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-10 | uses: 2 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
+
+- **`simple.kafka.notification` answers on delivery, for itself: its worker is free once the Kafka client has the
+  record (the maintainer, 2026-12-10: "Answer on delivery", and after the benchmark, "have answer-on-delivery as a
+  standard feature"; #727, squash `e87189feb`, MERGED 2026-12-11).** The function returned a `Mono` that ended on
+  the broker's acknowledgement, and a worker waits for a function's `Mono` only for an event with a reply address,
+  which every task of a flow has. So for a flow five workers published five records for each round of
+  acknowledgements, 727 records a second on an embedded broker, while a call without a reply address ran at the
+  Kafka client's speed and its failed delivery left no line, the `Mono` never being subscribed. The function is now
+  an event interceptor, the HTTP client's shape: it hands the record over, returns, and answers a caller that gave a
+  reply address from the client's delivery callback, an empty body or the failure as an error. The records in flight
+  are bounded by the client's buffer and not by the workers. Measured, records a second before and after: a burst
+  with a reply address 727 and 61,209; 64 awaited requests in flight 728 and 12,835; 500 in flight 725 and 55,439.
+  **A setting was built and removed the same day:** the maintainer asked for `kafka.publishing.answer.on.delivery`
+  "to balance delivery safety and publishing speed", read the code and the measurement, and ruled: "Based on the
+  benchmark, I suggest that we remove the ... parameter". With the answer at hand-over the three rows were 60,203,
+  40,998 and 51,352: faster only for a sender with few awaited requests in flight (my reading of the numbers, not
+  his words).
+  **How to apply:** a function that waits for something outside the engine - a broker, a peer - hands the work
+  over and answers from the callback, and never holds a worker for the wait. It captures on the worker thread
+  what the answer needs and cannot look up later: the `TraceInfo`, the start, and the observer's scope
+  (`InvocationObservers.current()`, detached before the hand-over, resumed for the answer, abandoned when the
+  function throws); it answers once, and it defers the trace record only for a call that is no request-response.
+  A throughput figure names the caller's shape - with or without a reply address, a burst or a window of awaited
+  requests - since one function measured 727 and 56,000 records a second by that alone. A setting that trades
+  safety for speed is measured in every caller's shape before it is kept: here the safe behaviour reached the
+  fast one's rate once the sender kept enough requests in flight, so the setting went. A line that is written
+  where a `Mono` fails is written only when someone subscribes: log in the callback. An annotation that decides
+  who answers is `@Inherited`. Not built: the worker count as an environment value, and `acks` and `linger.ms`
+  as lines of the producer template ([[route-flow-control-and-bulk-publish]]).
+  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-10 | uses: 1 | tier: working | origin: 2026-12-10-233242 -->
 
 ## Conventions
 
@@ -529,7 +562,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-10 | uses: 167 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-10 | uses: 168 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -556,7 +589,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-10 | uses: 103 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-10 | uses: 104 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -699,7 +732,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-10 | uses: 53 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-10 | uses: 54 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -712,7 +745,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-10 | uses: 55 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-10 | uses: 56 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
   action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
@@ -796,7 +829,7 @@
   bump, the managed versions that changed for libraries in our trees are worth a look in Snyk's database (my reading).
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-06 | uses: 16 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-06 | uses: 16 | tier: archive-candidate | origin: 2026-10-12-221919 -->
 
 - **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
   machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
@@ -843,7 +876,7 @@
   library implements before asking: the answer to "keep the YAML 1.1 number spellings in the packs?" was "Keep
   them", reversed within the hour once that table was on the page. Moving this reader to a YAML 1.2 library would
   change how existing installations' files are read; it is a decision of its own, not taken.
-  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-12-06 | uses: 3 | tier: active | origin: 2026-11-30-072305 -->
+  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-12-06 | uses: 3 | tier: archive-candidate | origin: 2026-11-30-072305 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
@@ -874,7 +907,7 @@
   technology arm."** A copyright line names Accenture Technology, in the family's five repositories; the
   organization - a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. Publishing
   to Maven Central stays not planned. Closed: [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-06 | uses: 7 | tier: active | origin: 2026-11-30-195734 -->
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-06 | uses: 7 | tier: archive-candidate | origin: 2026-11-30-195734 -->
 
 - **Release version sweeps must include the starter templates (2026-09-11).** The Java
   sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
@@ -886,7 +919,7 @@
   is BUILD FILES ONLY (40 at that release): template READMEs and all guide prose use the
   `x.y.z` placeholder with an explainer line (Eric's direction — prose never needs a
   version bump again).
-  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-06 | uses: 44 | tier: active | origin: 2026-09-11-005808 -->
+  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-06 | uses: 44 | tier: archive-candidate | origin: 2026-09-11-005808 -->
 
 - **Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team +
   Eric).** Snyk keys a project on repository+branch+manifest path and never retires it —
@@ -911,7 +944,7 @@
   relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
-  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-06 | uses: 18 | tier: active | origin: 2026-10-23-215957 -->
+  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-06 | uses: 18 | tier: archive-candidate | origin: 2026-10-23-215957 -->
 
 - **A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707, squash `03993bce0`,
   MERGED the same day).** `actions/setup-java` keys the cache on a hash of the poms alone, has no restore keys,
