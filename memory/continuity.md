@@ -229,7 +229,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-10 | uses: 53 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 54 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -342,7 +342,7 @@
   first failure and never after; a new fan-out skill reuses `stageFanOutResponses`. `ForEachFailureTest` holds the
   contract (eight tests that failed before the fix) and four sentences of the command reference are pinned to it in the
   claims registry. The Rust twin is mercury #426 (merge `f8ac53f7`, MERGED 2026-11-27, its Increments 216 and 217).
-  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-12-06 | uses: 3 | tier: active | origin: 2026-11-26-223447 -->
+  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-12-06 | uses: 3 | tier: archive-candidate | origin: 2026-11-26-223447 -->
 
 - **A value rendered into a `graph.math` expression is one value where it lands, never more expression (a field
   report, 2026-11-27; #683 and #686, the Rust twins mercury #429 and #431, all MERGED the same day).** A
@@ -502,9 +502,11 @@
   operation"),** after a measurement of two designs without it: deleted, the manager's step and the backlog go
   back to the shared loop (1,254 ms, no heap saved), because Vert.x has no queue per consumer; with the step on
   the sender's thread the heap falls from 1.1 GB to 160 MB and `send` waits on the disk.
-  Not decided: a limit per route that parks the sender ([[route-flow-control-and-bulk-publish]]). The Rust
-  engine keeps the setting as a capacity, where a full mailbox suspends the sender's own task.
-  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-10 | uses: 2 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
+  **A limit per route that parks the sender is not built (the maintainer, 2026-12-11): the acknowledgement is
+  the flow control, for a sender that waits for it,** and the guides say so
+  ([[kafka-notification-answers-for-itself]]). The Rust engine keeps the setting as a capacity, where a full
+  mailbox suspends the sender's own task.
+  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
 
 - **`simple.kafka.notification` answers on delivery, for itself: its worker is free once the Kafka client has the
   record (the maintainer, 2026-12-10: "Answer on delivery", and after the benchmark, "have answer-on-delivery as a
@@ -532,9 +534,15 @@
   safety for speed is measured in every caller's shape before it is kept: here the safe behaviour reached the
   fast one's rate once the sender kept enough requests in flight, so the setting went. A line that is written
   where a `Mono` fails is written only when someone subscribes: log in the callback. An annotation that decides
-  who answers is `@Inherited`. Not built: the worker count as an environment value, and `acks` and `linger.ms`
-  as lines of the producer template ([[route-flow-control-and-bulk-publish]]).
-  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-10 | uses: 1 | tier: working | origin: 2026-12-10-233242 -->
+  who answers is `@Inherited`.
+  **Ruled 2026-12-11 and documented (#728, squash `ae79fe83e`, MERGED 2026-12-11):** five workers stay - 20 publish
+  about a seventh more for a burst and the same where a sender waits with few requests in flight; the producer is
+  tuned in its template, with the Kafka client's defaults as the recommended values and one exception, `linger.ms=0`
+  for a sender of one record at a time (143 records a second against 4,130; an inbound binding is such a sender),
+  while a burst is faster with the default 5; and the answer is the flow control - whoever waits for it is paced, a
+  `po.send` in a loop is not, and the engine gains no setting for it. The shipped templates stay as they are ("Docs
+  are enough"): an installation that tunes a setting supplies a template of its own.
+  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 2 | tier: active | origin: 2026-12-10-233242 -->
 
 ## Conventions
 
@@ -562,7 +570,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-10 | uses: 168 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 169 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -589,7 +597,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-10 | uses: 104 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 105 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
