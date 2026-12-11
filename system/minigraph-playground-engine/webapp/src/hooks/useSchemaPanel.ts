@@ -105,10 +105,17 @@ interface PendingSave {
   timer: ReturnType<typeof setTimeout>;
 }
 
+/**
+ * The file name for the download. The header's name is the draft's name, which any member of the
+ * session may have typed, so it is never used as it stands: it passes through the rule for a graph
+ * id, and the extension is the panel's own. A name therefore cannot choose the file's extension or
+ * carry a path.
+ */
 function fileNameOf(response: Response, fallback: string): string {
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const match = disposition.match(/filename="?([^";]+)"?/);
-  return match ? match[1] : fallback;
+  if (!match) return fallback;
+  return `${suggestGraphId(match[1].replace(/\.ya?ml$/i, ''))}.yaml`;
 }
 
 /**

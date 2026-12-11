@@ -291,4 +291,35 @@ describe('useSchemaPanel - editing and saving', () => {
     expect(addToast).toHaveBeenCalledWith('OpenAPI document saved as demo.yaml', 'success');
     anchorClick.mockRestore();
   });
+
+  // The header's file name is the draft's name, which any member of the session may have typed. The
+  // file is saved under a name by the rule for a graph id, with the extension the panel writes.
+  it.each([
+    ['attachment; filename="notes.html";.yaml"', 'notes-html.yaml'],
+    ['attachment; filename="../../x";.yaml"', 'x.yaml'],
+    ['attachment; filename="my draft.YAML"', 'my-draft.yaml'],
+    ['attachment; filename=".yaml"', 'untitled.yaml'],
+  ])('saves the draft document under a name by the graph-id rule, whatever the header says: %s', async (disposition, saved) => {
+    stubFetch({
+      [`/api/openapi/session/${SESSION}?view=contract`]: () => json(CONTRACT),
+      [`/api/openapi/session/${SESSION}`]: () => new Response('openapi: 3.0.3\n', {
+        status: 200,
+        headers: { 'Content-Type': 'application/yaml; charset=utf-8', 'Content-Disposition': disposition },
+      }),
+    });
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:demo'), revokeObjectURL: vi.fn() });
+    const { result, addToast } = setup();
+    act(() => result.current.open());
+    await waitFor(() => expect(result.current.contract).not.toBeNull());
+
+    try {
+      await act(async () => { await result.current.download(); });
+      const clicked = anchorClick.mock.contexts[anchorClick.mock.contexts.length - 1] as HTMLAnchorElement;
+      expect(clicked.download).toBe(saved);
+      expect(addToast).toHaveBeenCalledWith(`OpenAPI document saved as ${saved}`, 'success');
+    } finally {
+      anchorClick.mockRestore();
+    }
+  });
 });
