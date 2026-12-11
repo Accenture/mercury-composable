@@ -442,7 +442,7 @@
   checkpoint and suspend with a handler for a pack that is down, and gates its resume node; what the record must
   know is written at `person.ask` or at the reply endpoint, never by a channel; an engine gains no code for a
   channel. (ADR-0039)
-  <!-- id: ask-person-engine-waits-pack-delivers | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: active | origin: 2026-12-06-055953 -->
+  <!-- id: ask-person-engine-waits-pack-delivers | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: archive-candidate | origin: 2026-12-06-055953 -->
 
 - **Credentials and personal data in the application log: a runtime masks what its own lines write by one set of
   rules, as a best effort, declares what it does not mask, and ships an elective filter for its logger (ADR-0040,
@@ -509,7 +509,7 @@
   the flow control, for a sender that waits for it,** and the guides say so
   ([[kafka-notification-answers-for-itself]]). The Rust engine keeps the setting as a capacity, where a full
   mailbox suspends the sender's own task.
-  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
+  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-11 | uses: 5 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
 
 - **`simple.kafka.notification` answers on delivery, for itself: its worker is free once the Kafka client has the
   record (the maintainer, 2026-12-10: "Answer on delivery", and after the benchmark, "have answer-on-delivery as a
@@ -560,7 +560,7 @@
   publisher that replaces a producer which librdkafka has stopped, and `linger.ms: 0`. An idempotent librdkafka
   producer stops for good on a sequence error, where the Java client continues, and with it `0` was the faster
   setting for every sender that waits for its answers.
-  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: active | origin: 2026-12-10-233242 -->
+  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: active | origin: 2026-12-10-233242 -->
 
 ## Conventions
 

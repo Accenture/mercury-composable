@@ -12,4 +12,4 @@
   - origin: 2026-11-19-023727; close 2026-12-06-052210
   → proposal: RFC-0014
   → serves: vision-mercury-composable
-  <!-- id: ask-a-person-channel | created: 2026-11-19 | last_used: 2026-12-06 | uses: 9 | tier: active | origin: 2026-11-19-023727 -->
+  <!-- id: ask-a-person-channel | created: 2026-11-19 | last_used: 2026-12-06 | uses: 9 | tier: archive-candidate | origin: 2026-11-19-023727 -->
