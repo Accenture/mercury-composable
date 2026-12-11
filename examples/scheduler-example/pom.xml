@@ -6,7 +6,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>scheduler-example</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.32</version>
+    <version>4.12.33</version>
     <name>Example app for mini-scheduler</name>
 
     <parent>
@@ -50,7 +50,7 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>mini-scheduler</artifactId>
-            <version>4.12.32</version>
+            <version>4.12.33</version>
         </dependency>
 
         <!-- the state resolver and the environment store keep their records in MongoDB; mongodb.version above also

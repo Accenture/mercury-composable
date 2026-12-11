@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=../..
-VERSION=4.12.32
+VERSION=4.12.33
 APPS="lab-broker lab-edge lab-worker"
 
 usage() {

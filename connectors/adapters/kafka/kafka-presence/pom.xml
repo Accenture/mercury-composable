@@ -5,7 +5,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>kafka-presence</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.32</version>
+    <version>4.12.33</version>
     <name>Presence monitor for Kafka</name>
     <description>
         The presence monitor for Kafka: the control plane of the opt-in service mesh as an application to run,
@@ -75,13 +75,13 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>service-monitor</artifactId>
-            <version>4.12.32</version>
+            <version>4.12.33</version>
         </dependency>
 
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>kafka-connector</artifactId>
-            <version>4.12.32</version>
+            <version>4.12.33</version>
         </dependency>
 
         <dependency>

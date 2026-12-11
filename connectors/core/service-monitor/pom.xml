@@ -5,7 +5,7 @@
     <groupId>org.platformlambda</groupId>
     <artifactId>service-monitor</artifactId>
     <packaging>jar</packaging>
-    <version>4.12.32</version>
+    <version>4.12.33</version>
     <name>Presence monitor module</name>
     <description>
         The core of the presence monitor, the minimalist control plane of the opt-in service mesh: it assigns a
@@ -77,13 +77,13 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>cloud-connector</artifactId>
-            <version>4.12.32</version>
+            <version>4.12.33</version>
         </dependency>
 
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>platform-core</artifactId>
-            <version>4.12.32</version>
+            <version>4.12.33</version>
         </dependency>
 
         <dependency>
