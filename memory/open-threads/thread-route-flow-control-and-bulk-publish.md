@@ -53,13 +53,19 @@
     executor. Node.js pack: the mailbox is dequeued with `shift()`, whose cost grows with the backlog, and a
     handler that does not truly wait drains its backlog in one loop turn. Each is a question for its repository.
   - **The Rust `simple.kafka.notification`: read on 2026-12-11 on the maintainer's question, then built on his
-    word ("Yes, build it"), on a branch of the Rust repository, its Increment 241, not pushed.** The handler awaited
+    word ("Yes, build it"): its Increment 241, mercury #454, merge `16ba5ff2`, MERGED 2026-12-11.** The handler awaited
     the delivery report and a Rust worker has one event in flight, so each of the five workers was held for every
     acknowledgement, for a caller with a reply address and for one without: 702 records a second for a burst,
     measured. The Rust function is no event interceptor: it leaves the wait for the delivery to its worker as a
     future, a new engine call `PostOffice::answer_later`, so the worker's own code builds the answer and writes the
     record. After: 56,374 for a burst, 46,282 for 500 in flight, 9,473 for 64. The unchanged Rust function with
-    1,000 workers, which are tasks there, reaches the same rate, so the mechanism is put to the maintainer. The
-    record is the Rust repository's thread `kafka-notification-answer-on-delivery`.
+    1,000 workers, which are tasks there, reaches the same rate: both mechanisms were put to the maintainer, who
+    chose the engine call, and the Rust ledger's ADR-0020 records it and amends its ADR-0019. The record is the
+    Rust repository's thread `kafka-notification-answer-on-delivery`.
+  - **The Rust twin of #728 and the Rust producer template (2026-12-11).** The two guide sections are written
+    on a local Rust branch with librdkafka's settings and figures of their own (its Increment 242), not
+    pushed. One difference came out of it: the Java client is idempotent by default and librdkafka is not.
+    To the question whether the shipped Rust producer template sets `enable.idempotence: true`, as a change
+    of its own, the maintainer answered "Yes, build it"; in progress in the Rust repository.
   - origin: 2026-12-10-222859
   <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: working | origin: 2026-12-10-222859 -->

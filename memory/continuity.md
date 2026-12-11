@@ -553,6 +553,9 @@
   while a burst is faster with the default 5; and the answer is the flow control - whoever waits for it is paced, a
   `po.send` in a loop is not, and the engine gains no setting for it. The shipped templates stay as they are ("Docs
   are enough"): an installation that tunes a setting supplies a template of its own.
+  **The Rust twin is mercury #454 (merge `16ba5ff2`, MERGED 2026-12-11).** There the function is no event
+  interceptor, since a Rust interceptor cannot build a worker's answer: it hands the wait for the delivery to its
+  worker as a future, `PostOffice::answer_later`, the Rust ledger's ADR-0020.
   <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: active | origin: 2026-12-10-233242 -->
 
 ## Conventions
