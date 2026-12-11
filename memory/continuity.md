@@ -890,7 +890,7 @@
   line's other input was the file name, taken from the response header as typed: the engine wrote a draft's root
   `name` into `Content-Disposition`, and the panel saved under whatever the header held up to a `"` or `;`, so a
   member of a session could choose the name and the extension of another member's file (#735: the graph-id rule
-  in `GetGraphOpenApi` and in the panel). The nine other answers of 2026-12-02 stand as the archived fact states
+  in `GetGraphOpenApi` and in the panel; the Rust twin is mercury #459, merge `cf0f70a2`, MERGED the same day). The nine other answers of 2026-12-02 stand as the archived fact states
   them. **A second finding the same day:** "Use of Hardcoded Credentials" (CWE-798) on a test's sample e-mail
   address. Of the module's sample addresses, that constant was the one stored under the key `user`; it is now
   under `contact` (#734). That the key is what the rule matched is my reading, not a result: the scanner is not
