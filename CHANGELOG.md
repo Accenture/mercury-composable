@@ -10,7 +10,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## Unreleased
 
-Each change merged to `main` after v4.12.32 is listed here; it moves under its release heading when the version is cut.
+Nothing yet. Each change merged to `main` after v4.12.33 is listed here; it moves under its release heading when the version is cut.
+
+---
+## Version 4.12.33, 12/10/2026
+
+Three themes. **Credentials and personal data in the application log (ADR-0040, raised as RFC-0019):** the engine
+masks what its own lines write, as a best effort, by one set of rules that the Rust engine and the two language packs
+share. The trace path of an inbound request holds no query string (Security 1); a URL written to a log line or a
+trace annotation passes through `Utility.maskUrl` (Added 1, Security 2); the API fetcher's header logs mask four
+credential headers (Security 3); a refusal names the key and not the value, and four lines write no payload
+(Security 4 and 5); the trace record is written whatever the log level says (Changed 1); `extensions/log-masking` is
+an elective filter for an installation's own lines (Added 2); and the observability guide says what the log holds,
+what the engine masks and what it leaves as it is (Documentation 1 and 3). The register's entry for RFC-0019 holds
+the maintainer's rulings of its second round (#712) and is marked promoted. **Bulk work and the event loop
+(ADR-0041):** a route that receives events faster than it dispatches them no longer holds the event loop that the
+routes registered at start-up share (Fixed 4, Documentation 4); `simple.kafka.notification` answers on delivery and
+holds no worker for a broker's acknowledgement (Changed 2, Added 3, Fixed 5); and the `minimalist-kafka` guide says
+how a bulk sender is paced and how the producer is tuned (Documentation 5). **The HTTP client's trace:** the answer
+of `async.http.request` carries the client's annotations and its span (Fixed 1), its `exec_time` is the time of the
+HTTP exchange (Fixed 2), and it leaves inside a live invocation observer's hop with the request's tags (Fixed 6).
+Also: ask a person is ADR-0039 (Documentation 2), the transcript audit schema page says what the store holds for a
+single call (Documentation 6), and a local SonarQube and IDE round on this release's code is closed (Fixed 3). In
+lock-step with Rust 4.12.33, which carries the twins of the log rules (Added 1 and 2, Changed 1, Security 1 to 5,
+Documentation 1), of the HTTP client's annotations and `exec_time` (Fixed 1 and 2), of the answer on delivery
+(Changed 2) and of the guide's two sections (Documentation 5); the mailbox (Fixed 4), the live invocation observers
+(Added 3, Fixed 6) and the SonarQube round have no counterpart there. The Python and Node.js language packs release
+4.12.33 too, from 4.12.31, with their half of ADR-0040.
+
+**Upgrade notes - ACTION:** an Event-over-HTTP target, or a `server.url`, that holds a user id and a password is
+refused where its call was delivered without them: take them out of the URL, and send an access token or an API key
+in the entry's `headers` or in `server.header[]` (Security 4). **READ:** a trace path holds no query string, and a
+URL in a line or an annotation holds neither a query string nor a user id, so a dashboard query, an alert or a test
+that matched one is to be read again (Security 1 and 2), as is a log search that matched the reason of
+`Graph traversal aborted:` (Security 5); a graph that read the value of a `Cookie`, `Set-Cookie` or
+`Proxy-Authorization` header from the fetcher's header logs gets `***` (Security 3); an installation that kept the
+trace record out of its log by a level for the logger gets the record again (Changed 1); code that calls
+`SimpleKafkaNotification.handleEvent` itself passes an `EventEnvelope` and receives no `Mono`, a sender that relied
+on five records in flight bounds its own requests, and a subclass of an event interceptor is an event interceptor
+(Changed 2); the record of `async.http.request` gains `annotations.destination` and `span_id`, its `exec_time` is
+the duration of the upstream call, and its answer holds the request's tags (Fixed 1, 2 and 6);
+`elastic.queue.dispatch.mailbox.size` sets a warning level and not a capacity, and a log search for
+`dispatch mailbox full` is changed to `dispatch mailbox holds` (Fixed 4); `-Djava.io.tmpdir` never moved the
+elastic queue's spill directory, which `transient.data.store` sets (Documentation 5). Each entry carries its own
+note.
 
 ### Added
 
