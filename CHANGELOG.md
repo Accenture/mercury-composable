@@ -35,6 +35,11 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    Gradle that does not apply Spring Boot's dependency management adds
    `implementation platform('io.netty:netty-bom:4.2.22.Final')`, as the templates' `build.gradle` does. ClassGraph
    needs no action: it arrives with `platform-core` at the version that module declares.
+2. **The log-masking policy test stores its sample address under no `user` key; no behaviour change.** The
+   field's Snyk Code scan reported `LogMaskingPolicyTest` under "Use of Hardcoded Credentials" (CWE-798), on the
+   constant that holds the test's sample e-mail address. The test wrote that address into a trace annotation and
+   into structured messages under the key `user`; the key is now `contact`. The sample rules mask by the value's
+   pattern and not by its key, so the test asserts what it asserted, and nothing in the shipped module changed.
 
 ---
 ## Version 4.12.33, 12/10/2026

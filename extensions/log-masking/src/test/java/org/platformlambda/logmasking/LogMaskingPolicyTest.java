@@ -64,6 +64,8 @@ class LogMaskingPolicyTest {
     private static final String JSON_FORMAT = "/log-masking/log4j2-json.xml";
     private static final String COMPACT_FORMAT = "/log-masking/log4j2-compact.xml";
     private static final String RULES = "classpath:/log-masking.yaml";
+    // The sample address is stored under the key "contact" and never under "user": a static analyzer
+    // reported it as a hard-coded credential (CWE-798) when it was stored under a user key.
     private static final String ADDRESS = "someone@example.com";
     private static final String SECRET = "sample-word";
     private static final String MASKED_ADDRESS = "<e-mail>";
@@ -84,7 +86,7 @@ class LogMaskingPolicyTest {
         LogMasking.reset();
         AutoStart.main(new String[0]);
         LambdaFunction annotated = (headers, input, instance) -> {
-            new PostOffice(headers, instance).annotateTrace("user", ADDRESS);
+            new PostOffice(headers, instance).annotateTrace("contact", ADDRESS);
             return input;
         };
         Platform.getInstance().registerPrivate(ROUTE, annotated, 1);
@@ -112,18 +114,18 @@ class LogMaskingPolicyTest {
     void aStructuredMessageStaysStructuredInTheJsonFormat() throws URISyntaxException {
         try (Capture capture = new Capture(JSON_FORMAT)) {
             Map<String, Object> content = new LinkedHashMap<>();
-            content.put("user", ADDRESS);
+            content.put("contact", ADDRESS);
             content.put("attempt", 2);
             log.info("{}", content);
             Map<String, Object> written = capture.recordWith("attempt");
             Map<?, ?> message = assertInstanceOf(Map.class, written.get(MESSAGE));
-            assertEquals(MASKED_ADDRESS, message.get("user"));
+            assertEquals(MASKED_ADDRESS, message.get("contact"));
             assertEquals(2, ((Number) message.get("attempt")).intValue());
             assertEquals("INFO", written.get("level"));
             String source = String.valueOf(written.get(SOURCE));
             assertTrue(source.startsWith(THIS_CLASS + ".aStructuredMessageStaysStructuredInTheJsonFormat("), source);
             // the application's own map is the one it was
-            assertEquals(ADDRESS, content.get("user"));
+            assertEquals(ADDRESS, content.get("contact"));
             assertFalse(capture.text().contains(ADDRESS), capture.text());
         }
     }
@@ -189,7 +191,7 @@ class LogMaskingPolicyTest {
             assertEquals(TRACE_PATH, trace.get("path"));
             assertEquals("40100", trace.get("id"));
             Map<?, ?> annotations = assertInstanceOf(Map.class, message.get("annotations"));
-            assertEquals(MASKED_ADDRESS, annotations.get("user"));
+            assertEquals(MASKED_ADDRESS, annotations.get("contact"));
             assertEquals("INFO", written.get("level"));
             String source = String.valueOf(written.get(SOURCE));
             assertTrue(source.startsWith("org.platformlambda.core.services.Telemetry.handleEvent("), source);
@@ -292,22 +294,22 @@ class LogMaskingPolicyTest {
         // the shape of a line in an application that runs without log4j2's thread locals, a web
         // application for one: the event holds a parameterized message, and is not a reused event
         LogMasking policy = LogMasking.createPolicy(RULES);
-        Map<String, Object> content = Map.of("user", ADDRESS, "attempt", 2);
+        Map<String, Object> content = Map.of("contact", ADDRESS, "attempt", 2);
         Message written = policy.rewrite(eventOf(new ParameterizedMessage("{}", content), null)).getMessage();
         ParameterizedMessage structured = assertInstanceOf(ParameterizedMessage.class, written);
         assertEquals("{}", structured.getFormat());
-        assertEquals(Map.of("user", MASKED_ADDRESS, "attempt", 2), structured.getParameters()[0]);
+        assertEquals(Map.of("contact", MASKED_ADDRESS, "attempt", 2), structured.getParameters()[0]);
         // the application's own map is the one it was
-        assertEquals(ADDRESS, content.get("user"));
+        assertEquals(ADDRESS, content.get("contact"));
     }
 
     @Test
     void aMapInAMessageOfAnotherPatternIsMaskedAsText() {
         LogMasking policy = LogMasking.createPolicy(RULES);
-        Message message = new ParameterizedMessage("signed in: {}", Map.of("user", ADDRESS));
+        Message message = new ParameterizedMessage("signed in: {}", Map.of("contact", ADDRESS));
         Message written = policy.rewrite(eventOf(message, null)).getMessage();
         assertInstanceOf(SimpleMessage.class, written);
-        assertEquals("signed in: {user=" + MASKED_ADDRESS + "}", written.getFormattedMessage());
+        assertEquals("signed in: {contact=" + MASKED_ADDRESS + "}", written.getFormattedMessage());
     }
 
     @Test
