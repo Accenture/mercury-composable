@@ -10,7 +10,8 @@ audience: [developer, ai-agent]
 keywords: [kafka, flow adapter, minimalist-kafka, consumer, producer, dead letter queue, dlq, dlq-topic,
   topic-pattern, regex subscription, partition, consumer group, kafka-flow-adapter.yaml,
   simple.kafka.notification, at-least-once, auto-commit, max-poll-records, traceparent,
-  answer on delivery, reply address, bulk publishing, publishing speed, worker pool,
+  answer on delivery, reply address, bulk publishing, publishing speed, worker pool, flow control,
+  back-pressure, producer tuning, acks, linger.ms, batch.size, buffer.memory, delivery.timeout.ms,
   metadata, input.metadata, offset, message key,
   second-level routing, flows, routing rules, serializer, task, ttl, wildcard, first match wins,
   partitioner, content-based partitioning, SimpleRandomPartitioner, partitioner.class,
@@ -585,8 +586,12 @@ JSON convenience applies to non-schema topics only.
 > (`@KernelThreadRunner`) because Confluent's serializers, which it builds when the Schema Registry is in
 > use, are not thread-safe. Each worker instance owns its own encoder and is single-flight. A worker is held
 > only while it prepares a record and hands it to the Kafka client, never for a broker's acknowledgement, so
-> a small pool (the default is 5) sustains high throughput. Raise `instances` only if profiling shows that
-> preparing the records - the serialization of a schema topic, for example - is the genuine bottleneck.
+> a small pool (the default is 5) sustains high throughput, and a larger one adds little: against one
+> embedded broker, 20 workers published about a seventh more than 5 for a burst of events (69,550 records a
+> second against 61,170, three runs each), about a tenth more for 500 awaited requests in flight, and the same
+> for 64. Raise `instances`, with [`yaml.preload.override`](configuration-reference.md#yamlpreloadoverride) and
+> without a rebuild, only if profiling shows that preparing the records - the serialization of a schema topic,
+> for example - is the genuine bottleneck.
 
 ### When the caller is answered {#answer-on-delivery}
 
@@ -607,6 +612,95 @@ pacing such a sender is the sender's design.
 
 `secondary.kafka.notification` of [twin-kafka](twin-kafka.md) answers the same way. A function of your own
 that extends `SimpleKafkaNotification` answers for itself too: the `@EventInterceptor` annotation is inherited.
+
+### Bulk publishing and flow control {#bulk-publishing}
+
+The answer on delivery is the flow control. Whoever waits for the answer is paced by the broker, and the engine
+needs no setting for it; a sender that does not wait is paced by nothing. How the work is started decides
+which it is:
+
+| The work is started by | Does it wait for the delivery? |
+|---|---|
+| A task of a flow | Yes: the task after the publishing task runs when the record is acknowledged. |
+| An inbound binding of the [flow adapter](#adapter-yaml) | Yes: the adapter runs one flow at a time and waits for it ([delivery mode](#delivery-mode)), so a pipeline that consumes and publishes never runs ahead of the broker. |
+| A REST request into a flow | Yes, when the flow answers after its publishing task: each caller waits for its own response. |
+| A function that calls `po.request`, or `FlowExecutor.request`, and reads the answer | Yes, and how many requests it keeps in flight is its own choice. |
+| A function that calls `po.send`, or `FlowExecutor.launch`, in a loop | **No.** Everything is started at once: the events wait in the route's queue, in memory and then on disk, and each flow that was started is held in memory until it ends. |
+
+So a function that sends a batch asks for the answers and bounds what it has in flight. Publishing one record
+and waiting for it before the next is the simplest form and the slowest, since each record is then a request of
+its own to the broker. A window is as safe and far faster, because the Kafka client sends what is in flight
+together:
+
+```java
+// publish a batch, 500 records in flight at a time
+int window = 500;
+for (int i = 0; i < events.size(); i += window) {
+    List<EventEnvelope> requests = events.subList(i, Math.min(i + window, events.size()));
+    // one answer for each request, when the broker has acknowledged its record
+    for (EventEnvelope answer : po.request(requests, 30000).get()) {
+        if (answer.hasError()) {
+            // this record was not delivered: answer.getError() says why
+        }
+    }
+}
+```
+
+The answers of one window arrive in no particular order, so a sender that needs to know which record failed
+gives each request a correlation id and reads it from the answer. `get()` throws when an answer has not arrived
+within the timeout. The figures for one record at a time and for a window are in the table of the next section.
+
+### Tuning the producer {#producer-tuning}
+
+The producer's settings are lines of the producer template (`kafka-producer.properties`, see [client
+configuration](#client-config)), which the publisher shares with the dead-letter writer. The shipped template sets
+`acks=all` and leaves every other setting at the Kafka client's own default (kafka-clients 4.x). **The defaults
+are the recommended values**, with one exception for `linger.ms`. To change a setting, add its line to a producer
+template of your own and point `kafka.producer.properties` at it - a file that your deployment renders, or another
+location on the classpath. A value may come from the environment:
+
+```properties
+acks=${KAFKA_ACKS:all}
+linger.ms=${KAFKA_LINGER_MS:5}
+```
+
+| Setting | Default | What it decides on this path | Recommended |
+|---|---|---|---|
+| `acks` | `all` | When the broker acknowledges a record, which is when the caller is answered: `all` when the in-sync replicas have the record, `1` when the partition's leader has written it, `0` without waiting. | Keep `all`. With `1` or `0` an acknowledged record can be lost when a broker fails, and the client turns its idempotence off, so a retry can write a record twice or out of order within a partition. The dead-letter writer gets the same setting, and a template that sets `enable.idempotence=true` beside `acks=1` is refused when the producer starts. |
+| `linger.ms` | `5` | How long the client waits for more records before it sends a batch. A sender that waits for each answer pays this wait for every record that it sends alone. | Keep `5` where records are published in bulk or by many callers at once. Set `0` where they are published one at a time and awaited: a pipeline of an inbound binding, or a request that publishes one record and then answers. |
+| `batch.size` | `16384` | The size at which a batch is sent without waiting for `linger.ms`. | Keep. |
+| `buffer.memory` | `33554432` (32 MB) | The bound on the records in flight: what the client holds unsent. | Keep. |
+| `max.block.ms` | `60000` | How long a worker waits for room in a full buffer, or for a topic's metadata, before the call fails. | Keep. |
+| `delivery.timeout.ms` | `120000` | The latest moment at which a caller is answered with a failed delivery. A flow whose `ttl` is shorter ends by its own timeout first. | Keep. It cannot be lower than `linger.ms` plus `request.timeout.ms` (30000). |
+
+Measured on a development machine against one embedded broker - records of 1 KB, six partitions, `acks=all`,
+five workers - in records a second. Take the figures as the shape of the trade-off, not as the rate of your
+cluster:
+
+| Sender | `linger.ms=5` | `linger.ms=0` |
+|---|---|---|
+| One request at a time, each answer awaited | 143 | 4,130 |
+| 8 requests in flight, each answer awaited | 1,159 | 15,849 |
+| 64 requests in flight, each answer awaited | 12,590 | 30,919 |
+| 500 requests in flight, each answer awaited | 56,589 | 46,234 |
+| A burst of events with a reply address, none awaited before the next is sent | 61,992 | 54,446 |
+
+The rows "in flight" are that many senders, each waiting for its own answer before its next request. The sample
+of the section above sends a window with one request and waits for the whole window, which is a little slower
+because every window waits for its slowest record: with the default it measured 8,834 with windows of 64,
+34,643 with 500 and 47,349 with 2,000.
+
+With the default, a record that is sent alone waits out the 5 ms before it leaves, so a sender of one record at a
+time publishes about 140 records a second whatever the broker can take; with `0` it is limited by the round trip
+alone, and `1` measured 569. With many records in flight the default is the faster one, because the wait fills the
+batches (65 records in a request for the burst, against 17 with `0`). A longer wait bought nothing here: the burst
+measured 59,963 with `linger.ms=20`.
+
+`acks` cannot be measured against one broker, which has no replica to wait for: 64 requests in flight measured
+12,602 with `acks=1` and 12,590 with `all`. On a cluster, `acks=all` adds the time the in-sync replicas take.
+
+[twin-kafka](twin-kafka.md) reads the same settings for its second cluster from
+`secondary-kafka-producer.properties`.
 
 ### Partitioning strategies {#partitioning}
 

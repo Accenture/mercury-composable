@@ -633,9 +633,9 @@ virtual threads.
 |------|---------|
 | `long` | `16777216` (16 MB) |
 
-Size of each spill segment file in the ElasticQueue overflow buffer. The buffer holds the first 20 events per route in memory and spills the overflow to a per-route sequence of append-only segment files under the temp directory; a segment is deleted as soon as it is fully read. Larger segments mean fewer file rolls and fewer deletes; smaller segments reclaim disk sooner under a long backlog. Rarely needs changing.
+Size of each spill segment file in the ElasticQueue overflow buffer. The buffer holds the first 20 events per route in memory and spills the overflow to a per-route sequence of append-only segment files under [`transient.data.store`](#transientdatastore); a segment is deleted as soon as it is fully read. Larger segments mean fewer file rolls and fewer deletes; smaller segments reclaim disk sooner under a long backlog. Rarely needs changing.
 
-> **Tip: put the spill directory on tmpfs.** Spill I/O is transient — nothing in the buffer survives a restart — so durability buys nothing here. The one latency blemish measured for the file store is a rare OS dirty-page-flush outlier, which a memory-backed filesystem removes entirely. On Linux, point the JVM temp directory at a tmpfs mount (`-Djava.io.tmpdir=/dev/shm/mercury`) and size it for your worst-case backlog.
+> **Tip: the spill directory may be put on tmpfs.** Spill I/O is transient — nothing in the buffer survives a restart — so durability buys nothing here. The one latency blemish measured for the file store is a rare OS dirty-page-flush outlier, which a memory-backed filesystem removes entirely. The spill directory is [`transient.data.store`](#transientdatastore) (default `/tmp/reactive`), not the JVM temp directory, so `-Djava.io.tmpdir` does not move it: on Linux, set `transient.data.store` to a directory on a tmpfs mount (`transient.data.store=/dev/shm/mercury`, or `-Dtransient.data.store=/dev/shm/mercury` for one environment). **A tmpfs is memory:** what the queue spills there counts against the host's memory, and in a container against the container's memory limit, so size the mount for your worst-case backlog and keep the directory on disk where a backlog can be large - an application that receives bulk work faster than a route absorbs it, for example.
 
 ### `elastic.queue.dispatch.mailbox.size`
 
@@ -1452,7 +1452,7 @@ Whether this cluster's consumer is used. Set `false` on a produce-only leg: no a
 |------|---------|
 | `String` (path, or comma-sep fallback list) | `classpath:/kafka-producer.properties` |
 
-Producer client config template location. Externalization of configuration is opt-in: point this at a file rendered by the devops pipeline (e.g. `file:/tmp/config/kafka-producer.properties`), optionally with a classpath fallback.
+Producer client config template location. Externalization of configuration is opt-in: point this at a file rendered by the devops pipeline (e.g. `file:/tmp/config/kafka-producer.properties`), optionally with a classpath fallback. The producer's own settings - `acks`, `linger.ms` and the others - are lines of this template, with the Kafka client's defaults as the recommended values: see [tuning the producer](minimalist-kafka.md#producer-tuning).
 
 ### `kafka.consumer.properties`
 
@@ -1609,7 +1609,9 @@ files — not as `application.properties` keys — so any enterprise installatio
 overriding those templates. All template values support `${ENV_VAR:default}` substitution; `bootstrap.servers`
 defaults to `${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}`. The library pins the (de)serializers; the consumer's
 `enable.auto.commit` / `max.poll.records` are a per-binding overlay (see `auto-commit` below), not a global
-template setting.
+template setting. The producer's performance settings (`acks`, `linger.ms`, `batch.size`, `buffer.memory`) are
+lines of the producer template too; [tuning the producer](minimalist-kafka.md#producer-tuning) gives their
+defaults, what each decides and when to change one.
 
 Per-binding fields in `kafka-flow-adapter.yaml` (all `${ENV_VAR:default}`-substitutable): exactly one of
 `topic` (literal) or `topic-pattern` (regex, subscribed via `subscribe(Pattern)`) is required; exactly one
@@ -1904,7 +1906,7 @@ When `false`, a per-instance subdirectory is created under `transient.data.store
 |------|---------|
 | `String` (path) | `/tmp/reactive` |
 
-Base directory for the ElasticQueue overflow buffer that absorbs event bursts when consumers are slower than producers.
+Base directory for the ElasticQueue overflow buffer that absorbs event bursts when consumers are slower than producers: each route's spill segments are written here, in a subdirectory for the application instance unless [`running.in.cloud`](#runningincloud) is `true`. It is an ordinary application property, so it can be set for one environment with `-Dtransient.data.store=<path>`. See the [tmpfs tip](#elasticqueuesegmentsizebytes) before pointing it at a memory-backed filesystem.
 
 ---
 
