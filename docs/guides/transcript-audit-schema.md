@@ -1,13 +1,14 @@
 ---
 title: Transcript Audit Schema
 summary: The published contract of the transcript audit store - the durable, queryable record of every
-  model turn an agent loop takes, written by the language packs' LLM helper beside its working store,
-  so an installation can answer "what was the model told, what did it say, what did it call" by
-  transaction, by request and by time, and implement the same contract on its own database.
+  model turn an agent loop takes and, where an installation switches it on, of every single model call,
+  written by the language packs' LLM helper beside its working store, so an installation can
+  answer "what was the model told, what did it say, what did it call" by transaction, by request
+  and by time, and implement the same contract on its own database.
 layer: operate
 audience: [architect, developer, operator]
-keywords: [transcript audit, audit store, agent loop, llm.chat, transcript.audit, postgresql, schema,
-  correlation id, trace id, retention, purge, RFC-0012]
+keywords: [transcript audit, audit store, agent loop, llm.chat, llm.stream, single call, attachments,
+  transcript.audit, postgresql, schema, correlation id, trace id, retention, purge, RFC-0012, RFC-0015]
 ---
 
 # Transcript Audit Schema
@@ -19,17 +20,21 @@ helper writes and an installation may re-implement on another database.*
 >
 > - **What** — a conversation row per agent-loop run and a turn row per model turn, with the
 >   prompt, the tool results, the assistant's content blocks and the normalized tool calls in the
->   provider's format, indexed by correlation id, trace id and time. PostgreSQL is the reference
->   store, shipped with the Python and Node.js LLM helpers as `extensions/llm-helper/schema/postgres.sql`.
+>   provider's format, indexed by correlation id, trace id and time. A call without tools - a
+>   graph's bounded AI node - is recorded as a conversation of one turn where the installation
+>   switches that on ([A single call](#single-call)). PostgreSQL is the reference store, shipped with
+>   the Python and Node.js LLM helpers as `extensions/llm-helper/schema/postgres.sql`.
 > - **Why it matters** — the helper's transcript store is a *working* store: its time to live is
 >   the transaction's, and the record goes when the run ends. Telemetry carries no content by rule.
 >   The audit store is the one place a person can ask what a model exchanged, under the
 >   installation's own retention, roles and TLS.
 > - **For** architects and operators who run agent loops in production, and anyone implementing the
 >   contract on a database other than PostgreSQL.
-> - **Versions** — record version 2 of the helper's working store and schema version 1
->   (mercury-python PR #59; the Node.js twin follows). Settled as RFC-0012 in the
->   [RFC register](../arch-decisions/RFC.md).
+> - **Versions** — record version 2 of the helper's working store and schema version 1, in both
+>   language packs. Decided as [ADR-0035](../arch-decisions/ADR.md#adr-0035), raised as RFC-0012 in
+>   the [RFC register](../arch-decisions/RFC.md). A single call's rows need neither a new record
+>   version nor a change to the tables; the packs write them since their 4.12.31, under RFC-0015,
+>   which is open.
 
 ## Two stores, two jobs
 
@@ -71,7 +76,7 @@ the two columns null; the trace path still names the entry that started the tran
 | `expires_at` | UTC: `started_at` plus the helper's audit retention (`llm.transcript.audit.retention`, default `365d`) - a hint for the purge |
 | `input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens` | totals, recomputed from the turn rows on every write |
 | `system` | the system prompt as sent on the first turn |
-| `tools` | the catalog as advertised to the model on the first turn: `[{name, description, input_schema, strict}]` |
+| `tools` | the catalog as advertised to the model on the first turn: `[{name, description, input_schema, strict}]`; null for a [single call](#single-call) |
 
 **A turn** - one row per model turn of the conversation:
 
@@ -94,7 +99,75 @@ joins to the previous turn's `calls`. The transcript of a conversation is its tu
 then `response` each; the system prompt and the tools sit once on the conversation row, since the loop
 sends them unchanged on every turn. The two JSON columns keep constant shapes - an array of messages and
 an array of blocks - so a query never branches on a turn's kind, and they carry the provider's format
-unchanged, so an audit can reconstruct the exact exchange.
+unchanged, so an audit can reconstruct the exact exchange. The one block that is not the provider's is
+the reference to an attachment of a single call, described below.
+
+## A single call {#single-call}
+
+A call without `tools` - the bounded AI node of a graph: a classification, an extraction against a
+schema, a review step, on `llm.chat` or `llm.stream` - keeps no working record, so by default the audit
+store holds an agent loop's turns only. With `llm.transcript.audit.single: true` the helper records such
+a call as a **conversation of one turn**, in the same two tables and by the same writer.
+
+Once the model has answered, the helper saves a closed record of one turn to the working store under a
+new reference, with the audit's grace as its time to live, and sends `transcript.audit` the check that
+every closed record gets. The check finds no row, writes the conversation row and the turn row with the
+statements a loop's turns use, and releases the record, which deletes it. A check that fails leaves the
+record waiting, and the sweep sends the check again. The reply does not wait for the save. A working
+store that fails is logged by type, and that call is answered and not audited.
+
+**What the two rows hold.** Every column keeps the meaning of the tables above, with these values:
+
+| Column | For a single call |
+|:--|:--|
+| `conversation` | a reference the helper makes for the record; it is not returned to the caller, so the trace id and the correlation id find the row |
+| `turns` | 1 |
+| `tools` | null. A loop's row always holds its catalog, so `tools IS NULL` selects the single calls and `tools IS NOT NULL` the loops |
+| `model` | the model that answered, which a server-side fallback may have changed from the one the call asked for |
+| `status`, in both rows | the model's outcome: `done`, `refusal`, or `cap` for a reply cut off at `max_tokens` or at the context window. Any other stop reason is `done`, with the provider's word in `stop_reason`. Never `open` and never `tool_use` |
+| `started_at`, `ended_at` | the model call's bounds, the same in both rows |
+| `system` | the system prompt of the call |
+| `correlation_id`, `graph_id`, `node`, `trace_id`, `trace_path` | as for a loop's turn: the transaction's correlation id, the two headers `graph.task` sends on every request and the trace of the event that carried the call; null where the call had none |
+| `request` | every message of the call as sent: the prompt, or the conversation history when one was sent |
+| `response` | the assistant's content blocks as returned, thinking blocks included. A reply to a schema is recorded as its blocks, never as the parsed data |
+| `calls` | null |
+
+**What is recorded is what the model did.** A call the model answered is recorded whatever the caller
+then received: a refusal, a cut-off reply and a reply the helper judged unusable (the caller's 422) are
+in the store with their token usage. A stream the model completed is recorded like a call. A call that
+failed before the model answered - a request the helper refused, a failure of the provider, a timeout -
+leaves no row, and neither does a stream the provider broke.
+
+**An attachment is kept as a reference.** A single `llm.chat` call may name images and PDF pages in
+`attachments`; the request names a file and never carries one. The turn's `request` keeps each
+attachment as one block in place of the file's bytes, before the turn's text:
+
+```json
+{"type": "attachment", "path": "form.pdf", "pages": "3,1", "media_type": "application/pdf",
+ "bytes": 734, "sha256": "c609d99e859256615fe1fe853eb4fe6c449de56a859bbb6b6b66e0ac8c086416"}
+```
+
+`path` and `pages` are as the request named them, and `pages` is present only when it did. `media_type`
+is the kind the helper found in the file's first bytes; `bytes` and `sha256` are the size and the
+SHA-256 of the source file as the helper read it. The exchange is reconstructed from the row and the
+files, by hash. The hash tells whether a file is still the one the model saw; it cannot bring back a
+file that was changed or removed, so an installation that must reconstruct an exchange keeps its files
+unchanged for as long as the audit's retention.
+
+**It needs the working store, and it is off by default.** `llm.transcript.store` holds the record
+until its check; `memory` suits a single call on any number of replicas, since the save and the check
+run in the process that took the call. The switch without a working store stops the application at
+start, by name, and the switch without an audit store records nothing. It is off by default because
+switching it on multiplies what the audit store holds: every bounded call's prompt and reply, kept for
+`llm.transcript.audit.retention`.
+
+**Where this part stands.** Both language packs record a single call this way since their 4.12.31,
+from one shared file of 25 cases (`llm-audit-vectors.json`, byte-identical in the two packs); the
+reference to an attachment is pinned by a case of `llm-attachments-vectors.json`. The proposals are
+RFC-0015 and RFC-0016 in the [RFC register](../arch-decisions/RFC.md), and both are open: the switch's
+default, a stream under the same switch, the model that answered and `done` for a stop reason outside
+the table are built as proposed and not yet ruled. Not yet done: a live drive with the database
+stopped and stalled, as the loop's audit had.
 
 ## The reference schema (PostgreSQL)
 
@@ -213,6 +286,11 @@ FROM transcript c WHERE c.started_at >= $1 AND c.started_at < $2 ORDER BY c.star
 -- the whole transcript of a conversation, as the model exchanged it
 SELECT c.system, c.tools, t.turn, t.request, t.response, t.calls
 FROM transcript c JOIN transcript_turn t USING (conversation) WHERE c.conversation = $1 ORDER BY t.turn;
+
+-- the single calls of a graph between two instants, with their cost (tools IS NOT NULL: its loops)
+SELECT c.conversation, c.node, c.model, c.status, c.input_tokens, c.output_tokens, c.started_at
+FROM transcript c WHERE c.tools IS NULL AND c.graph_id = $1 AND c.started_at >= $2 AND c.started_at < $3
+ORDER BY c.started_at;
 ```
 
 ## Implementing the contract on another database
@@ -225,6 +303,8 @@ interface, and the helper's writer stays one:
 - the key semantics: idempotent writes, the conversation's totals recomputed from its turn rows, and
   the set of turn numbers a conversation holds answerable for the check;
 - the status values of both tables;
+- where single calls are recorded, a `tools` column that keeps null apart from a catalog: null is what
+  tells a single call from a loop;
 - the three indexes: correlation id, trace id, time;
 - the versions: `transcript_schema.version` for the schema, and the `v` field of the working record
   (version 2 carries the facts the rows are built from).
@@ -236,6 +316,7 @@ interface, and the helper's writer stays one:
 | `llm.transcript.audit` | unset | `postgres`; unset means no audit store and no audit function |
 | `llm.transcript.audit.retention` | `365d` | written as `expires_at`; the purge is the installation's |
 | `llm.transcript.audit.grace` | `1d` | how long a closed working record waits for its check before it expires unreleased |
+| `llm.transcript.audit.single` | `false` | `true` records a call without `tools`, on `llm.chat` or `llm.stream`, as a conversation of one turn ([A single call](#single-call)); it needs `llm.transcript.store`. A value that is neither `true` nor `false` stops the application at start, by name |
 | `llm.transcript.audit.sweep.ms` | `60000` | the sweep's interval; `0` disables it |
 | `llm.transcript.audit.postgres.host`, `.port`, `.database`, `.username`, `.password`, `.ssl`, `.timeout.ms` | `127.0.0.1`, `5432`, `mercury`, none, none, `true`, `5000` | the connection; the credential from the environment, never a file |
 
@@ -248,4 +329,4 @@ answer at boot is logged, and the sweep repairs what the outage defers.
 - [Polyglot Functions](polyglot-functions.md) — the language packs whose LLM helper writes this store.
 - [Observability](observability.md) — the trace ids and correlation ids the rows are indexed by, and why telemetry carries no content.
 - [Workflow suspension](knowledge-graph/workflow-suspension.md) — the suspend and resume that one correlation id spans.
-- [RFC register](../arch-decisions/RFC.md) — RFC-0012, the proposal this schema realizes, and its rulings.
+- [RFC register](../arch-decisions/RFC.md) — RFC-0012, the proposal this schema realizes, and its rulings; RFC-0015 and RFC-0016, the open proposals behind a single call's rows and an attachment's reference.
