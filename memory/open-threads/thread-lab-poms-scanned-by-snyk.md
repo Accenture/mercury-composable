@@ -7,4 +7,4 @@
   the reactor is true of, and rule whether a lab module that is retired gets a placeholder pom, as a retired
   reactor module does. Until then a lab's poms take every dependency fix that the reactor's poms take (#708), and
   the lab stays out of the root reactor as ruled.
-  <!-- id: lab-poms-scanned-by-snyk | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: working | origin: 2026-12-02-184959 -->
+  <!-- id: lab-poms-scanned-by-snyk | created: 2026-12-02 | last_used: 2026-12-11 | uses: 2 | tier: working | origin: 2026-12-02-184959 -->

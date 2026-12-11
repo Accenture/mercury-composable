@@ -40,6 +40,10 @@
   `mercury-log-masking` new among them), mercury-python #113 (merge `2f523a240`) and mercury-nodejs #167
   (merge `64f924c13`). Published by the maintainer and read from the registries, each equal to its tag: the
   fourteen crates at 05:05Z, PyPI at 05:06Z, npm at 05:11Z. Origin 2026-12-11-042647.md.
+  **REJECTED by the field's Snyk gate (2026-12-11)** on two high findings in versions this project sets:
+  `netty-codec-http3` 4.2.21.Final (CVE-2026-147430) and ClassGraph 4.8.200 (CVE-2026-145564). The fix is #732
+  (squash `a144df2a8`, MERGED 2026-12-11): Netty 4.2.22.Final in the 44 poms and in the templates' Gradle builds,
+  ClassGraph 4.8.201; no release is prepared. Origin 2026-12-11-164930.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
   v4.12.32 (2026-12-02, lock-step with Rust 4.12.32, the packs staying at 4.12.31: the field's Snyk fix for
   4.12.31 - `commons-codec` 1.23.0 by `commons-codec.version` in the ten poms that resolve the library
@@ -246,7 +250,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 55 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 56 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -531,7 +535,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 172 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 173 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -558,7 +562,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 108 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 109 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -714,7 +718,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-11 | uses: 58 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-11 | uses: 59 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -779,9 +783,17 @@
   for an application on that parent; the property is retired when Boot manages 1.23.0 or later. GitHub's advisory
   database and OSV did not list the CVE, so no alert that release preparation reads could show it; after a Boot
   bump, the managed versions that changed for libraries in our trees are worth a look in Snyk's database (my reading).
+  **A Gradle build takes none of this (2026-12-11, #732, squash `a144df2a8`, MERGED the same day; the
+  maintainer: "Yes, pin it"):** a starter template's
+  `build.gradle` applies no Spring Boot dependency management and no Mercury module declares a Netty artifact, so
+  Gradle resolved Netty from Vert.x and Reactor Netty, 4.2.20.Final, whatever `netty.version` said in the pom
+  beside it. Each `build.gradle` now imports `io.netty:netty-bom` as a platform, and a `netty.version` sweep
+  includes the three Gradle files. Measured with Gradle, the released file first as the control; the note of
+  2026-10-22 that the templates take Netty from `platform-core`'s published pom was never run. A version that
+  Maven decides by management is checked in the Gradle builds by a run, not by reading the pom.
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-11 | uses: 17 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-11 | uses: 18 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
   SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
@@ -841,13 +853,14 @@
   sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
   `templates/*` module carries a standalone pom (literal engine versions, like the Snyk
   placeholders) AND a Gradle build with a single `def mercuryVersion = '<version>'`
-  literal. Mercury artifacts are NOT on Maven Central — the templates' Gradle builds
+  literal (and, since #732, a `netty-bom` literal that moves with `netty.version`, not with
+  the release). Mercury artifacts are NOT on Maven Central — the templates' Gradle builds
   resolve engine artifacts from mavenLocal (the reactor `mvn install`), which is also why
   ci.yml's templates-gradle job installs the engine modules first. Since v4.12.8 the sweep
   is BUILD FILES ONLY (40 at that release): template READMEs and all guide prose use the
   `x.y.z` placeholder with an explainer line (Eric's direction — prose never needs a
   version bump again).
-  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-11 | uses: 45 | tier: active | origin: 2026-09-11-005808 -->
+  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-11 | uses: 46 | tier: active | origin: 2026-09-11-005808 -->
 
 - **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
   the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
@@ -861,7 +874,7 @@
   relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
-  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-11 | uses: 19 | tier: active | origin: 2026-10-23-215957 -->
+  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-11 | uses: 20 | tier: active | origin: 2026-10-23-215957 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
