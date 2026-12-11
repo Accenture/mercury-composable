@@ -88,18 +88,22 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-06 | through 2026-12-06-051334.md (cadence and the maintainer's word: 10 sessions since
-  2026-12-02-184959, the RFC-0019 sprint. 1 faded fact archived, `hot-deploy-set-record-on-demand`, whose
-  decision is ADR-0038; 1 kept as a declaration gap, [[fan-out-first-failure-decides]], which the flow-timeout fix
-  of 2026-12-01 relied on; 5 completed threads swept; the stalled-thread gate raised,
-  [[close-stalled-threads-20261206]], for [[agent-loop-llm-run]] (48 sessions) and [[ask-a-person-channel]]
-  (41); invariants not due (26 of 40);
-  no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling; the extensions list of
-  `memory/instructions.md` gained `agent-loop` and `log-masking`. Live facts 63 -> 58; continuity 963 -> 943
-  lines. Smoke test not run.)
-  Prior: 2026-12-02 | through 2026-12-02-184959.md (on command: nothing archived or swept, five facts condensed,
-  the contradiction [[lab-poms-scanned-by-snyk]] raised; lines 1,000 -> 949).
-  Earlier reviews, each summarized in its own session log: 2026-12-01-023831 (1 faded fact archived on the
+- **last_review:** 2026-12-11 | through 2026-12-11-033207.md (cadence and the maintainer's word: 11 sessions since
+  2026-12-06-051334, the end of the RFC-0019 sprint and the bulk-publishing sprint. 8 faded facts archived, none
+  a declaration gap: `transcript-audit-published-contract` and `agent-tools-built-or-bound`, whose decisions are
+  ADR-0035 and ADR-0036, `math-text-value-one-value`, `node-version-statements-and-ci-runtime`,
+  `conv-upgrade-check-java-baseline`, `snyk-retired-manifest-placeholders`, `ci-maven-cache-key-per-job` and
+  `snyk-code-medium-findings-answered`; 5 completed threads swept; the stalled-thread gate raised,
+  [[close-stalled-threads-20261211]], for [[llm-chat-attachments]] (47 sessions),
+  [[llm-chat-single-call-audit]] (47) and [[rest-automation-packs]] (42); invariants not due (38 of 40, so the
+  next review finds them due); no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling;
+  `memory/instructions.md` names `log-masking` by ADR-0040. Live facts 63 -> 51; continuity 1,085 -> 934 lines.
+  Smoke test not run.)
+  Prior: 2026-12-06 | through 2026-12-06-051334.md (1 faded fact archived, 1 kept as a declaration gap,
+  [[fan-out-first-failure-decides]], 5 completed threads swept, the stalled-thread gate raised and closed the
+  same day; lines 963 -> 943).
+  Earlier reviews, each summarized in its own session log: 2026-12-02-184959 (on command: five facts condensed,
+  the contradiction [[lab-poms-scanned-by-snyk]] raised), 2026-12-01-023831 (1 faded fact archived on the
   maintainer's ruling), 2026-11-30-203747, 2026-11-25-053648 (the invariant gate
   raised and walked the same day), 2026-11-20-104438, 2026-11-18-094338, 2026-11-17-055029, 2026-11-14-074819 (the
   stalled-thread gate raised), 2026-11-13 (through 2026-11-13-030403; `clean-knowledge-design-over-engine-coverage`
@@ -346,80 +350,6 @@
   contract (eight tests that failed before the fix) and four sentences of the command reference are pinned to it in the
   claims registry. The Rust twin is mercury #426 (merge `f8ac53f7`, MERGED 2026-11-27, its Increments 216 and 217).
   <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-12-06 | uses: 3 | tier: archive-candidate | origin: 2026-11-26-223447 -->
-
-- **A value rendered into a `graph.math` expression is one value where it lands, never more expression (a field
-  report, 2026-11-27; #683 and #686, the Rust twins mercury #429 and #431, all MERGED the same day).** A
-  `{selector}` is rendered into a statement before it is parsed, and a text value used to be inserted as written,
-  so the evaluator parsed it as expression: an ISO date computed as a subtraction, `max(1,2)` gave `2`, a value
-  carrying `>` turned a `COMPUTE` into a boolean, each without an error, on both engines. The rule,
-  `ExpressionSource` (ADR-0031's rule for a JSONPath source applied to the math dialect): in a number expression -
-  a `DECIMAL`, or a `COMPUTE` or `IF` without a comparison or boolean operator - a text value is the one number
-  it spells, in any form the lexer reads as a number literal, and any other text fails the statement with a 400
-  naming the selector and not the value; inside quotes the author wrote, a value is that literal's text, escaped;
-  next to a `.` a text value is a name or digits; `true`, `false` and `null` as text keep their reading; a
-  `COMPUTE`'s kind is decided by the statement as written. Other text is REFUSED, not quoted: quoted, a ternary
-  test such as `{code} == 'A4352'` would work for an alphanumeric code and fail for an all-digit one, a failure
-  that depends on the data. **A statement that carries a ternary is a number statement in a `COMPUTE` as in a
-  `DECIMAL`** (the maintainer's ruling the same day): the branch's value, text one number or inside quotes, a
-  boolean result refused by name; quotes make a string, not a text comparison - two strings that are both
-  canonical numbers still compare as numbers. On the REST path a failed evaluation is logged at ERROR by the
-  flow's exception handler; INFO only is a Playground session, where the failure goes to the person.
-  **How to apply:** a statement that evaluates an expression renders it through `ExpressionSource` with its kind,
-  never through `substituteVarIfAny`, which stays for `RESET`, `DELAY`, jump targets and mapping sources; a new
-  place where data meets a grammar gets the same question - what is this value allowed to be here - before it is
-  inserted; a probe over the values a caller can send (a date, a code, an empty string, an operator) is the test,
-  and before documenting what a statement does with a construct, probe both evaluators.
-  <!-- id: math-text-value-one-value | created: 2026-11-27 | last_used: 2026-12-04 | uses: 4 | tier: archive-candidate | origin: 2026-11-27-204450 -->
-
-- **Essential tools for agent loops: built into the packs with published rows and sandboxes in configuration, or
-  bound from a product's own MCP server by recipe (ADR-0036, accepted 2026-11-18 after the live drives and the recipes).**
-  Twelve built-in tools are composable functions of `extensions/agent-tools/` in both packs - `file.read`, `file.write`,
-  `file.list`, `file.search`, `file.extract` inside `tools.file.root`; `web.fetch`, `web.crawl` inside `tools.web.allow`
-  (private ranges refused, the address pinned, redirects re-checked, `robots.txt`, caps); `graph.schema`, `graph.query`,
-  `graph.write`, `graph.ingest` inside `tools.graph.uri` with the `write` and `delete` gates; `time.now` - each shipping
-  its catalog row (files and `describe`, byte-identical across the packs); an unconfigured tool does not register;
-  results are text, capped, untrusted; a refusal is a 400 naming the rule, returned to the model as the call's error;
-  logs carry counts and hosts, never content. Build or bind, by rule: built when the sandbox must be the pack's, no second
-  runtime may be needed, the contract must be portable or it is a few lines; bound through the MCP binding when the
-  server is a product's own front door - the row rewritten on the graph, writes `write: true`, the digest pinned and
-  re-read by a gated test (recipes for Git, Time, Fetch, Filesystem, Neo4j's Cypher server, GitHub's hosted server,
-  Playwright; 95 digests). Built as mercury-python #63/#64/#66/#67, mercury-nodejs #130/#132/#133, here #644 to #649; the
-  evidence is `docs/test-reports/agent-tools-live-drive.md` (47 nodes, 43 relationships from four documents, no fact
-  doubled across six ingests and two packs) and the recipes page's live digest checks; the ADR landed as #650 (squash `0aa0e8b60`, MERGED 2026-11-18).
-  **How to apply:** a new capability is first a question of the rule - a pack function with a row, or a recipe for an
-  existing server - never engine code, never a generic request tool, never a call argument as a boundary; an
-  ingestion node declares `mode: auto` on the graph; a system of record gets a wrapper route. (ADR-0036)
-  **Extended 2026-11-27 (a field report; mercury-python #89, mercury-nodejs #150, the page #684):** every ingested
-  node carries the label `_Ingested` with a uniqueness constraint on `(:_Ingested {key})`, because a database index
-  belongs to a label and `graph.ingest` had matched a relationship's ends by `key` alone (150 relationships: 9.6 s
-  on a graph of 180,000 nodes, about 30 ms with the index); the packs' continuity holds the rule
-  (`graph-ingest-label-and-constraint`). **Extended 2026-11-30 (mercury-python #92, mercury-nodejs #153, the page
-  #691):** no text that a model or a site writes decides how long a tool runs - a search by regular expression ends
-  at `tools.file.search.timeout.ms`, a list or a search looks at 20,000 entries at most, a URL has one form of at
-  most 8192 characters, `robots.txt` is read in a time bounded by its length, and a `tools.*` setting that is no
-  whole number or no switch stops the pack's start (`conv-one-rule-and-a-bound` in the packs).
-  <!-- id: agent-tools-built-or-bound | created: 2026-11-18 | last_used: 2026-12-04 | uses: 8 | tier: archive-candidate | origin: 2026-11-18-094338 -->
-
-- **The transcript audit store: every model turn of an agent loop recorded by the pack's helper, off the turn's path,
-  in a governed store with a published schema (ADR-0035, accepted 2026-11-17 after the live drive through both packs).**
-  Two stores, two jobs: the working store of ADR-0033 keeps the conversation under its compare-and-set with the
-  transaction's time to live; the audit store (PostgreSQL first, the schema published as
-  `docs/guides/transcript-audit-schema.md`, re-implementable on another database) keeps a conversation row and a turn row
-  per model turn, the provider's format as sent and as returned, indexed by correlation id, trace id and time. The pack is
-  the only writer: after the compare-and-set accepted a turn, `llm.chat` sends a local event to `transcript.audit`, a
-  private function with ONE instance whose mailbox orders a conversation's writes and its end-of-run integrity check; the
-  working record (version 2, each turn's facts saved inside the compare-and-set) is released only after the check, waiting
-  with `llm.transcript.audit.grace` until then; the `audited` mark is set by the check after the release, so the sweep
-  re-sends a check that failed. Writes are idempotent, totals recomputed from the rows, failures logged by type and
-  SQLSTATE, never by message; a statement is bounded server-side, since a stalled database must fail like a stopped one.
-  The engines contribute identity only: `graph.task` sets `x-graph-id` and `x-node`, `llm.run` copies them onto each turn.
-  Retention and purge are the installation's. Built as mercury-python #59/#62, mercury-nodejs #126/#129, here #639, #641,
-  #642, mercury #414; the record is `docs/test-reports/transcript-audit-live-drive.md`; the ADR landed as #643 (squash
-  `c283313ec`, MERGED 2026-11-17). **How to apply:** anything the
-  audit must know at the end of a run travels in the working record, never in a second key or a second write; a new fact is
-  a field of the turn's facts and a column in both packs' schema and the published page; the engine adds identity headers,
-  never content; what a model extracts belongs in the agent's knowledge graph (RFC-0013), not here. (ADR-0035)
-  <!-- id: transcript-audit-published-contract | created: 2026-11-17 | last_used: 2026-12-01 | uses: 4 | tier: archive-candidate | origin: 2026-11-17-094416 -->
 
 - **Ask a person: the engine waits and the language pack delivers and collects - one message event to the
   installation's channels, one reply path through a signed resume link, and the main flow records (ADR-0039,
@@ -773,23 +703,6 @@
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
   <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-10 | uses: 56 | tier: active | origin: 2026-10-22-232342 -->
 
-- **A Node statement names the current Node.js LTS as the version to use and keeps the true minimum in brackets, and a CI
-  action's Node runtime is moved by the action's own release (the maintainer, 2026-11-23; #665, squash `5a08d7313`, the
-  twin of mercury #418 and its fact `node-version-statements-and-ci-runtime-rust`).** The six places that said "Node.js 18+" (the READMEs of
-  `kafka-demo`, `lambda-example`, `sync-over-async-demo` and `api-playground`, the headers of `lambda-example`'s
-  `sse-client.mjs` and of `fetch-swagger-ui.js`) say "Node.js 26 LTS (minimum 18)". A statement that names a maintained
-  line stays: the AI companion broker's ">= 22" (`templates/starter-graph/scripts/`, the file the Rust repository
-  carries byte for byte, so a change here is copied there) and the webapp build guide's "22.12 or newer". No script pins
-  a Node version, and the test reports keep the versions they ran with. In CI a workflow does not choose an action's
-  runtime: the action declares it, and `node24` is the newest GitHub offers (there is no `node26`), so a Node deprecation
-  warning is cleared by the release of the action that declares the newer runtime: `actions/checkout@v7`,
-  `actions/setup-python@v7`, `actions/upload-artifact@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v5`.
-  **`setup-gradle` stays on v5 until the maintainer rules otherwise:** v6 moves the action's caching into a proprietary
-  component, and its release notes say that upgrading accepts Gradle's Terms of Use for it. **How to apply:** when a Node
-  line reaches end of life or a new LTS begins, update the stated version and keep the minimum the script's built-ins
-  need; `agent-memory.yml` is installed by the agent-memory tool, so check its `actions/checkout` line after an upgrade.
-  <!-- id: node-version-statements-and-ci-runtime | created: 2026-11-24 | last_used: 2026-11-30 | uses: 2 | tier: archive-candidate | origin: 2026-11-24-011921 -->
-
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
   `npm ci` (once) and `npm run release` in `system/minigraph-playground-engine/webapp` have written the bundle to `src/main/resources/public/` (under `assets/`) and the result is committed; only `index.html` goes
@@ -857,30 +770,6 @@
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
   <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-06 | uses: 16 | tier: archive-candidate | origin: 2026-10-12-221919 -->
 
-- **A dependency upgrade is checked against the Java baseline, never against the local JDK (2026-11-29).** The dev
-  machine runs JDK 27 and the build targets 21, so a library compiled for a newer Java builds and tests green here and
-  fails only in CI's Java 21 job or in the field. ClassGraph 6.0.2 was the case: its class files are major version
-  69, `SimpleClassScanner` had been adapted to its API and the tests passed. **How to apply:** after a version bump,
-  read the jar's class-file version (`javap -v -cp <jar> <class> | grep major`) or scan `BOOT-INF/lib` of the
-  packaged applications: none above 65 while the baseline is Java 21, `META-INF/versions/` exempt; a library's
-  major-version jump gets this check before any code is adapted to it; and a scan that reports "none" is trusted
-  once it has been seen to catch one. ClassGraph stays on the 4.8 line (4.8.200) until [[java25-baseline]]: 5.x
-  needs Java 17 and is the same multi-artifact line as 6.x. `pg-example`, `api-playground` and the lab are built
-  separately, since they are outside the reactor.
-  **A property equal to what Boot manages is retired, not kept (the maintainer's ruling on #687, squash
-  `8cbb23951`: "it is now managed correctly in spring-boot-parent bom"):** `caffeine.version`,
-  `junit-jupiter.version`, `log4j2.version`, `kafka.version` and `kotlin-example`'s `kotlin.version` left the poms -
-  kept, such a property holds its library at today's version when a later Boot moves on; a dependency still
-  declared with `${kafka.version}` reads Boot's property. The direct `zstd-jni` pin of the three Kafka modules went
-  the same way (#689, squash `7678f9f39`; the maintainer: "the following pin has no effect and you can remove it").
-  The check before retiring: `mvn dependency:tree -Dverbose` over the reactor and each build outside it, before
-  and after, with the unchanged commit run TWICE as the baseline (two runs differ by a note on some 33 lines). What
-  a pin did for a consumer on an earlier Boot moves into the upgrade note, not into a dependency. Still equal to
-  Boot 4.2.0 and in place, for the maintainer's ruling: the Reactor BOM a pom imports itself (35 poms), the
-  forwarder's `otel.version`, the test-scoped `commons-lang3` literal, `platform-core`'s Caffeine literal and the
-  test-scoped `junit-bom` literal (41 poms).
-  <!-- id: conv-upgrade-check-java-baseline | created: 2026-11-30 | last_used: 2026-12-02 | uses: 4 | tier: archive-candidate | origin: 2026-11-30-020048 -->
-
 - **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
   SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
   Four rulings in one sitting. (1) The Rust engine follows this engine where the behaviour is the engine's own:
@@ -947,17 +836,6 @@
   version bump again).
   <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-06 | uses: 44 | tier: archive-candidate | origin: 2026-09-11-005808 -->
 
-- **Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team +
-  Eric).** Snyk keys a project on repository+branch+manifest path and never retires it —
-  deleting a module freezes its findings on the last resolved dependency tree, failing
-  the security gate forever. A parentless dependency-free `packaging=pom` placeholder
-  re-tests to an empty graph (zero findings). Live at `system/rest-spring-3/` +
-  `examples/rest-spring-3-example/` (PR #305) with relocation metadata to the Boot-4 twins;
-  **release version sweeps must include these non-reactor poms deliberately.** Relates
-  [[stack-integration-spring-boot4]]. **Reactivated 2026-10-23:** a lab stays out of the root reactor, so it never
-  needs a placeholder ([[conv-lab-outside-root-reactor]]).
-  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-02 | uses: 38 | tier: archive-candidate | origin: 2026-09-01-022524 -->
-
 - **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
   the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
   becomes a long-term field scan target, and removing it later needs a placeholder pom, the reason the Spring Boot 3
@@ -971,35 +849,6 @@
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
   <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-06 | uses: 18 | tier: archive-candidate | origin: 2026-10-23-215957 -->
-
-- **A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707, squash `03993bce0`,
-  MERGED the same day).** `actions/setup-java` keys the cache on a hash of the poms alone, has no restore keys,
-  saves nothing on an exact hit, and an entry cannot be overwritten. Both jobs of `ci.yml` used that key, so the
-  templates job - a few engine modules, done in a minute and a half - saved its 90 MB first and the reactor
-  build's save was refused: from #357 (2026-09-10) the build downloaded most dependencies on every run, and a 502
-  from Maven Central failed a docs-only pull request (#706). The build job's key is now the hash of every pom and
-  the workflow file (`cache-dependency-path`); the templates job keeps the default key. Seen working on #707 and
-  again on `main` with the key that #708's poms brought (402 MB, and 89 MB for the templates job). The maintainer
-  on the failure itself: "if it is a maven download issue, it is a GitHub infrastructure issue. It happens
-  occasionally. It is unrelated to our work." **How to apply:** a new job that resolves less than the reactor gets
-  a key of its own or `cache-read-only: true`; to repair a shared key, change the larger job's key, never the
-  smaller job's; `gh cache list` shows each entry's size, and the key can be reproduced from the tracked poms (the
-  origin log says how); two builds that start cold at once save one entry, and the other's refused save is
-  expected. Seen beside it and not changed: `kotlin-example` alone declares Surefire 3.2.5 (33 poms 3.6.0, ten
-  3.5.4; Spring Boot 4.2.0 manages 3.6.1).
-  <!-- id: ci-maven-cache-key-per-job | created: 2026-12-01 | last_used: 2026-12-02 | uses: 2 | tier: archive-candidate | origin: 2026-12-01-023831 -->
-
-- **The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a code change (the
-  review of 2026-12-02; mine - the maintainer wrote "some are false alarms" and ruled on none).** Seven are CWE-113
-  on a `setHeader` - `EventConsumer` 328 to 331 in `kafka-connector`, `KafkaFlowConsumer` 260 and 436, `HttpRouter`
-  1091: the setter is `EventEnvelope`'s or `AsyncHttpRequest`'s, both strip CR and LF, also when an event is
-  restored from the wire; cookies pass Netty's strict check; Vert.x refuses a header value whose line break would
-  start a new header. `AppConfigReader` 118 (CWE-502): SnakeYAML 2.7 refuses a class tag by default.
-  `ai-companion-broker.mjs` 327 (CWE-319): a developer's script on 127.0.0.1 only. `useSchemaPanel.ts` 414 (CWE-79):
-  a download link, the text saved through a `Blob`. All ten lines predate 4.12.31. **How to apply:** the first eight
-  are held by `HeaderAndYamlDefenceTest` in `platform-core` (#709, squash `d8364a70e`, MERGED), each seen to fail
-  with its defence removed, so a green build answers them; for a new line of that kind, ask whose `setHeader` it is.
-  <!-- id: snyk-code-medium-findings-answered | created: 2026-12-02 | last_used: 2026-12-02 | uses: 1 | tier: archive-candidate | origin: 2026-12-02-184959 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

@@ -321,3 +321,16 @@
 - hot-deploy-graph-sets — Hot deploy and undeploy of graph sets (RFC-0017 → ADR-0038; Eric's sprint of 2026-11-24, d… — completed thread, swept — 2026-Q4.md
 - math-text-value-rust-twin — The Rust engine reads a text value in a `graph.math` number expression as one number — DON… — completed thread, swept — 2026-Q4.md
 - reverify-invariants-20261125 — Re-verify invariants (due 2026-11-25) - WALKED the same day by Eric against `main` at `4a6… — completed thread, swept — 2026-Q4.md
+- transcript-audit-published-contract — The transcript audit store: every model turn of an agent loop recorded by the pack's helpe… (ADR-0035) — faded — 2026-Q4.md
+- node-version-statements-and-ci-runtime — A Node statement names the current Node.js LTS as the version to use and keeps the true mi… — faded — 2026-Q4.md
+- conv-upgrade-check-java-baseline — A dependency upgrade is checked against the Java baseline, never against the local JDK (20… — faded — 2026-Q4.md
+- snyk-retired-manifest-placeholders — Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team + — faded — 2026-Q4.md
+- ci-maven-cache-key-per-job — A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707… — faded — 2026-Q4.md
+- snyk-code-medium-findings-answered — The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a… — faded — 2026-Q4.md
+- date-month-year-plugins-rust-twin — The Rust engine gains `f:addMonths`, `f:monthsBetween`, `f:addYears` and `f:yearsBetween`… — completed thread, swept — 2026-Q4.md
+- license-notices-loose-ends-20261130 — License statements and notices, what the review of #692 left open - CLOSED 2026-12-01: eve… — completed thread, swept — 2026-Q4.md
+- mock-authorization-log-line — The tutorial mock's log line and the request-header log no longer carry an `Authorization`… — completed thread, swept — 2026-Q4.md
+- release-4-12-31 — Release v4.12.31 - SHIPPED 2026-12-01 (UTC), lock-step with Rust 4.12.31 and the language… — completed thread, swept — 2026-Q4.md
+- release-4-12-32 — Release v4.12.32 - RELEASED 2026-12-02, in lock-step with Rust 4.12.32; the language packs… — completed thread, swept — 2026-Q4.md
+- math-text-value-one-value — A value rendered into a `graph.math` expression is one value where it lands, never more ex… — faded — 2026-Q4.md
+- agent-tools-built-or-bound — Essential tools for agent loops: built into the packs with published rows and sandboxes in… (ADR-0036) — faded — 2026-Q4.md
