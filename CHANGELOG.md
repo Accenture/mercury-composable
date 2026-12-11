@@ -53,6 +53,14 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    read as HTML. **Upgrade note:** a draft whose name holds a space or another character outside the rule
    is saved under a different file name than before - `My Draft` as `My-Draft.yaml` - and the document's
    title keeps the name as it was typed.
+4. **The log-masking design spec names its database URL examples; no behaviour change.** The field's gate
+   reported three credential findings in `draft-design-specs/log-credentials-and-pii-masking.md`, in the table
+   that shows a URL before and after `Utility.maskUrl`: on the rows for a `mongodb+srv:` and a
+   `jdbc:postgresql:` URL. No credential was in the file - the password in each example was the word `secret` -
+   but the scanner's rules match the form, a database URL that holds a user id and a password, and one of them
+   reads on across a line break, which is how one row was reported twice. The two rows, and the `redis:` row of
+   the same form, are now one row that names the schemes. The literal forms stay where the rule is tested, in
+   the shared vector file `mask-url-vectors.json`, which is unchanged. Nothing in a shipped module changed.
 
 ---
 ## Version 4.12.33, 12/10/2026
