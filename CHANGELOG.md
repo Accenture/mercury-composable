@@ -330,6 +330,17 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    option does not move. The tip names the property, and says that a tmpfs is memory, counted against a container's
    limit, so a large backlog belongs on disk. **Upgrade note:** none - documentation only. An installation that set
    `-Djava.io.tmpdir` to move the spill directory has not moved it: set `transient.data.store`.
+6. **The transcript audit schema page says what the store holds for a single call.** With
+   `llm.transcript.audit.single` switched on, the language packs' LLM helper records a call without `tools` - a
+   graph's bounded AI node, on `llm.chat` or `llm.stream` - as a conversation of one turn. The packs do so since
+   their 4.12.31, and the published page had no line on it. *A single call* gives the two rows' values - `turns` 1,
+   `tools` null, which tells a single call from a loop, the model that answered, the status as the model's outcome -
+   what is recorded and what leaves no row, the reference that stands for an attachment in the turn's `request`,
+   what the switch needs and why it is off by default, and where the work stands: RFC-0015 and RFC-0016 are open in
+   the register, and their defaults are built as proposed and not yet ruled. The page gains a query for a graph's
+   single calls and the switch in its configuration table, and its *Versions* line names ADR-0035 and both packs.
+   **Upgrade note:** none - documentation only. The tables do not change, and nothing is recorded for a single call
+   unless the installation sets the switch.
 ---
 ## Version 4.12.32, 12/2/2026
 
