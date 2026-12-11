@@ -62,10 +62,14 @@
     1,000 workers, which are tasks there, reaches the same rate: both mechanisms were put to the maintainer, who
     chose the engine call, and the Rust ledger's ADR-0020 records it and amends its ADR-0019. The record is the
     Rust repository's thread `kafka-notification-answer-on-delivery`.
-  - **The Rust twin of #728 and the Rust producer template (2026-12-11).** The two guide sections are written
-    on a local Rust branch with librdkafka's settings and figures of their own (its Increment 242), not
-    pushed. One difference came out of it: the Java client is idempotent by default and librdkafka is not.
-    To the question whether the shipped Rust producer template sets `enable.idempotence: true`, as a change
-    of its own, the maintainer answered "Yes, build it"; in progress in the Rust repository.
+  - **The Rust twin of #728 and the Rust producer template (2026-12-11).** The two guide sections, with
+    librdkafka's settings and figures of their own, are mercury #455 (its Increment 242, merge `e19af8b3`,
+    MERGED 2026-12-11). One difference came out of it: the Java client is idempotent by default and
+    librdkafka is not, and an idempotent producer of librdkafka stops for good on a sequence error where the
+    Java client continues. The maintainer's rulings for the Rust template, which differ from this
+    repository's "Docs are enough": it sets `enable.idempotence: true` "with recovery" - the Rust publisher
+    replaces a producer that the client has stopped - and `linger.ms: 0` ("agree to set linger.ms=0 in the
+    template"), since with an idempotent librdkafka producer `0` was the faster setting for every sender that
+    waits for its answers. Built on a local Rust branch (its Increment 243), not pushed.
   - origin: 2026-12-10-222859
   <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: working | origin: 2026-12-10-222859 -->
