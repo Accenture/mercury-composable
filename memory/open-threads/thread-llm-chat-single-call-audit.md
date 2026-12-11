@@ -25,6 +25,11 @@
     audit's part.
   - **Re-affirmed 2026-12-11 at the stalled-thread gate** (the maintainer: "Close REST only"): it stays open
     for the schema page here, which has no line on a single call, the reader's filter and a live drive.
+  - **The schema page: WRITTEN 2026-12-11 on a local branch, not pushed** (`docs/transcript-audit-single-call`,
+    commit `3f8be6e57`; the maintainer: "Yes, write it"). *A single call* in
+    `docs/guides/transcript-audit-schema.md`: how the record is carried, the two rows' values, what is recorded
+    and what leaves no row, the switch, and that RFC-0015 is open with its defaults not ruled. Read from both
+    packs and the shared vector file. Left: the packs' schema file headers, the reader's filter, a live drive.
   → proposal: RFC-0015
   → serves: vision-mercury-composable
-  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-11 | uses: 2 | tier: working | origin: 2026-11-24-051753 -->
+  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-11 | uses: 3 | tier: working | origin: 2026-11-24-051753 -->
