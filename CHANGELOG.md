@@ -10,7 +10,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## Unreleased
 
-Nothing yet. Each change merged to `main` after v4.12.33 is listed here; it moves under its release heading when the version is cut.
+Each change merged to `main` after v4.12.33 is listed here; it moves under its release heading when the version is cut.
+
+### Security
+
+1. **Netty 4.2.22.Final and ClassGraph 4.8.201, for the field's Snyk gate on 4.12.33.** Snyk reported two high
+   findings and the field's pipeline stopped on them: `io.netty:netty-codec-http3` 4.2.21.Final (CVE-2026-147430,
+   an interpretation conflict) and `io.github.classgraph:classgraph` 4.8.200 (CVE-2026-145564, improper handling
+   of highly compressed data). Both versions are ones this project sets. `netty.version` is now `4.2.22.Final` in
+   the 44 poms that set it, the lab's two and the starter templates among them, and `platform-core` declares
+   ClassGraph 4.8.201. ClassGraph stays on the 4.8 line: its 6.x releases are compiled for Java 25, and the build
+   targets Java 21. `netty-codec-http3` reaches an application through `platform-core`, where Reactor Netty's
+   HTTP client and Vert.x core both declare it. `dependency:tree -Dverbose` over the reactor, the lab,
+   `pg-example` and `api-playground` shows Netty 4.2.22.Final and ClassGraph 4.8.201 alone.
+   **The starter templates' Gradle builds pin Netty too.** A template's `build.gradle` does not apply Spring
+   Boot's dependency management, and no Mercury module declares a Netty artifact, so Gradle took Netty's version
+   from the libraries that do: Vert.x 5.2.3 and Reactor Netty 1.4.0 declare 4.2.20.Final, whatever `netty.version`
+   said in the `pom.xml` beside it. Each `build.gradle` now imports `io.netty:netty-bom:4.2.22.Final` as a
+   platform. Built with Gradle 9.9.4, a template without the line resolves every Netty artifact at 4.2.20.Final;
+   with it every one is at 4.2.22.Final, and the packaged application holds no other Netty version.
+   **Upgrade note:** an application whose parent is `spring-boot-starter-parent` sets `netty.version` to
+   `4.2.22.Final` in its own pom, as the starter templates do: Spring Boot 4.2.0 manages 4.2.20.Final, and the
+   parent's version takes precedence over the versions Mercury's modules resolve. An application built with
+   Gradle that does not apply Spring Boot's dependency management adds
+   `implementation platform('io.netty:netty-bom:4.2.22.Final')`, as the templates' `build.gradle` does. ClassGraph
+   needs no action: it arrives with `platform-core` at the version that module declares.
 
 ---
 ## Version 4.12.33, 12/10/2026
