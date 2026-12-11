@@ -2265,6 +2265,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#answer-on-delivery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the caller is answered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#partitioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3952,6 +3963,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#answer-on-delivery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the caller is answered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#partitioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4743,8 +4765,12 @@ serialized to JSON bytes</strong> — the outbound symmetry of the inbound
 <a href="#routing-payload"><code>serializer: 'json'</code></a>: the producing application writes a Map, the wire carries JSON
 bytes, and a consuming binding with <code>serializer: 'json'</code> hands its flow a Map again. This JSON
 convenience applies to <strong>non-schema-registry topics only</strong>; <code>null</code> stays <code>null</code> (a Kafka tombstone).</p>
-<p>Publishing is <strong>drop-n-forget</strong> (Kafka's commit log is the durable buffer), but async delivery failures are
-logged rather than silently masked.</p>
+<p>The function hands the record to the Kafka client and its worker takes the next event. The client keeps the
+record in its buffer and sends it with others, so no worker waits for a broker. A caller that gives no reply
+address, as <code>po.send</code> above, is not answered: for it the publishing is <strong>drop-n-forget</strong>, and Kafka's commit
+log is the durable buffer. A failed delivery is logged, once for each record, whoever the caller is. A caller
+that gives a reply address is answered by the function itself; see
+<a href="#answer-on-delivery">when the caller is answered</a>.</p>
 <p>Two contract details worth knowing: any <strong>other body type</strong> (a String, a PoJo) is rejected
 loudly with an <code>IllegalArgumentException</code> — convert to <code>byte[]</code> or a <code>Map</code>/<code>List</code> first. And
 the <strong>correlation-id header is auto-stamped as a fallback</strong>: when the flow maps no value under
@@ -4758,13 +4784,29 @@ forwarded as a Kafka header. On this schema path <strong>the body must be <code>
 document) — passing a <code>Map</code> or <code>List</code> is rejected with <code>IllegalArgumentException</code></strong>; the Map/List
 JSON convenience applies to non-schema topics only.</p>
 <blockquote>
-<p><strong>Keep the worker pool small.</strong> When the Schema Registry is in use, <code>simple.kafka.notification</code> runs
-on <strong>kernel threads</strong> (<code>@KernelThreadRunner</code>) because Confluent's serializers are not thread-safe.
-Each worker instance owns its own encoder and is single-flight, so a small pool (the default is 5)
-sustains high throughput — Kafka publishing is fast and mostly waits on the broker acknowledgement.
-Raise <code>instances</code> only if profiling shows the publishing path is the genuine bottleneck. This
-constraint does not apply to raw <code>byte[]</code> publishing (no Schema Registry).</p>
+<p><strong>Keep the worker pool small.</strong> <code>simple.kafka.notification</code> runs on <strong>kernel threads</strong>
+(<code>@KernelThreadRunner</code>) because Confluent's serializers, which it builds when the Schema Registry is in
+use, are not thread-safe. Each worker instance owns its own encoder and is single-flight. A worker is held
+only while it prepares a record and hands it to the Kafka client, never for a broker's acknowledgement, so
+a small pool (the default is 5) sustains high throughput. Raise <code>instances</code> only if profiling shows that
+preparing the records - the serialization of a schema topic, for example - is the genuine bottleneck.</p>
 </blockquote>
+<h3 id="answer-on-delivery">When the caller is answered<a class="headerlink" href="#answer-on-delivery" title="Permanent link">&para;</a></h3>
+<p>A caller that gives a reply address - <code>po.request</code>, or a flow's task, which the flow engine always calls with
+one - is answered by the function itself when the delivery of its record is known: with an empty body when the
+broker has acknowledged the record, or with the failure as an error. So a flow's next task runs once the record
+is in Kafka, and a publishing failure takes the flow to its exception handler. A record that the Kafka client
+refuses when it is handed over is answered with its error at once.</p>
+<p>The answer does not hold a worker. The records in flight are bounded by the Kafka client's buffer
+(<code>buffer.memory</code>) and not by the number of workers: when the buffer is full, a worker waits for room up to
+<code>max.block.ms</code> and the call then fails. A sender that waits for each answer before it sends more is paced by
+the broker's acknowledgement (<code>acks</code>, <code>linger.ms</code>), and the more requests it keeps in flight, the more records
+the client sends in one request. A sender that does not wait for its answers is not paced by this function:
+the event loop never waits for a route (see <code>elastic.queue.dispatch.mailbox.size</code> in the
+<a href="../configuration-reference/">Configuration Reference</a>), so its events wait in the route's own queue, and
+pacing such a sender is the sender's design.</p>
+<p><code>secondary.kafka.notification</code> of <a href="../twin-kafka/">twin-kafka</a> answers the same way. A function of your own
+that extends <code>SimpleKafkaNotification</code> answers for itself too: the <code>@EventInterceptor</code> annotation is inherited.</p>
 <h3 id="partitioning">Partitioning strategies<a class="headerlink" href="#partitioning" title="Permanent link">&para;</a></h3>
 <p>Three mechanisms decide which partition an outbound message lands on, in precedence order:</p>
 <ol>
@@ -4830,6 +4872,10 @@ dispatches: each message is one incoming hop on <code>kafka.flow.adapter</code>,
 request into the flow is sent inside it, retries included. A message that carries no <code>traceparent</code> and no trace-id
 header continues the agent's trace context, as a REST request does. The flow's <code>input.header</code> map does not include
 these headers, and a stale one mapped into a notification is not forwarded.</p>
+<p>The observer's hop on <code>simple.kafka.notification</code> ends when the function has handed the record to the Kafka
+client. The <a href="#answer-on-delivery">answer on delivery</a> leaves inside the hop's continuation, as the result of a
+function that returns a <code>Mono</code> does (<a href="../observability/#live-tracing">deferred results</a>), so the caller's next
+step stays in the agent's trace.</p>
 <h2 id="health">Health check<a class="headerlink" href="#health" title="Permanent link">&para;</a></h2>
 <p>The library ships a ready-made health-check function at route <strong><code>kafka.health</code></strong> (auto-registered when
 the jar is on the classpath). Opt in by listing it as a health dependency in <code>application.properties</code>:</p>

@@ -675,6 +675,46 @@
       "quote": "the event loop never waits for a route",
       "test": "system/platform-core::ServiceQueueTest#aRouteThatCannotDispatchDoesNotHoldTheEventLoop",
       "since": "4.12.33+"
+    },
+    {
+      "id": "kafka-notification-worker-free-at-hand-over",
+      "claim": "simple.kafka.notification hands a record to the Kafka client and its worker takes the next event: one worker hands over a second record while the first is not acknowledged, and neither caller is answered before its own record is acknowledged.",
+      "pages": [
+        "docs/guides/minimalist-kafka.md"
+      ],
+      "quote": "so no worker waits for a broker",
+      "test": "system/minimalist-kafka::NotificationDeliveryTest#theWorkerIsFreeAtHandOverAndTheCallerIsAnsweredOnDelivery",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "kafka-notification-answer-on-delivery",
+      "claim": "A caller of simple.kafka.notification that gave a reply address is answered when the delivery of its record is known, and a failed delivery is answered with the failure as an error.",
+      "pages": [
+        "docs/guides/minimalist-kafka.md"
+      ],
+      "quote": "is answered by the function itself when the delivery of its record is known",
+      "test": "system/minimalist-kafka::NotificationDeliveryTest#aFailedDeliveryIsAnsweredWithItsError",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "kafka-notification-failed-delivery-logged",
+      "claim": "A failed delivery of a record published through simple.kafka.notification is logged also when the caller gave no reply address.",
+      "pages": [
+        "docs/guides/minimalist-kafka.md"
+      ],
+      "quote": "A failed delivery is logged, once for each record, whoever the caller is",
+      "test": "system/minimalist-kafka::NotificationDeliveryTest#aFailedDeliveryWithoutAReplyAddressIsLogged",
+      "since": "4.12.33+"
+    },
+    {
+      "id": "kafka-notification-answer-inside-agent-hop",
+      "claim": "A live invocation observer's hop on simple.kafka.notification ends when the function returns, and an answer on delivery is sent inside the hop's continuation on the thread that learns of the delivery.",
+      "pages": [
+        "docs/guides/minimalist-kafka.md"
+      ],
+      "quote": "leaves inside the hop's continuation",
+      "test": "system/minimalist-kafka::NotificationDeliveryTest#anAgentsHopIsResumedForTheAnswerOnDelivery",
+      "since": "4.12.33+"
     }
   ]
 }

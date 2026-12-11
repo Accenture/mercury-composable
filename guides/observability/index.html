@@ -4060,7 +4060,9 @@ adapter's is <code>KAFKA /topic</code>.</p>
 <p><code>exec_time</code> is the time the execution took, in milliseconds. For the built-in HTTP client (<code>async.http.request</code>),
 which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
 received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
-one. The answer of a request-response call carries the same value (<code>EventEnvelope.getExecutionTime()</code>).</p>
+one. For <code>simple.kafka.notification</code>, which <a href="../minimalist-kafka/#answer-on-delivery">answers on delivery</a>, it
+is the time until the delivery of its record was known. The answer of a request-response call carries the same
+value (<code>EventEnvelope.getExecutionTime()</code>).</p>
 <p><strong>The record is written whatever the log level says.</strong> <code>distributed.tracing</code> writes the dataset to the application
 log at INFO, as a line of the logger <code>org.platformlambda.core.services.Telemetry</code>, and the level does not decide
 whether it is written: the <code>tracing</code> flag of the REST entry decides whether a request is traced. With
@@ -4440,7 +4442,10 @@ extension ends the hop when the function returns and resumes it through an <em>i
 arrives: the completion appears as a linked node at the time it happened. When OneAgent's own Reactor support has
 already carried the trace onto the completion thread, the completion is in the trace already and no link is added:
 the SDK would report it as lost ("incoming inProcessLink received on already started path"). A <code>Flux</code> stream is not covered. As
-before, log lines written inside a <code>Mono</code> completion carry no log context.</p>
+before, log lines written inside a <code>Mono</code> completion carry no log context. A function that answers its caller
+itself after it has returned (an event interceptor) can keep its answer in the trace the same way:
+<code>InvocationObservers.current()</code> is the scope of the running function, which it detaches and resumes for the
+answer. <code>simple.kafka.notification</code> does so for its <a href="../minimalist-kafka/#answer-on-delivery">answer on delivery</a>.</p>
 <p><strong>Requirements for Dynatrace.</strong> Use OneAgent <strong>1.311 or later</strong>, which propagates context into virtual threads,
 and enable its Java virtual-thread support (an opt-in OneAgent feature). Java 25 is the recommended runtime:
 before Java 24 (JEP 491), a virtual thread that blocks inside <code>synchronized</code> code pins its carrier thread.</p>
