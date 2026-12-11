@@ -3785,6 +3785,9 @@ graph - so they are neither declared nor derived.</p>
 </tr>
 </tbody>
 </table>
+<p>A draft's attachment is named by the rule for a graph id: the letters, digits, <code>-</code> and <code>_</code> of the root
+node's <code>name</code> are kept and every other run of characters becomes one hyphen, so a draft named <code>My Draft</code>
+is saved as <code>My-Draft.yaml</code>. The document's title keeps the name as it was typed.</p>
 <p>The document is derived from the model each time it is requested and never stored. It holds the graph's
 one endpoint, <code>POST /api/graph/{graph-id}</code>, with the request body schema, the declared or discovered
 <code>input.header.*</code> as header parameters (a declared header carries its <code>required</code> and its schema), the
