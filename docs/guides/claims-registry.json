@@ -715,6 +715,16 @@
       "quote": "leaves inside the hop's continuation",
       "test": "system/minimalist-kafka::NotificationDeliveryTest#anAgentsHopIsResumedForTheAnswerOnDelivery",
       "since": "4.12.33+"
+    },
+    {
+      "id": "http-client-answer-inside-agent-hop",
+      "claim": "A live invocation observer's hop on async.http.request ends when the client's worker returns, and the client's answer is sent inside the hop's continuation on the thread that has the answer.",
+      "pages": [
+        "docs/guides/observability.md"
+      ],
+      "quote": "for the answer it sends when the HTTP exchange ends",
+      "test": "system/platform-core::HttpClientAnswerHopTest#theHopIsResumedForTheAnswer",
+      "since": "4.12.33+"
     }
   ]
 }

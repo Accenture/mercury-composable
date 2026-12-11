@@ -399,7 +399,10 @@ the SDK would report it as lost ("incoming inProcessLink received on already sta
 before, log lines written inside a `Mono` completion carry no log context. A function that answers its caller
 itself after it has returned (an event interceptor) can keep its answer in the trace the same way:
 `InvocationObservers.current()` is the scope of the running function, which it detaches and resumes for the
-answer. `simple.kafka.notification` does so for its [answer on delivery](minimalist-kafka.md#answer-on-delivery).
+answer. `simple.kafka.notification` does so for its [answer on delivery](minimalist-kafka.md#answer-on-delivery),
+and the built-in HTTP client (`async.http.request`) for the answer it sends when the HTTP exchange ends. For a
+progressive stream that answer is the head of the stream, the first event the client sends to its caller; the
+events after it are sent outside the hop.
 
 **Requirements for Dynatrace.** Use OneAgent **1.311 or later**, which propagates context into virtual threads,
 and enable its Java virtual-thread support (an opt-in OneAgent feature). Java 25 is the recommended runtime:

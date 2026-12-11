@@ -161,6 +161,25 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    left no line, although the guide said that a failed delivery is logged. The publisher now writes `Failed to
    publish to topic <topic>: <reason>` in the Kafka client's delivery callback, once for each record, whoever the
    caller is. **Upgrade note:** none - a line appears where there was none.
+6. **The answer of the HTTP client leaves inside a live invocation observer's hop, and it carries the request's
+   tags.** `async.http.request` answers its caller after its worker has returned, from the thread that completes the
+   HTTP exchange. A live invocation observer - an APM agent's SDK - has the client's hop open on the worker thread
+   only, so the answer of a call with a reply route, such as a flow's task, left where the agent had no trace to link
+   it to: the OneAgent extension removes its tag from an event that is sent there, and the caller's next step is then
+   no part of the request's trace in the agent's view. The client now hands its hop over when the call starts
+   (`InvocationObservers.current()`, Added 3) and resumes it for its answer, as a worker does for a function that
+   returns a `Mono`: the hop ends when the client's worker returns, and the answer leaves inside the hop's
+   continuation, on the thread that has the answer, with the failure of a failed call as the continuation's error. For
+   a progressive stream the answer is the head of the stream, the first event that the client sends to its caller; the
+   events after it are sent as before, outside the hop. A request that the client refuses before the exchange starts
+   is answered on the worker thread inside the hop itself, as before, and its continuation is closed. A call without a
+   reply route hands nothing over. The answer also carries the request's tags, as the answer of any other function
+   does - a worker copies them, and the client's answer held none. So the answer of a client that is named in
+   `invocation.observer.unlinked` keeps the caller's tag, and the negative control breaks one link, as it does for any
+   other route. Mercury's own trace records are not changed. Tested with a recording observer and with the OneAgent
+   extension's stand-in for the SDK, not against an agent. **Upgrade note:** read - the answer of `async.http.request`
+   holds the request's tags (`EventEnvelope.getTags()`), where it held none; with a live observer, the step after a
+   call to the client through a reply route is linked to the request's trace.
 
 ### Security
 

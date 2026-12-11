@@ -23,7 +23,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.platformlambda.automation.http.AsyncHttpClient;
+import org.platformlambda.core.models.AsyncHttpRequest;
 import org.platformlambda.core.models.EventEnvelope;
+import org.platformlambda.core.models.LambdaFunction;
 import org.platformlambda.core.spi.InvocationObservers;
 import org.platformlambda.core.system.AutoStart;
 import org.platformlambda.core.system.EventEmitter;
@@ -138,6 +140,41 @@ class OneAgentLinkageTest {
                 c.method().equals("createInProcessLink") && c.thread().equals(hop.startThread)));
         assertEquals("start", links.get(0).method());
         assertEquals("end", links.get(1).method());
+    }
+
+    /**
+     * The HTTP client answers after its worker has returned, from the thread that completes the HTTP
+     * exchange. It hands its hop over as a function that returns a Mono does, so the answer's tag is
+     * produced while the in-process link is open on that thread, and the caller's next step consumes it.
+     */
+    @Test
+    void theHttpClientsAnswerResumesThroughAnInProcessLink() {
+        String callbackRoute = "demo.client.callback";
+        int port = Utility.getInstance().str2int(AppConfigReader.getInstance().getProperty("server.port", "8305"));
+        int mark = agent.calls.size();
+        Platform platform = Platform.getInstance();
+        platform.registerPrivate(callbackRoute, (LambdaFunction) (headers, input, instance) -> null, 1);
+        try {
+            AsyncHttpRequest request = new AsyncHttpRequest().setMethod("GET")
+                    .setTargetHost("http://127.0.0.1:" + port).setUrl("/api/demo/hello");
+            EventEmitter.getInstance().send(new EventEnvelope().setTo(AsyncHttpClient.ASYNC_HTTP_REQUEST)
+                    .setReplyTo(callbackRoute).setBody(request.toMap())
+                    .setTrace(Utility.getInstance().getUuid(), "TEST /api/client"));
+
+            FakeOneAgent.Hop client = awaitEnded(AsyncHttpClient.ASYNC_HTTP_REQUEST);
+            FakeOneAgent.Hop callback = awaitEnded(callbackRoute);
+            List<FakeOneAgent.Call> links = agent.callsOf("link-tracer").stream().filter(c -> c.seq() > mark).toList();
+            // the link is created while the client's hop is the active node, on the worker thread
+            assertTrue(agent.callsOf("sdk").stream().anyMatch(c -> c.seq() > mark
+                    && c.method().equals("createInProcessLink") && c.thread().equals(client.startThread)));
+            assertEquals(List.of("start", "end"), links.stream().map(FakeOneAgent.Call::method).toList());
+            // the answer left while the link was open: its tag was produced on the link's thread
+            assertNotEquals(client.startThread, links.getFirst().thread());
+            assertEquals(links.getFirst().thread(), agent.tagThreads.get(callback.tag),
+                    "the answer's tag was not produced inside the in-process link");
+        } finally {
+            platform.release(callbackRoute);
+        }
     }
 
     @Test

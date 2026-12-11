@@ -43,6 +43,8 @@ import org.platformlambda.core.models.TypedLambdaFunction;
 import org.platformlambda.core.serializers.SimpleMapper;
 import org.platformlambda.core.serializers.SimpleXmlParser;
 import org.platformlambda.core.serializers.SimpleXmlWriter;
+import org.platformlambda.core.spi.InvocationContinuation;
+import org.platformlambda.core.spi.InvocationObservers;
 import org.platformlambda.core.system.*;
 import org.platformlambda.core.util.AppConfigReader;
 import org.platformlambda.core.util.Utility;
@@ -153,21 +155,34 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
     @Override
     public Void handleEvent(Map<String, String> headers, EventEnvelope input, int instance) {
         PostOffice po = PostOffice.trackable(headers, instance);
-        // this execution's trace context and its start, captured on the worker thread: the client answers
-        // after this method has returned, and by then the context cannot be looked up
+        // this execution's trace context, its start and a live observer's hop, captured on the worker thread:
+        // the client answers after this method has returned, and by then none of them can be looked up
         Exchange exchange = Exchange.of(po.getTrace(), input);
         try {
             processRequest(po, exchange, input);
         } catch (Exception ex) {
-            EventEnvelope response = new EventEnvelope();
             if (input.getReplyTo() != null) {
-                sendResponse(input, response.setException(ex), exchange);
+                // the exchange did not start, so this thread answers while the function still runs
+                EventEnvelope response = stamp(input, answerTo(input).setException(ex), exchange);
+                exchange.answerInsideHop(reason(ex), () -> EventEmitter.getInstance().send(response));
             } else {
                 log.error("Unhandled exception", ex);
                 exchange.finish();
             }
         }
         return null;
+    }
+
+    /**
+     * A new answer to a request. It carries the request's tags, as the answer of any other function does:
+     * a worker copies them before it sets the body, and so does the client.
+     */
+    private static EventEnvelope answerTo(EventEnvelope input) {
+        return new EventEnvelope().setTags(input.getTags());
+    }
+
+    private static String reason(Throwable failure) {
+        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     /**
@@ -178,13 +193,20 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
      * itself, from the request it received to the answer it has. A request-response call reads that
      * time from the answer. For any other call the client writes its own trace record at that moment,
      * in place of the record the worker would have written when it returned.
+     * <p>
+     * A live invocation observer (an APM agent) has the hop of this execution open on the worker thread
+     * only. The client hands the hop over when the call starts and resumes it for its answer, as a worker
+     * does for a function that returns a Mono, so the answer leaves inside the hop's continuation and the
+     * agent links the caller's next step to it.
      *
      * @param trace the trace context, captured on the worker thread (null when untraced)
      * @param from the sender of the request, if any
      * @param begin the moment the request arrived, in nanoseconds
      * @param ownRecord true when the client writes the trace record of this call itself
+     * @param continuation the observer's continuation of this execution's hop (null when there is none)
      */
-    private record Exchange(TraceInfo trace, String from, long begin, boolean ownRecord) {
+    private record Exchange(TraceInfo trace, String from, long begin, boolean ownRecord,
+                            InvocationContinuation continuation) {
 
         static Exchange of(TraceInfo trace, EventEnvelope input) {
             // the record of a request-response call is written by the caller, from the answer
@@ -193,7 +215,34 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
             if (ownRecord) {
                 trace.deferRecord();
             }
-            return new Exchange(trace, input.getFrom(), System.nanoTime(), ownRecord);
+            // without a reply address there is no answer to send, so nothing is resumed
+            InvocationContinuation continuation = input.getReplyTo() == null
+                                    ? null : InvocationObservers.detach(InvocationObservers.current());
+            return new Exchange(trace, input.getFrom(), System.nanoTime(), ownRecord, continuation);
+        }
+
+        /**
+         * Send an event to the caller, on the thread that has it. The first event is the client's answer -
+         * for a progressive stream, its head - and it leaves inside the continuation of the hop, which is
+         * resumed once. An event after it is sent as it is.
+         *
+         * @param error why the call failed, or null
+         * @param delivery sends the event
+         */
+        void answer(String error, Runnable delivery) {
+            InvocationObservers.resume(continuation, error, delivery);
+        }
+
+        /**
+         * Answer on the worker thread, while the function still runs: the answer leaves inside the hop
+         * itself, so the continuation is closed and never resumed for an answer.
+         *
+         * @param error why the request was refused
+         * @param delivery sends the answer
+         */
+        void answerInsideHop(String error, Runnable delivery) {
+            InvocationObservers.abandon(continuation, error);
+            InvocationObservers.reply(InvocationObservers.current(), error, delivery);
         }
 
         float elapsed() {
@@ -321,9 +370,9 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
     }
 
     private void sendErrorResponse(EventEnvelope input, Throwable e, Exchange exchange) {
-        EventEnvelope response = new EventEnvelope();
         if (input.getReplyTo() != null) {
-            sendResponse(input, response.setException(e).setBody(e.getMessage()), exchange);
+            EventEnvelope response = answerTo(input).setException(e).setBody(e.getMessage());
+            exchange.answer(reason(e), () -> EventEmitter.getInstance().send(stamp(input, response, exchange)));
         } else {
             log.error("Unhandled exception", e);
             exchange.finish();
@@ -489,7 +538,19 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
     }
 
     /**
-     * Answer the caller.
+     * Answer the caller, inside the continuation of the hop that a live invocation observer has for this
+     * execution.
+     *
+     * @param input the request event
+     * @param response the answer
+     * @param exchange this call: its trace context, its start and the hop's continuation
+     */
+    private void sendResponse(EventEnvelope input, EventEnvelope response, Exchange exchange) {
+        exchange.answer(null, () -> EventEmitter.getInstance().send(stamp(input, response, exchange)));
+    }
+
+    /**
+     * Address the answer and stamp it.
      * <p>
      * This function is an event interceptor that answers after its worker has returned, so no worker
      * stamps the answer. The answer carries this execution's annotations, its span and the time the
@@ -499,8 +560,9 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
      * @param input the request event
      * @param response the answer
      * @param exchange this call: its trace context and its start
+     * @return the answer, ready to send
      */
-    private void sendResponse(EventEnvelope input, EventEnvelope response, Exchange exchange) {
+    private EventEnvelope stamp(EventEnvelope input, EventEnvelope response, Exchange exchange) {
         response.setTo(input.getReplyTo()).setFrom(ASYNC_HTTP_REQUEST)
                 .setCorrelationId(input.getCorrelationId())
                 .setTrace(input.getTraceId(), input.getTracePath());
@@ -514,7 +576,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
         response.setExecutionTime(exchange.elapsed());
         // the record first, so that it is written also when the answer cannot be delivered
         exchange.finish();
-        EventEmitter.getInstance().send(response);
+        return response;
     }
 
     private boolean permittedHttpHeader(String header) {
@@ -688,6 +750,8 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
             this.request = request;
             this.http = http;
             this.exchange = exchange;
+            // the request's tags first, as a worker sets them, and the body later
+            this.response.setTags(input.getTags());
             this.mySpanId = exchange.trace() == null ? null : exchange.trace().spanId;
             this.uploads = uploads;
             int timeout = request.getTimeoutSeconds();
@@ -868,12 +932,27 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
          * @param reply the event to forward
          */
         private void deliverToCallback(EventEnvelope reply) {
+            deliverToCallback(reply, null);
+        }
+
+        private void deliverToCallback(EventEnvelope reply, String error) {
             reply.setTo(input.getReplyTo())
                     .setFrom(input.getFrom() == null? ASYNC_HTTP_REQUEST : input.getFrom())
                     .setReplyTo(null)
                     .setCorrelationId(input.getCorrelationId())
                     .setTrace(input.getTraceId(), input.getTracePath());
-            EventEmitter.getInstance().send(reply);
+            toCaller(reply, error);
+        }
+
+        /**
+         * Send one event of a relayed reply or of a progressive stream to the caller. The first is the
+         * client's answer, and it leaves inside the continuation of the hop.
+         *
+         * @param event the event, addressed to the caller
+         * @param error why the stream failed, when the event says so, or null
+         */
+        private void toCaller(EventEnvelope event, String error) {
+            exchange.answer(error, () -> EventEmitter.getInstance().send(event));
         }
 
         /**
@@ -1001,7 +1080,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                     segment.setHeader(CONTENT_TYPE, TEXT_EVENT_STREAM);
                 }
                 // head and tail are traced, data segments are not
-                sendSegment(segment, head);
+                sendSegment(segment, head, null);
             }
 
             /**
@@ -1091,7 +1170,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                         headSent = true;
                         eof.setStatus(response.getStatus()).setHeader(CONTENT_TYPE, TEXT_EVENT_STREAM);
                     }
-                    sendSegment(eof, true);
+                    sendSegment(eof, true, null);
                 } finally {
                     lock.unlock();
                 }
@@ -1126,9 +1205,9 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                     }
                     if (envelopeRelay) {
                         // a synthesized terminal parents onto this client leg's own span
-                        deliverToCallback(error.setSpanId(mySpanId));
+                        deliverToCallback(error.setSpanId(mySpanId), message);
                     } else {
-                        sendSegment(error, true);
+                        sendSegment(error, true, message);
                     }
                 } finally {
                     lock.unlock();
@@ -1154,7 +1233,7 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
                         .setFrom(input.getFrom() == null? ASYNC_HTTP_REQUEST : input.getFrom())
                         .setReplyTo(null)
                         .setCorrelationId(input.getCorrelationId());
-                EventEmitter.getInstance().send(segment);
+                toCaller(segment, null);
             }
 
             /**
@@ -1163,14 +1242,15 @@ public class AsyncHttpClient implements TypedLambdaFunction<EventEnvelope, Void>
              * @param segment the synthesized envelope
              * @param traced true for the head and the tail (they parent onto this client
              *               leg's span), false for a data segment
+             * @param error why the stream failed, when the segment says so, or null
              */
-            private void sendSegment(EventEnvelope segment, boolean traced) {
+            private void sendSegment(EventEnvelope segment, boolean traced, String error) {
                 segment.setTo(input.getReplyTo()).setFrom(ASYNC_HTTP_REQUEST)
                         .setCorrelationId(input.getCorrelationId());
                 if (traced) {
                     segment.setTrace(input.getTraceId(), input.getTracePath()).setSpanId(mySpanId);
                 }
-                EventEmitter.getInstance().send(segment);
+                toCaller(segment, error);
             }
         }
 
