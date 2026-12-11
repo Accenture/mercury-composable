@@ -19,25 +19,37 @@
 - **project:** mercury-composable
 - **status:** active, mature framework (Maven reactor)
 - **repo:** github.com/Accenture/mercury-composable (official — source of truth)
-- **latest_release:** v4.12.32 (2026-12-02 23:12:49Z — lock-step with Rust 4.12.32, the language packs staying at
-  4.12.31: the field's Snyk fix for 4.12.31 - `commons-codec` 1.23.0, set by `commons-codec.version` in the ten poms
-  that resolve the library ([[conv-library-pins-are-direct-dependencies]]) - with what was merged after that tag:
-  the two findings of the field's Sonar scan in new code ([[conv-sonar-gate-heuristics]]), an `Authorization` value
-  out of the mock's log and masked in the API fetcher's request-header log ([[log-credential-hardening]] follows),
-  a synchronous `graph.extension` target under the node's deadline plus one second
-  ([[flow-timeout-above-task-timeout]]), RFC-0019 in the register, the tests of
-  [[snyk-code-medium-findings-answered]] and the CI cache key ([[ci-maven-cache-key-per-job]]); release PR #711
-  squash `a4254c0c7` = tag = the main head at the tag; the GitHub release published, its notes the CHANGELOG
-  section. **READ:** an application that depends on `minimalist-kafka` or `twin-kafka` and whose parent is
-  `spring-boot-starter-parent` 4.2.0 sets `commons-codec.version` to `1.23.0` in its own pom; a graph that reads
-  `{node}.header.request.authorization` gets `***`; a synchronous `graph.extension` target sees a `model.ttl` one
-  second above the calling node's deadline, and a handler that tested the message for `Flow timeout` tests
-  `error.code` for `408`. Sweep 52 build files / 119 plus the lab's three literals. Readiness: `mvn -o clean install`
-  293 suites, 3,139 tests, 0 failures. The fix had passed the field's Snyk and Sonar rescan as a patched 4.12.31
-  before the release (the maintainer, 2026-12-02). Rust 4.12.32 the same day (mercury #440 merge `8ec04217` = tag,
-  the GitHub release published; its thirteen crates on crates.io at 23:35Z, as tagged). Origin
-  2026-12-02-223444.md.
+- **latest_release:** v4.12.33 (2026-12-11 04:49:45Z — lock-step with Rust 4.12.33 and with the language packs'
+  4.12.33, which moved from 4.12.31: credentials and personal data in the application log, ADR-0040
+  ([[log-masks-best-effort-declared]]); the event loop that never waits for a route, ADR-0041
+  ([[event-loop-never-waits-for-a-route]]), with the Kafka notification that answers on delivery
+  ([[kafka-notification-answers-for-itself]]); the HTTP client's trace - its annotations and span, its
+  `exec_time`, its answer inside a live observer's hop; ADR-0039 ([[ask-person-engine-waits-pack-delivers]]);
+  the transcript audit schema page on a single call. Release PR #731 squash `33f70b6a9` = tag = the main head
+  at the tag; the GitHub release published, its notes the CHANGELOG section. **ACTION:** an Event-over-HTTP
+  target or a `server.url` that holds a user id and a password is refused - the credential goes into the
+  entry's `headers` or `server.header[]`. **READ:** a trace path holds no query string, and a URL in a line
+  holds neither a query string nor a user id; a graph that read a `Cookie`, `Set-Cookie` or
+  `Proxy-Authorization` value from the fetcher's header logs gets `***`; the trace record is written whatever
+  the level says; code that calls `SimpleKafkaNotification.handleEvent` itself passes an `EventEnvelope` and
+  receives no `Mono`; `elastic.queue.dispatch.mailbox.size` is a warning level, and `dispatch mailbox full`
+  became `dispatch mailbox holds`; the record of `async.http.request` gains `annotations.destination` and
+  `span_id`, and its `exec_time` is the upstream call's. Sweep 53 build files / 121 plus the lab's three
+  literals. Readiness: `mvn -o clean install` 313 suites, 3,246 tests, 0 failures. The family the same day,
+  each tagged and released on GitHub: Rust 4.12.33 (mercury #457, merge `52e28edc4`; fourteen crates,
+  `mercury-log-masking` new among them), mercury-python #113 (merge `2f523a240`) and mercury-nodejs #167
+  (merge `64f924c13`); the crates, PyPI and npm are the maintainer's to publish, and each repository's thread
+  `release-4-12-33` records them. Origin 2026-12-11-042647.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
+  v4.12.32 (2026-12-02, lock-step with Rust 4.12.32, the packs staying at 4.12.31: the field's Snyk fix for
+  4.12.31 - `commons-codec` 1.23.0 by `commons-codec.version` in the ten poms that resolve the library
+  [[conv-library-pins-are-direct-dependencies]] - the two findings of the field's Sonar scan in new code
+  [[conv-sonar-gate-heuristics]], an `Authorization` value out of two log lines, a synchronous `graph.extension`
+  target under the node's deadline plus one second [[flow-timeout-above-task-timeout]], RFC-0019 in the
+  register; #711 squash `a4254c0c7`; 3,139 tests; the fix had passed the field's Snyk and Sonar rescan before
+  the release; READ: an application on `spring-boot-starter-parent` 4.2.0 that depends on `minimalist-kafka`
+  or `twin-kafka` sets `commons-codec.version` to `1.23.0`, a graph that reads
+  `{node}.header.request.authorization` gets `***`; origin 2026-12-02-223444) ·
   v4.12.31 (2026-12-01, lock-step with Rust 4.12.31 and the packs' 4.12.31: the Playground example's agent graphs with
   the hold path (ADR-0033, ADR-0035, ADR-0036, RFC-0014), hot deployment of graph sets
   [[hot-deploy-set-record-on-demand]], `graph.math` on text values and ternaries [[math-text-value-one-value]], a
