@@ -44,6 +44,11 @@
   `netty-codec-http3` 4.2.21.Final (CVE-2026-147430) and ClassGraph 4.8.200 (CVE-2026-145564). The fix is #732
   (squash `a144df2a8`, MERGED 2026-12-11): Netty 4.2.22.Final in the 44 poms and in the templates' Gradle builds,
   ClassGraph 4.8.201; no release is prepared. Origin 2026-12-11-164930.md.
+  Two Snyk Code findings of the same gate, 2026-12-11: #734 (squash `0ccf296b7`, MERGED the same day) - a test's
+  sample address under no `user` key (CWE-798), the one that stops the pipeline - and #735, a DRAFT rebased onto
+  `main` after that merge - a draft's OpenAPI file name by the graph-id rule, out of the review of a CWE-79
+  finding that is not exploitable as reported
+  ([[finding-answered-for-every-input-of-its-line]]). Origin 2026-12-11-200620.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
   v4.12.32 (2026-12-02, lock-step with Rust 4.12.32, the packs staying at 4.12.31: the field's Snyk fix for
   4.12.31 - `commons-codec` 1.23.0 by `commons-codec.version` in the ten poms that resolve the library
@@ -250,7 +255,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 56 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 57 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -428,7 +433,7 @@
   a failure on a commit that cannot have caused it is a race until shown otherwise. Not changed: the asynchronous
   path, whose wait is already the target's TTL plus its own margin, and the API fetcher's `x-ttl`, which another
   Mercury application's ingress takes as its own timeout.
-  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-10 | uses: 3 | tier: active | origin: 2026-12-01-023831 -->
+  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-10 | uses: 3 | tier: archive-candidate | origin: 2026-12-01-023831 -->
 
 - **The event loop never waits for a route: each service route's messaging is independent, and flow control is
   a route's choice made at the sender (ADR-0041, the maintainer, 2026-12-10, after a field report; it
@@ -535,7 +540,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 173 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 174 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -562,7 +567,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 109 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 110 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -705,7 +710,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-11 | uses: 55 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-11 | uses: 56 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -718,7 +723,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-11 | uses: 59 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-11 | uses: 60 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -753,7 +758,7 @@
   open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
   request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
   webapp's own Markdown renderer run in Node, in place of a browser.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-11 | uses: 52 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-11 | uses: 53 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -875,6 +880,27 @@
   version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
   Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
   <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-11 | uses: 20 | tier: active | origin: 2026-10-23-215957 -->
+
+- **A static-analysis finding is answered for every input of the line it names, and by a run with controls where
+  a run can decide (2026-12-11; #734, squash `0ccf296b7`, MERGED the same day, and #735, a draft).** The reading of 2026-12-02 answered the Snyk Code
+  finding on the Schema panel's download (CWE-79) for script execution only. That answer holds, and a browser run
+  showed it: an HTML `Blob` in a frame runs in the page's origin, the same text typed `application/yaml` does not,
+  the panel's save path with a hostile text and name runs nothing, and the same text through `innerHTML` runs. The
+  line's other input was the file name, taken from the response header as typed: the engine wrote a draft's root
+  `name` into `Content-Disposition`, and the panel saved under whatever the header held up to a `"` or `;`, so a
+  member of a session could choose the name and the extension of another member's file (#735: the graph-id rule
+  in `GetGraphOpenApi` and in the panel). The nine other answers of 2026-12-02 stand as the archived fact states
+  them. **A second finding the same day:** "Use of Hardcoded Credentials" (CWE-798) on a test's sample e-mail
+  address. Of the module's sample addresses, that constant was the one stored under the key `user`; it is now
+  under `contact` (#734). That the key is what the rule matched is my reading, not a result: the scanner is not
+  on the development machine, and the field's rescan decides.
+  **How to apply:** list what reaches the flagged line - every argument, not only the sink the scanner names -
+  and answer each one; a name that a member of a session typed passes through the graph-id rule before it
+  becomes a file name, in the engine's header and in the webapp (`suggestGraphId`); a test stores a sample
+  identity under no credential-like key; an answer that was read and not run says so, and is run when the
+  finding is asked about again; what a field page shows of the field's own handling - a person, a ticket id, an
+  exemption - is never recorded (the maintainer, 2026-12-11; [[conv-compartment-downstream-secrets]]).
+  <!-- id: finding-answered-for-every-input-of-its-line | created: 2026-12-11 | last_used: 2026-12-11 | uses: 1 | tier: working | supersedes: snyk-code-medium-findings-answered | origin: 2026-12-11-200620 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

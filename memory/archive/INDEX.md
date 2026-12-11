@@ -326,7 +326,7 @@
 - conv-upgrade-check-java-baseline — A dependency upgrade is checked against the Java baseline, never against the local JDK (20… — faded — 2026-Q4.md
 - snyk-retired-manifest-placeholders — Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team + — faded — 2026-Q4.md
 - ci-maven-cache-key-per-job — A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707… — faded — 2026-Q4.md
-- snyk-code-medium-findings-answered — The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a… — faded — 2026-Q4.md
+- snyk-code-medium-findings-answered — The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a… — superseded by finding-answered-for-every-input-of-its-line — 2026-Q4.md
 - date-month-year-plugins-rust-twin — The Rust engine gains `f:addMonths`, `f:monthsBetween`, `f:addYears` and `f:yearsBetween`… — completed thread, swept — 2026-Q4.md
 - license-notices-loose-ends-20261130 — License statements and notices, what the review of #692 left open - CLOSED 2026-12-01: eve… — completed thread, swept — 2026-Q4.md
 - mock-authorization-log-line — The tutorial mock's log line and the request-header log no longer carry an `Authorization`… — completed thread, swept — 2026-Q4.md
