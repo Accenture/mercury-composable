@@ -95,8 +95,9 @@
   `conv-upgrade-check-java-baseline`, `snyk-retired-manifest-placeholders`, `ci-maven-cache-key-per-job` and
   `snyk-code-medium-findings-answered`; 5 completed threads swept; the stalled-thread gate raised,
   [[close-stalled-threads-20261211]], for [[llm-chat-attachments]] (47 sessions),
-  [[llm-chat-single-call-audit]] (47) and [[rest-automation-packs]] (42); invariants not due (38 of 40, so the
-  next review finds them due); no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling;
+  [[llm-chat-single-call-audit]] (47) and [[rest-automation-packs]] (42), and closed the same day on the
+  maintainer's word - the last closed, the two others re-affirmed; invariants not due (38 of 40, so the next
+  review finds them due); no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling;
   `memory/instructions.md` names `log-masking` by ADR-0040. Live facts 63 -> 51; continuity 1,085 -> 934 lines.
   Smoke test not run.)
   Prior: 2026-12-06 | through 2026-12-06-051334.md (1 faded fact archived, 1 kept as a declaration gap,

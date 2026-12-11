@@ -10,4 +10,4 @@
   - origin: 2026-12-01-023831
   → proposal: RFC-0019
   → serves: vision-mercury-composable
-  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-06 | uses: 14 | tier: active | origin: 2026-12-01-023831 -->
+  <!-- id: log-credential-hardening | created: 2026-12-01 | last_used: 2026-12-06 | uses: 14 | tier: archive-candidate | origin: 2026-12-01-023831 -->

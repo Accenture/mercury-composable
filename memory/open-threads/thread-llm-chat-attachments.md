@@ -35,6 +35,9 @@
     it (#670, MERGED 2026-11-24), and the Node twin's PDF library leaves the entry's open questions.
   - **Next:** the schema page, the measurement and a live drive. No design spec is
     written. The request's reference implementation is not published.
+  - **Re-affirmed 2026-12-11 at the stalled-thread gate** (the maintainer: "Close REST only"): it stays open
+    with [[llm-chat-single-call-audit]], on which its audit part depends, for the schema page, the measurement
+    and a live drive; the entry's defaults are still open to the review.
   → proposal: RFC-0016
   → serves: vision-mercury-composable
-  <!-- id: llm-chat-attachments | created: 2026-11-24 | last_used: 2026-11-24 | uses: 1 | tier: working | origin: 2026-11-24-051753 -->
+  <!-- id: llm-chat-attachments | created: 2026-11-24 | last_used: 2026-12-11 | uses: 2 | tier: working | origin: 2026-11-24-051753 -->

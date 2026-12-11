@@ -23,6 +23,8 @@
     Next: the schema page here, the reader's filter and a live drive. No
     design spec is written. [[llm-chat-attachments]] depends on this for the
     audit's part.
+  - **Re-affirmed 2026-12-11 at the stalled-thread gate** (the maintainer: "Close REST only"): it stays open
+    for the schema page here, which has no line on a single call, the reader's filter and a live drive.
   → proposal: RFC-0015
   → serves: vision-mercury-composable
-  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-11-24 | uses: 1 | tier: working | origin: 2026-11-24-051753 -->
+  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-11 | uses: 2 | tier: working | origin: 2026-11-24-051753 -->
