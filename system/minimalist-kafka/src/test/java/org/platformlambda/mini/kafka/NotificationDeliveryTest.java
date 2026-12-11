@@ -25,10 +25,13 @@ import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.platformlambda.core.annotations.EventInterceptor;
 import org.platformlambda.core.models.EventEnvelope;
+import org.platformlambda.core.models.LambdaFunction;
 import org.platformlambda.core.models.TypedLambdaFunction;
+import org.platformlambda.core.services.Telemetry;
 import org.platformlambda.core.spi.InvocationCarrier;
 import org.platformlambda.core.spi.InvocationContinuation;
 import org.platformlambda.core.spi.InvocationInfo;
@@ -37,6 +40,7 @@ import org.platformlambda.core.spi.InvocationObservers;
 import org.platformlambda.core.spi.InvocationScope;
 import org.platformlambda.core.system.EventEmitter;
 import org.platformlambda.core.system.Platform;
+import org.platformlambda.core.util.MultiLevelMap;
 import org.platformlambda.core.util.Utility;
 
 import java.nio.charset.StandardCharsets;
@@ -67,10 +71,25 @@ class NotificationDeliveryTest {
     private static final long WAIT_MS = 5000;
 
     private static final String TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+    private static final String TRACE_FORWARDER = "distributed.trace.forwarder";
+    private static final long HOLD_MS = 300;
     private static final String HOP_TAG = "hop_tag";
 
     private final List<String> routes = new ArrayList<>();
     private final List<InvocationObserver> observers = new ArrayList<>();
+
+    /**
+     * The trace records of this class's calls go where an application's go. A test class that starts the
+     * whole application has registered the route; where none has run before this one, it is registered here.
+     */
+    @BeforeEach
+    void telemetry() {
+        Platform platform = Platform.getInstance();
+        if (!platform.hasRoute(Telemetry.DISTRIBUTED_TRACING)) {
+            platform.registerPrivate(Telemetry.DISTRIBUTED_TRACING, new Telemetry(), 1);
+            routes.add(Telemetry.DISTRIBUTED_TRACING);
+        }
+    }
 
     @AfterEach
     void releaseRoutes() {
@@ -417,5 +436,44 @@ class NotificationDeliveryTest {
         assertTrue(producer.completeNext());
         Utility.getInstance().sleep(200);
         assertEquals(List.of("begin", "end"), List.copyOf(hops.seen));
+    }
+
+    /**
+     * A call that is no request-response, as a flow's task is: the function writes its own trace record, when
+     * the delivery is known and with the time until then. The worker, which returned long before, writes none.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theTraceRecordOfACallWithAReplyAddressIsWrittenOnDelivery() {
+        MockProducer<String, byte[]> producer = heldProducer();
+        Answers answers = new Answers();
+        String replyTo = register(answers, 5);
+        String route = register(new TestNotification(producer), 1);
+        String traceId = Utility.getInstance().getUuid();
+        List<MultiLevelMap> records = new CopyOnWriteArrayList<>();
+        LambdaFunction forwarder = (headers, input, instance) -> {
+            MultiLevelMap written = new MultiLevelMap((Map<String, Object>) input);
+            if (traceId.equals(written.getElement("trace.id")) && route.equals(written.getElement("trace.service"))) {
+                records.add(written);
+            }
+            return null;
+        };
+        Platform.getInstance().registerPrivate(TRACE_FORWARDER, forwarder, 1);
+        routes.add(TRACE_FORWARDER);
+        EventEmitter.getInstance().send(request(route, replyTo, "recorded").setTrace(traceId, "POST /api/test"));
+        assertTrue(await(() -> producer.history().size() == 1));
+        Utility.getInstance().sleep(HOLD_MS);
+        assertEquals(0, records.size(), "the record was written before the delivery was known: "
+                + records.stream().map(MultiLevelMap::getMap).toList());
+        assertTrue(producer.completeNext());
+        assertTrue(await(() -> !records.isEmpty()), "no trace record was written on delivery");
+        Utility.getInstance().sleep(200);
+        assertEquals(1, records.size(), "the function's execution has one record");
+        MultiLevelMap written = records.getFirst();
+        assertEquals(true, written.getElement("trace.success"));
+        assertEquals(200, written.getElement("trace.status"));
+        assertTrue(written.getElement("trace.exec_time") instanceof Number time && time.floatValue() >= HOLD_MS,
+                "the record's time is not the time until the delivery: " + written.getElement("trace.exec_time"));
+        assertTrue(answers.await(1), "the caller was not answered");
     }
 }
