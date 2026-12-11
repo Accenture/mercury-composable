@@ -130,6 +130,64 @@ class GraphOpenApiEndpointTest {
         }
     }
 
+    /**
+     * A draft's name is free text that any member of a session may type, and it becomes the file name
+     * of the download. The header offers it by the rule for a graph id, so a name cannot end the quoted
+     * file name early, choose the file's extension or carry a path.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void draftFileNameFollowsTheGraphIdRule() throws Exception {
+        var po = EventEmitter.getInstance();
+        var sid = "ws-990077-6";
+        var inRoute = "ws.990077.6.in";
+        var outRoute = "ws.990077.6.out";
+        Platform.getInstance().registerPrivate(outRoute, (hdr, body, inst) -> null, 1);
+        po.send(new EventEnvelope().setTo(GraphCommandService.ROUTE)
+                .setBody(Map.of("type", "open", "in", inRoute, "out", outRoute)));
+        for (int i = 0; i < 50 && !GraphCommandService.hasSession(sid); i++) {
+            Utility.getInstance().sleep(20);
+        }
+        assertTrue(GraphCommandService.hasSession(sid));
+        try {
+            var typed = "../my notes.html\";x";
+            command(po, inRoute, "create node root\nwith type Root\nwith properties\nname=" + typed + "\npurpose=A draft");
+            command(po, inRoute, "create node end\nwith type End\nwith properties\nskill=graph.data.mapper\nmapping[]=int(input.body.n) -> output.body.n");
+            command(po, inRoute, "connect root to end with contains");
+            Utility.getInstance().sleep(300);
+            // the precondition: the draft holds the name as it was typed
+            assertEquals(typed, rootName(GraphCommandService.downloadGraph(sid)));
+            var yaml = get(po, "/api/openapi/session/" + sid, null);
+            assertEquals(200, yaml.getStatus(), String.valueOf(yaml.getBody()));
+            assertEquals("attachment; filename=\"my-notes-html-x.yaml\"", yaml.getHeader("content-disposition"));
+            // the name stays the draft's own: the document's title is what the member typed
+            var document = (Map<String, Object>) get(po, "/api/openapi/session/" + sid, "format=json").getBody();
+            assertEquals(typed, ((Map<String, Object>) document.get("info")).get("title"));
+            // a name that holds nothing the rule keeps falls back to the name of a draft without one
+            command(po, inRoute, "update node root\nwith type Root\nwith properties\nname=\";/.\npurpose=A draft");
+            Utility.getInstance().sleep(300);
+            assertEquals("\";/.", rootName(GraphCommandService.downloadGraph(sid)));
+            assertEquals("attachment; filename=\"draft.yaml\"",
+                    get(po, "/api/openapi/session/" + sid, null).getHeader("content-disposition"));
+        } finally {
+            po.send(new EventEnvelope().setTo(GraphCommandService.ROUTE).setBody(Map.of("type", "close", "in", inRoute)));
+            Utility.getInstance().sleep(100);
+            Platform.getInstance().release(outRoute);
+        }
+    }
+
+    private static Object rootName(Object draft) {
+        if (draft instanceof Map<?, ?> model && model.get("nodes") instanceof List<?> nodes) {
+            for (var n : nodes) {
+                if (n instanceof Map<?, ?> node && "root".equals(node.get("alias"))
+                        && node.get("properties") instanceof Map<?, ?> properties) {
+                    return properties.get("name");
+                }
+            }
+        }
+        return null;
+    }
+
     private static void command(EventEmitter po, String inRoute, String text) {
         po.send(new EventEnvelope().setTo(GraphCommandService.ROUTE)
                 .setBody(Map.of("type", "command", "in", inRoute, "out", inRoute.replace(".in", ".out"), "message", text)));

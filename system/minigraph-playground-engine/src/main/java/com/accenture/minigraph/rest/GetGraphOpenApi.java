@@ -32,6 +32,7 @@ import org.platformlambda.core.util.AppConfigReader;
 
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import com.accenture.minigraph.start.HotDeployment;
 
 /**
@@ -56,6 +57,9 @@ public class GetGraphOpenApi implements TypedLambdaFunction<AsyncHttpRequest, Ev
     private static final String ALIAS = "alias";
     private static final String NODES = "nodes";
     private static final String PROPERTIES = "properties";
+    private static final String DRAFT = "draft";
+    private static final Pattern OUTSIDE_THE_RULE = Pattern.compile("[^\\w-]+");
+    private static final Pattern OUTER_HYPHENS = Pattern.compile("(?:^-+)|(?:-+$)");
 
     @Override
     @SuppressWarnings("unchecked")
@@ -103,7 +107,7 @@ public class GetGraphOpenApi implements TypedLambdaFunction<AsyncHttpRequest, Ev
         }
         return new EventEnvelope()
                 .setHeader(CONTENT_TYPE, "application/yaml; charset=utf-8")
-                .setHeader("Content-Disposition", "attachment; filename=\"" + id + ".yaml\"")
+                .setHeader("Content-Disposition", "attachment; filename=\"" + fileNameOf(id) + ".yaml\"")
                 .setBody(OpenApiDocument.toYaml(document));
     }
 
@@ -127,6 +131,21 @@ public class GetGraphOpenApi implements TypedLambdaFunction<AsyncHttpRequest, Ev
     }
 
     /** A draft is named after its root node's name, as the download and the export are; else "draft". */
+    /**
+     * The file name that a document is offered under: the graph's name by the rule for a graph id.
+     * Letters, digits, '_' and '-' are kept and every other run of characters becomes one hyphen. A
+     * deployed graph's id is unchanged. A draft's name is free text that a member of the session typed,
+     * so it cannot end the header's quoted file name early, choose the file's extension or carry a path.
+     *
+     * @param name a graph id, or a draft's name
+     * @return a file name without an extension that follows the rule for a graph id
+     */
+    private static String fileNameOf(String name) {
+        var kept = OUTSIDE_THE_RULE.matcher(name.trim()).replaceAll("-");
+        var trimmed = OUTER_HYPHENS.matcher(kept).replaceAll("");
+        return trimmed.isEmpty() ? DRAFT : trimmed;
+    }
+
     private static String draftName(Map<String, Object> model) {
         if (model.get(NODES) instanceof List<?> nodes) {
             for (var n : nodes) {
@@ -137,6 +156,6 @@ public class GetGraphOpenApi implements TypedLambdaFunction<AsyncHttpRequest, Ev
                 }
             }
         }
-        return "draft";
+        return DRAFT;
     }
 }
