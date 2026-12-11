@@ -9122,9 +9122,9 @@ virtual threads.</p>
 </tr>
 </tbody>
 </table>
-<p>Size of each spill segment file in the ElasticQueue overflow buffer. The buffer holds the first 20 events per route in memory and spills the overflow to a per-route sequence of append-only segment files under the temp directory; a segment is deleted as soon as it is fully read. Larger segments mean fewer file rolls and fewer deletes; smaller segments reclaim disk sooner under a long backlog. Rarely needs changing.</p>
+<p>Size of each spill segment file in the ElasticQueue overflow buffer. The buffer holds the first 20 events per route in memory and spills the overflow to a per-route sequence of append-only segment files under <a href="#transientdatastore"><code>transient.data.store</code></a>; a segment is deleted as soon as it is fully read. Larger segments mean fewer file rolls and fewer deletes; smaller segments reclaim disk sooner under a long backlog. Rarely needs changing.</p>
 <blockquote>
-<p><strong>Tip: put the spill directory on tmpfs.</strong> Spill I/O is transient — nothing in the buffer survives a restart — so durability buys nothing here. The one latency blemish measured for the file store is a rare OS dirty-page-flush outlier, which a memory-backed filesystem removes entirely. On Linux, point the JVM temp directory at a tmpfs mount (<code>-Djava.io.tmpdir=/dev/shm/mercury</code>) and size it for your worst-case backlog.</p>
+<p><strong>Tip: the spill directory may be put on tmpfs.</strong> Spill I/O is transient — nothing in the buffer survives a restart — so durability buys nothing here. The one latency blemish measured for the file store is a rare OS dirty-page-flush outlier, which a memory-backed filesystem removes entirely. The spill directory is <a href="#transientdatastore"><code>transient.data.store</code></a> (default <code>/tmp/reactive</code>), not the JVM temp directory, so <code>-Djava.io.tmpdir</code> does not move it: on Linux, set <code>transient.data.store</code> to a directory on a tmpfs mount (<code>transient.data.store=/dev/shm/mercury</code>, or <code>-Dtransient.data.store=/dev/shm/mercury</code> for one environment). <strong>A tmpfs is memory:</strong> what the queue spills there counts against the host's memory, and in a container against the container's memory limit, so size the mount for your worst-case backlog and keep the directory on disk where a backlog can be large - an application that receives bulk work faster than a route absorbs it, for example.</p>
 </blockquote>
 <h3 id="elasticqueuedispatchmailboxsize"><code>elastic.queue.dispatch.mailbox.size</code><a class="headerlink" href="#elasticqueuedispatchmailboxsize" title="Permanent link">&para;</a></h3>
 <table>
@@ -10588,7 +10588,7 @@ Kafka. See the <a href="../minimalist-kafka/">Kafka Flow Adapter guide</a>. The 
 </tr>
 </tbody>
 </table>
-<p>Producer client config template location. Externalization of configuration is opt-in: point this at a file rendered by the devops pipeline (e.g. <code>file:/tmp/config/kafka-producer.properties</code>), optionally with a classpath fallback.</p>
+<p>Producer client config template location. Externalization of configuration is opt-in: point this at a file rendered by the devops pipeline (e.g. <code>file:/tmp/config/kafka-producer.properties</code>), optionally with a classpath fallback. The producer's own settings - <code>acks</code>, <code>linger.ms</code> and the others - are lines of this template, with the Kafka client's defaults as the recommended values: see <a href="../minimalist-kafka/#producer-tuning">tuning the producer</a>.</p>
 <h3 id="kafkaconsumerproperties"><code>kafka.consumer.properties</code><a class="headerlink" href="#kafkaconsumerproperties" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -10880,7 +10880,9 @@ files — not as <code>application.properties</code> keys — so any enterprise 
 overriding those templates. All template values support <code>${ENV_VAR:default}</code> substitution; <code>bootstrap.servers</code>
 defaults to <code>${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}</code>. The library pins the (de)serializers; the consumer's
 <code>enable.auto.commit</code> / <code>max.poll.records</code> are a per-binding overlay (see <code>auto-commit</code> below), not a global
-template setting.</p>
+template setting. The producer's performance settings (<code>acks</code>, <code>linger.ms</code>, <code>batch.size</code>, <code>buffer.memory</code>) are
+lines of the producer template too; <a href="../minimalist-kafka/#producer-tuning">tuning the producer</a> gives their
+defaults, what each decides and when to change one.</p>
 <p>Per-binding fields in <code>kafka-flow-adapter.yaml</code> (all <code>${ENV_VAR:default}</code>-substitutable): exactly one of
 <code>topic</code> (literal) or <code>topic-pattern</code> (regex, subscribed via <code>subscribe(Pattern)</code>) is required; exactly one
 of <code>flow</code> (direct routing: one flow id for every record) or <code>flows</code> (second-level routing: a rule list
@@ -11404,7 +11406,7 @@ the Rust engine, whose serialization is snake_case at compile time. Set <code>fa
 </tr>
 </tbody>
 </table>
-<p>Base directory for the ElasticQueue overflow buffer that absorbs event bursts when consumers are slower than producers.</p>
+<p>Base directory for the ElasticQueue overflow buffer that absorbs event bursts when consumers are slower than producers: each route's spill segments are written here, in a subdirectory for the application instance unless <a href="#runningincloud"><code>running.in.cloud</code></a> is <code>true</code>. It is an ordinary application property, so it can be set for one environment with <code>-Dtransient.data.store=&lt;path&gt;</code>. See the <a href="#elasticqueuesegmentsizebytes">tmpfs tip</a> before pointing it at a memory-backed filesystem.</p>
 <hr />
 <h2 id="complete-example">Complete Example<a class="headerlink" href="#complete-example" title="Permanent link">&para;</a></h2>
 <p>A typical <code>src/main/resources/application.properties</code> for a REST-serving composable

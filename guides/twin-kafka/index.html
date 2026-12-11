@@ -3709,6 +3709,8 @@ location key at a file rendered by the devops pipeline (e.g. <code>file:/tmp/con
 with a classpath fallback as a comma-separated list. The default bootstrap is
 <code>${SECONDARY_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:8092}</code> - matching the
 <a href="#local-dev">local dual-broker helper</a> below.</p>
+<p>The producer's performance settings (<code>acks</code>, <code>linger.ms</code>) are lines of <code>secondary-kafka-producer.properties</code>,
+tuned for the second cluster as <a href="../minimalist-kafka/#producer-tuning">for the first</a>.</p>
 <h2 id="bridge">The bridge pattern<a class="headerlink" href="#bridge" title="Permanent link">&para;</a></h2>
 <p>Bridge on-prem (primary) to cloud (secondary) with one flow per direction - no bridge code, just
 flow YAML. Inbound bindings on the source cluster:</p>

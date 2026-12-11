@@ -2276,6 +2276,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#bulk-publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bulk publishing and flow control
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#producer-tuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuning the producer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#partitioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3974,6 +3996,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#bulk-publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bulk publishing and flow control
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#producer-tuning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuning the producer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#partitioning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4788,8 +4832,12 @@ JSON convenience applies to non-schema topics only.</p>
 (<code>@KernelThreadRunner</code>) because Confluent's serializers, which it builds when the Schema Registry is in
 use, are not thread-safe. Each worker instance owns its own encoder and is single-flight. A worker is held
 only while it prepares a record and hands it to the Kafka client, never for a broker's acknowledgement, so
-a small pool (the default is 5) sustains high throughput. Raise <code>instances</code> only if profiling shows that
-preparing the records - the serialization of a schema topic, for example - is the genuine bottleneck.</p>
+a small pool (the default is 5) sustains high throughput, and a larger one adds little: against one
+embedded broker, 20 workers published about a seventh more than 5 for a burst of events (69,550 records a
+second against 61,170, three runs each), about a tenth more for 500 awaited requests in flight, and the same
+for 64. Raise <code>instances</code>, with <a href="../configuration-reference/#yamlpreloadoverride"><code>yaml.preload.override</code></a> and
+without a rebuild, only if profiling shows that preparing the records - the serialization of a schema topic,
+for example - is the genuine bottleneck.</p>
 </blockquote>
 <h3 id="answer-on-delivery">When the caller is answered<a class="headerlink" href="#answer-on-delivery" title="Permanent link">&para;</a></h3>
 <p>A caller that gives a reply address - <code>po.request</code>, or a flow's task, which the flow engine always calls with
@@ -4807,6 +4855,169 @@ the event loop never waits for a route (see <code>elastic.queue.dispatch.mailbox
 pacing such a sender is the sender's design.</p>
 <p><code>secondary.kafka.notification</code> of <a href="../twin-kafka/">twin-kafka</a> answers the same way. A function of your own
 that extends <code>SimpleKafkaNotification</code> answers for itself too: the <code>@EventInterceptor</code> annotation is inherited.</p>
+<h3 id="bulk-publishing">Bulk publishing and flow control<a class="headerlink" href="#bulk-publishing" title="Permanent link">&para;</a></h3>
+<p>The answer on delivery is the flow control. Whoever waits for the answer is paced by the broker, and the engine
+needs no setting for it; a sender that does not wait is paced by nothing. How the work is started decides
+which it is:</p>
+<table>
+<thead>
+<tr>
+<th>The work is started by</th>
+<th>Does it wait for the delivery?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A task of a flow</td>
+<td>Yes: the task after the publishing task runs when the record is acknowledged.</td>
+</tr>
+<tr>
+<td>An inbound binding of the <a href="#adapter-yaml">flow adapter</a></td>
+<td>Yes: the adapter runs one flow at a time and waits for it (<a href="#delivery-mode">delivery mode</a>), so a pipeline that consumes and publishes never runs ahead of the broker.</td>
+</tr>
+<tr>
+<td>A REST request into a flow</td>
+<td>Yes, when the flow answers after its publishing task: each caller waits for its own response.</td>
+</tr>
+<tr>
+<td>A function that calls <code>po.request</code>, or <code>FlowExecutor.request</code>, and reads the answer</td>
+<td>Yes, and how many requests it keeps in flight is its own choice.</td>
+</tr>
+<tr>
+<td>A function that calls <code>po.send</code>, or <code>FlowExecutor.launch</code>, in a loop</td>
+<td><strong>No.</strong> Everything is started at once: the events wait in the route's queue, in memory and then on disk, and each flow that was started is held in memory until it ends.</td>
+</tr>
+</tbody>
+</table>
+<p>So a function that sends a batch asks for the answers and bounds what it has in flight. Publishing one record
+and waiting for it before the next is the simplest form and the slowest, since each record is then a request of
+its own to the broker. A window is as safe and far faster, because the Kafka client sends what is in flight
+together:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1">// publish a batch, 500 records in flight at a time</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">window</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">500</span><span class="p">;</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="na">size</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">window</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">EventEnvelope</span><span class="o">&gt;</span><span class="w"> </span><span class="n">requests</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="na">subList</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="na">min</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">window</span><span class="p">,</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="na">size</span><span class="p">()));</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="c1">// one answer for each request, when the broker has acknowledged its record</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">EventEnvelope</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">po</span><span class="p">.</span><span class="na">request</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span><span class="w"> </span><span class="mi">30000</span><span class="p">).</span><span class="na">get</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">answer</span><span class="p">.</span><span class="na">hasError</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">            </span><span class="c1">// this record was not delivered: answer.getError() says why</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">}</span>
+</code></pre></div>
+<p>The answers of one window arrive in no particular order, so a sender that needs to know which record failed
+gives each request a correlation id and reads it from the answer. <code>get()</code> throws when an answer has not arrived
+within the timeout. The figures for one record at a time and for a window are in the table of the next section.</p>
+<h3 id="producer-tuning">Tuning the producer<a class="headerlink" href="#producer-tuning" title="Permanent link">&para;</a></h3>
+<p>The producer's settings are lines of the producer template (<code>kafka-producer.properties</code>, see <a href="#client-config">client
+configuration</a>), which the publisher shares with the dead-letter writer. The shipped template sets
+<code>acks=all</code> and leaves every other setting at the Kafka client's own default (kafka-clients 4.x). <strong>The defaults
+are the recommended values</strong>, with one exception for <code>linger.ms</code>. To change a setting, add its line to a producer
+template of your own and point <code>kafka.producer.properties</code> at it - a file that your deployment renders, or another
+location on the classpath. A value may come from the environment:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="na">acks</span><span class="o">=</span><span class="s">${KAFKA_ACKS:all}</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="na">linger.ms</span><span class="o">=</span><span class="s">${KAFKA_LINGER_MS:5}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it decides on this path</th>
+<th>Recommended</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>acks</code></td>
+<td><code>all</code></td>
+<td>When the broker acknowledges a record, which is when the caller is answered: <code>all</code> when the in-sync replicas have the record, <code>1</code> when the partition's leader has written it, <code>0</code> without waiting.</td>
+<td>Keep <code>all</code>. With <code>1</code> or <code>0</code> an acknowledged record can be lost when a broker fails, and the client turns its idempotence off, so a retry can write a record twice or out of order within a partition. The dead-letter writer gets the same setting, and a template that sets <code>enable.idempotence=true</code> beside <code>acks=1</code> is refused when the producer starts.</td>
+</tr>
+<tr>
+<td><code>linger.ms</code></td>
+<td><code>5</code></td>
+<td>How long the client waits for more records before it sends a batch. A sender that waits for each answer pays this wait for every record that it sends alone.</td>
+<td>Keep <code>5</code> where records are published in bulk or by many callers at once. Set <code>0</code> where they are published one at a time and awaited: a pipeline of an inbound binding, or a request that publishes one record and then answers.</td>
+</tr>
+<tr>
+<td><code>batch.size</code></td>
+<td><code>16384</code></td>
+<td>The size at which a batch is sent without waiting for <code>linger.ms</code>.</td>
+<td>Keep.</td>
+</tr>
+<tr>
+<td><code>buffer.memory</code></td>
+<td><code>33554432</code> (32 MB)</td>
+<td>The bound on the records in flight: what the client holds unsent.</td>
+<td>Keep.</td>
+</tr>
+<tr>
+<td><code>max.block.ms</code></td>
+<td><code>60000</code></td>
+<td>How long a worker waits for room in a full buffer, or for a topic's metadata, before the call fails.</td>
+<td>Keep.</td>
+</tr>
+<tr>
+<td><code>delivery.timeout.ms</code></td>
+<td><code>120000</code></td>
+<td>The latest moment at which a caller is answered with a failed delivery. A flow whose <code>ttl</code> is shorter ends by its own timeout first.</td>
+<td>Keep. It cannot be lower than <code>linger.ms</code> plus <code>request.timeout.ms</code> (30000).</td>
+</tr>
+</tbody>
+</table>
+<p>Measured on a development machine against one embedded broker - records of 1 KB, six partitions, <code>acks=all</code>,
+five workers - in records a second. Take the figures as the shape of the trade-off, not as the rate of your
+cluster:</p>
+<table>
+<thead>
+<tr>
+<th>Sender</th>
+<th><code>linger.ms=5</code></th>
+<th><code>linger.ms=0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One request at a time, each answer awaited</td>
+<td>143</td>
+<td>4,130</td>
+</tr>
+<tr>
+<td>8 requests in flight, each answer awaited</td>
+<td>1,159</td>
+<td>15,849</td>
+</tr>
+<tr>
+<td>64 requests in flight, each answer awaited</td>
+<td>12,590</td>
+<td>30,919</td>
+</tr>
+<tr>
+<td>500 requests in flight, each answer awaited</td>
+<td>56,589</td>
+<td>46,234</td>
+</tr>
+<tr>
+<td>A burst of events with a reply address, none awaited before the next is sent</td>
+<td>61,992</td>
+<td>54,446</td>
+</tr>
+</tbody>
+</table>
+<p>The rows "in flight" are that many senders, each waiting for its own answer before its next request. The sample
+of the section above sends a window with one request and waits for the whole window, which is a little slower
+because every window waits for its slowest record: with the default it measured 8,834 with windows of 64,
+34,643 with 500 and 47,349 with 2,000.</p>
+<p>With the default, a record that is sent alone waits out the 5 ms before it leaves, so a sender of one record at a
+time publishes about 140 records a second whatever the broker can take; with <code>0</code> it is limited by the round trip
+alone, and <code>1</code> measured 569. With many records in flight the default is the faster one, because the wait fills the
+batches (65 records in a request for the burst, against 17 with <code>0</code>). A longer wait bought nothing here: the burst
+measured 59,963 with <code>linger.ms=20</code>.</p>
+<p><code>acks</code> cannot be measured against one broker, which has no replica to wait for: 64 requests in flight measured
+12,602 with <code>acks=1</code> and 12,590 with <code>all</code>. On a cluster, <code>acks=all</code> adds the time the in-sync replicas take.</p>
+<p><a href="../twin-kafka/">twin-kafka</a> reads the same settings for its second cluster from
+<code>secondary-kafka-producer.properties</code>.</p>
 <h3 id="partitioning">Partitioning strategies<a class="headerlink" href="#partitioning" title="Permanent link">&para;</a></h3>
 <p>Three mechanisms decide which partition an outbound message lands on, in precedence order:</p>
 <ol>
@@ -4833,28 +5044,28 @@ account) take an explicit <code>partition</code> header computed from the entity
 record header or a payload key-value (a tenant, an entity id), compute it in the flow — where the
 whole record is visible — and pass the explicit <code>partition</code> header. A tiny selector function plus
 data mapping, no client plumbing:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">tasks</span><span class="p">:</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input</span><span class="p">:</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">      </span><span class="c1"># any header can drive the decision - including ones a Kafka Partitioner could never see</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'input.header.x-routing-value</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.routing-value'</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'input.body</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">*'</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">process</span><span class="p">:</span><span class="w"> </span><span class="s">'partition.selector'</span><span class="w">          </span><span class="c1"># e.g. hash(routing-value) % partition count</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">output</span><span class="p">:</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'result.partition</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">model.partition'</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'result.payload</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">model.payload'</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">'Derive</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">target</span><span class="nv"> </span><span class="s">partition</span><span class="nv"> </span><span class="s">from</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">record</span><span class="nv"> </span><span class="s">content'</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">    </span><span class="nt">execution</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sequential</span>
-<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">    </span><span class="nt">next</span><span class="p">:</span>
-<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'simple.kafka.notification'</span>
-<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>
-<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input</span><span class="p">:</span>
-<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'text(outgoing-events)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.topic'</span>
-<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'model.partition</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.partition'</span><span class="w">   </span><span class="c1"># explicit partition bypasses all partitioners</span>
-<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'model.payload</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">*'</span>
-<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">    </span><span class="nt">process</span><span class="p">:</span><span class="w"> </span><span class="s">'simple.kafka.notification'</span>
-<a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="w">    </span><span class="nt">output</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
-<a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">'Publish</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">selected</span><span class="nv"> </span><span class="s">partition'</span>
-<a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a><span class="w">    </span><span class="nt">execution</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">end</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">tasks</span><span class="p">:</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input</span><span class="p">:</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">      </span><span class="c1"># any header can drive the decision - including ones a Kafka Partitioner could never see</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'input.header.x-routing-value</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.routing-value'</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'input.body</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">*'</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="nt">process</span><span class="p">:</span><span class="w"> </span><span class="s">'partition.selector'</span><span class="w">          </span><span class="c1"># e.g. hash(routing-value) % partition count</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">    </span><span class="nt">output</span><span class="p">:</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'result.partition</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">model.partition'</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'result.payload</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">model.payload'</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">'Derive</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">target</span><span class="nv"> </span><span class="s">partition</span><span class="nv"> </span><span class="s">from</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">record</span><span class="nv"> </span><span class="s">content'</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">    </span><span class="nt">execution</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sequential</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">    </span><span class="nt">next</span><span class="p">:</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'simple.kafka.notification'</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input</span><span class="p">:</span>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'text(outgoing-events)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.topic'</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'model.partition</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.partition'</span><span class="w">   </span><span class="c1"># explicit partition bypasses all partitioners</span>
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'model.payload</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">*'</span>
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a><span class="w">    </span><span class="nt">process</span><span class="p">:</span><span class="w"> </span><span class="s">'simple.kafka.notification'</span>
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a><span class="w">    </span><span class="nt">output</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">'Publish</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">selected</span><span class="nv"> </span><span class="s">partition'</span>
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="w">    </span><span class="nt">execution</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">end</span>
 </code></pre></div>
 <p>A deterministic selector (same value → same partition) gives per-entity ordering — the classic reason
 for content-based placement. This is the outbound mirror of <a href="#routing">second-level routing</a>: content
@@ -4879,9 +5090,9 @@ step stays in the agent's trace.</p>
 <h2 id="health">Health check<a class="headerlink" href="#health" title="Permanent link">&para;</a></h2>
 <p>The library ships a ready-made health-check function at route <strong><code>kafka.health</code></strong> (auto-registered when
 the jar is on the classpath). Opt in by listing it as a health dependency in <code>application.properties</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="na">mandatory.health.dependencies</span><span class="o">=</span><span class="s">kafka.health</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1"># or, when Kafka should be reported but not fail /health:</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># optional.health.dependencies=kafka.health</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="na">mandatory.health.dependencies</span><span class="o">=</span><span class="s">kafka.health</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c1"># or, when Kafka should be reported but not fail /health:</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="c1"># optional.health.dependencies=kafka.health</span>
 </code></pre></div>
 <p>The probe is deliberately minimal: one Kafka <strong>Metadata</strong> request (<code>KafkaConsumer.listTopics</code>) using the
 module's <a href="#client-config">consumer template</a> - it joins no consumer group, commits no offsets, and needs
@@ -4970,7 +5181,7 @@ recognized internally so a misconfigured attempt fails clearly (<code>Unsupporte
 <p>Set <code>schema.registry.url</code> to turn the feature on (point it at a real Confluent registry or the local
 <a href="../schema-registry-mock/"><code>schema-registry-standalone</code></a> mock). When it is unset, schema features stay off and
 the library keeps its raw <code>byte[]</code> behavior.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="na">schema.registry.url</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_URL:http://127.0.0.1:8081}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="na">schema.registry.url</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_URL:http://127.0.0.1:8081}</span>
 </code></pre></div>
 <h3 id="schema-auth">Registry authentication (OAuth 2.0 / basic)<a class="headerlink" href="#schema-auth" title="Permanent link">&para;</a></h3>
 <p>The registry client's connection and security parameters live in the <strong><code>schema-registry.properties</code>
@@ -4980,11 +5191,11 @@ Schema Registry client, so any client
 parameter — including optional, installation-specific ones such as <code>bearer.auth.logical.cluster</code> and
 <code>bearer.auth.identity.pool.id</code> — works without a library change.</p>
 <p>OAuth 2.0 client-credentials (e.g. Azure AD / Entra ID):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="na">bearer.auth.credentials.source</span><span class="o">=</span><span class="s">OAUTHBEARER</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="na">bearer.auth.issuer.endpoint.url</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_OAUTH_TOKEN_URL:}</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="na">bearer.auth.client.id</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_CLIENT_ID:}</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="na">bearer.auth.client.secret</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_CLIENT_SECRET:}</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="na">bearer.auth.scope</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_OAUTH_SCOPE:}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="na">bearer.auth.credentials.source</span><span class="o">=</span><span class="s">OAUTHBEARER</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="na">bearer.auth.issuer.endpoint.url</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_OAUTH_TOKEN_URL:}</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="na">bearer.auth.client.id</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_CLIENT_ID:}</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="na">bearer.auth.client.secret</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_CLIENT_SECRET:}</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="na">bearer.auth.scope</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_OAUTH_SCOPE:}</span>
 </code></pre></div>
 <p>The Confluent client fetches the bearer token from the issuer endpoint with the client id/secret, sends
 it as <code>Authorization: Bearer</code> on every registry request, and <strong>caches it</strong>, refreshing shortly before
@@ -5021,12 +5232,12 @@ credentials from the registry URL itself. Prefer <code>USER_INFO</code>, which k
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># in a flow task that publishes via simple.kafka.notification</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nt">input</span><span class="p">:</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'text(orders)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.topic'</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'text(orders-value)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.subject'</span><span class="w">    </span><span class="c1"># version omitted → latest</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'model.payload</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">*'</span><span class="w">        </span><span class="c1"># the body: must be byte[] (a JSON document) on the schema path</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="nt">process</span><span class="p">:</span><span class="w"> </span><span class="s">'simple.kafka.notification'</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># in a flow task that publishes via simple.kafka.notification</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nt">input</span><span class="p">:</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'text(orders)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.topic'</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'text(orders-value)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">header.subject'</span><span class="w">    </span><span class="c1"># version omitted → latest</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'model.payload</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">*'</span><span class="w">        </span><span class="c1"># the body: must be byte[] (a JSON document) on the schema path</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="nt">process</span><span class="p">:</span><span class="w"> </span><span class="s">'simple.kafka.notification'</span>
 </code></pre></div>
 <p>The producer resolves the subject (+ version) to a <strong>global schema id</strong> and its <strong>schema type</strong> from the
 registry, then serializes with Confluent's own serializer. The wire format itself is unchanged — it still
@@ -5083,9 +5294,9 @@ authentication this library uses for its schema lookups (with any
 reserved for genuinely <strong>global, app-level</strong> settings the KMS <em>driver</em> itself needs (not per-subject key
 identity): typically nothing at all if you rely on your cloud's default credential chain (e.g. an IAM role for
 AWS), or explicit driver credentials if you don't:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Only needed if you are not relying on the AWS SDK default credential chain (an IAM role, etc.):</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="na">schema.registry.serde.access.key.id</span><span class="o">=</span><span class="s">${AWS_ACCESS_KEY_ID}</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="na">schema.registry.serde.secret.access.key</span><span class="o">=</span><span class="s">${AWS_SECRET_ACCESS_KEY}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Only needed if you are not relying on the AWS SDK default credential chain (an IAM role, etc.):</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="na">schema.registry.serde.access.key.id</span><span class="o">=</span><span class="s">${AWS_ACCESS_KEY_ID}</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="na">schema.registry.serde.secret.access.key</span><span class="o">=</span><span class="s">${AWS_SECRET_ACCESS_KEY}</span>
 </code></pre></div>
 <p>Any property under this prefix is merged, prefix stripped, into <strong>both</strong> the serializer's and the
 deserializer's Confluent config map (decrypt is symmetric, so both directions need the same driver
@@ -5107,13 +5318,13 @@ everything the service consumes, and a message decoded under the wrong identity 
 (dead-lettered) with no configuration remedy. Set <code>schema.registry.consumer.properties</code> to give the flow
 adapter its own codec, built under the <code>schema.registry.consumer</code> key prefix against the <strong>same</strong>
 <code>schema.registry.url</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># Producer identity (unchanged)</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="na">schema.registry.url</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_URL}</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="na">schema.registry.properties</span><span class="o">=</span><span class="s">classpath:/schema-registry.properties</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="c1"># Consumer identity: the SAME template, plus the one override that differs</span>
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="na">schema.registry.consumer.properties</span><span class="o">=</span><span class="s">classpath:/schema-registry.properties</span>
-<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="na">schema.registry.consumer.serde.bearer.auth.identity.pool.id</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_CONSUME_POOL_ID}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># Producer identity (unchanged)</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="na">schema.registry.url</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_URL}</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="na">schema.registry.properties</span><span class="o">=</span><span class="s">classpath:/schema-registry.properties</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="c1"># Consumer identity: the SAME template, plus the one override that differs</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="na">schema.registry.consumer.properties</span><span class="o">=</span><span class="s">classpath:/schema-registry.properties</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="na">schema.registry.consumer.serde.bearer.auth.identity.pool.id</span><span class="o">=</span><span class="s">${SCHEMA_REGISTRY_CONSUME_POOL_ID}</span>
 </code></pre></div>
 <p>It is the prefix seam <a href="../twin-kafka/">twin-kafka</a> uses for a second cluster's registry, applied here to one
 registry with two identities (twin-kafka's secondary cluster has the same opt-in under
@@ -5145,11 +5356,11 @@ registry's own access grants decide the boundary.</p>
 the registered schema's type, dispatches to the matching deserializer, and hands the flow a <strong><code>Map</code></strong> as
 <code>input.body</code> (instead of <code>byte[]</code>). No flow-YAML change is needed (<code>input.body -&gt; *</code> is type-neutral); a
 schema-fed flow task simply takes <code>Map&lt;String,Object&gt;</code> instead of <code>byte[]</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nt">consumer</span><span class="p">:</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">topic</span><span class="p">:</span><span class="w"> </span><span class="s">'orders'</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span><span class="nt">flow</span><span class="p">:</span><span class="w"> </span><span class="s">'process-order'</span>
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="s">'order-group'</span>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">    </span><span class="nt">schema.enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nt">consumer</span><span class="p">:</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">topic</span><span class="p">:</span><span class="w"> </span><span class="s">'orders'</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">    </span><span class="nt">flow</span><span class="p">:</span><span class="w"> </span><span class="s">'process-order'</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="s">'order-group'</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="w">    </span><span class="nt">schema.enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
 <p>A <strong>decode failure is a poison message</strong> (retrying won't help), so the raw record is dead-lettered
 immediately via the <a href="#reliability">DLQ path</a> rather than retried.</p>
