@@ -45,8 +45,8 @@
   (squash `a144df2a8`, MERGED 2026-12-11): Netty 4.2.22.Final in the 44 poms and in the templates' Gradle builds,
   ClassGraph 4.8.201; no release is prepared. Origin 2026-12-11-164930.md.
   Two Snyk Code findings of the same gate, 2026-12-11: #734 (squash `0ccf296b7`, MERGED the same day) - a test's
-  sample address under no `user` key (CWE-798), the one that stops the pipeline - and #735, a DRAFT rebased onto
-  `main` after that merge - a draft's OpenAPI file name by the graph-id rule, out of the review of a CWE-79
+  sample address under no `user` key (CWE-798), the one that stops the pipeline - and #735 (squash `0af19129e`, MERGED the
+  same day) - a draft's OpenAPI file name by the graph-id rule, out of the review of a CWE-79
   finding that is not exploitable as reported
   ([[finding-answered-for-every-input-of-its-line]]). Origin 2026-12-11-200620.md.
   **Prior releases, one line each (the full record is each origin log and the CHANGELOG; the version source stays the root pom.xml):**
@@ -882,7 +882,8 @@
   <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-11 | uses: 20 | tier: active | origin: 2026-10-23-215957 -->
 
 - **A static-analysis finding is answered for every input of the line it names, and by a run with controls where
-  a run can decide (2026-12-11; #734, squash `0ccf296b7`, MERGED the same day, and #735, a draft).** The reading of 2026-12-02 answered the Snyk Code
+  a run can decide (2026-12-11; #734, squash `0ccf296b7`, and #735, squash `0af19129e`, both MERGED the same day).**
+  The reading of 2026-12-02 answered the Snyk Code
   finding on the Schema panel's download (CWE-79) for script execution only. That answer holds, and a browser run
   showed it: an HTML `Blob` in a frame runs in the page's origin, the same text typed `application/yaml` does not,
   the panel's save path with a hostile text and name runs nothing, and the same text through `innerHTML` runs. The
