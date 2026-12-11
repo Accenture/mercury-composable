@@ -38,6 +38,11 @@ dependencies {
     // covers all three layers.
     implementation "org.platformlambda:minigraph-playground-engine:${mercuryVersion}"
 
+    // Netty: the Gradle counterpart of netty.version in pom.xml. This build does not apply Spring
+    // Boot's dependency management, so without this line Netty's version is the one that Vert.x
+    // and Reactor Netty declare, which can be older than the one Mercury is built and tested with.
+    implementation platform('io.netty:netty-bom:4.2.22.Final')
+
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
