@@ -229,7 +229,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 54 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-11 | uses: 55 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -283,6 +283,9 @@
   **Fourth instance (2026-12-10, the Kafka notification's answer on delivery):** the same capture, and with it the
   live observer's scope, which is thread-bound too: `InvocationObservers.current()` on the worker thread,
   detached and resumed for the answer ([[kafka-notification-answers-for-itself]]).
+  **The HTTP client hands over its observer's scope too (2026-12-11):** its answer, or the head of a progressive
+  stream, leaves inside the hop's continuation, and a request refused on the worker thread is answered inside the
+  hop itself (`HttpClientAnswerHopTest`).
   <!-- id: trace-thread-keyed-mono-gotcha | created: 2026-06-28 | last_used: 2026-06-28 | uses: 1 | tier: core -->
 
 - **Service mesh is opt-in, not the default.** `cloud.connector=none` is the framework default. The Kafka
@@ -506,7 +509,7 @@
   the flow control, for a sender that waits for it,** and the guides say so
   ([[kafka-notification-answers-for-itself]]). The Rust engine keeps the setting as a capacity, where a full
   mailbox suspends the sender's own task.
-  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
+  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: active | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
 
 - **`simple.kafka.notification` answers on delivery, for itself: its worker is free once the Kafka client has the
   record (the maintainer, 2026-12-10: "Answer on delivery", and after the benchmark, "have answer-on-delivery as a
@@ -535,6 +538,14 @@
   fast one's rate once the sender kept enough requests in flight, so the setting went. A line that is written
   where a `Mono` fails is written only when someone subscribes: log in the callback. An annotation that decides
   who answers is `@Inherited`.
+  **The HTTP client got the observer half the same way (2026-12-11, #729, squash `9dfc37523`, MERGED 2026-12-11),**
+  and two rules came out of it. An interceptor builds its answer as a worker does, the request's tags first and the
+  body after them: `EventEnvelope.setTags` replaces every tag, a body's own `optional` and `json` among them, and
+  without the request's tags the answer of a route in `invocation.observer.unlinked` has no caller's tag to keep. A
+  function that sends more than one event to its caller - a stream - passes every one through
+  `InvocationObservers.resume`: the continuation resumes once, so the first event is the answer and the rest are
+  sent as they were. An answer that is sent on the worker thread, while the function still runs, goes through
+  `InvocationObservers.reply` after the continuation is abandoned.
   **Ruled 2026-12-11 and documented (#728, squash `ae79fe83e`, MERGED 2026-12-11):** five workers stay - 20 publish
   about a seventh more for a burst and the same where a sender waits with few requests in flight; the producer is
   tuned in its template, with the Kafka client's defaults as the recommended values and one exception, `linger.ms=0`
@@ -542,7 +553,7 @@
   while a burst is faster with the default 5; and the answer is the flow control - whoever waits for it is paced, a
   `po.send` in a loop is not, and the engine gains no setting for it. The shipped templates stay as they are ("Docs
   are enough"): an installation that tunes a setting supplies a template of its own.
-  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 2 | tier: active | origin: 2026-12-10-233242 -->
+  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: active | origin: 2026-12-10-233242 -->
 
 ## Conventions
 
@@ -570,7 +581,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 169 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-11 | uses: 170 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -597,7 +608,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 105 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-11 | uses: 106 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -740,7 +751,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-10 | uses: 54 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-11 | uses: 55 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -805,7 +816,7 @@
   open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
   request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
   webapp's own Markdown renderer run in Node, in place of a browser.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-06 | uses: 51 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-06 | uses: 51 | tier: archive-candidate | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,

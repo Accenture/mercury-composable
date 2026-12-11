@@ -3,4 +3,4 @@
   ask-a-person-channel as these features have been delivered." The first had nothing undelivered; the second's
   open step and three follow-ups are recorded in its close record as dropped, and RFC-0014 stays Open in the
   register. Every listed thread dispositioned. origin: 2026-12-06-051334; close 2026-12-06-052210.
-  <!-- id: close-stalled-threads-20261206 | created: 2026-12-06 | last_used: 2026-12-06 | uses: 2 | tier: active | origin: 2026-12-06-051334 -->
+  <!-- id: close-stalled-threads-20261206 | created: 2026-12-06 | last_used: 2026-12-06 | uses: 2 | tier: archive-candidate | origin: 2026-12-06-051334 -->

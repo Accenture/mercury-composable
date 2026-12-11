@@ -21,9 +21,12 @@
     burst is faster with the default, 61,992 against 54,446. `acks` cannot be measured against one broker. The
     shipped templates do not get the two settings as environment-settable lines: the maintainer, "Docs are
     enough".
-  - **Seen while building it, not changed:** `AsyncHttpClient` sends its answer outside a live observer's scope.
-    `InvocationObservers.current()`, added for the Kafka notification, is there for it. Whether an agent's own
-    instrumentation carries its trace onto the client's threads is not known.
+  - **The HTTP client's answer: DONE (the maintainer, 2026-12-11: "for your finding about the HTTP client, please
+    fix it as well"; #729, squash `9dfc37523`, MERGED 2026-12-11).** `AsyncHttpClient` sent its answer outside a
+    live observer's scope. It now hands its hop over on the worker thread and resumes it for its answer, or for the
+    head of a progressive stream, and the answer carries the request's tags, so the negative control holds for the
+    client too. Tested with a recording observer and the OneAgent extension's stand-in, not against an agent;
+    whether an agent's own instrumentation carries its trace onto the client's threads is still not known.
   - **Flow control: RULED, no engine change** ("if the app is using a flow, the acknowledgement serves as flow
     control. We just have to ensure the field application implements it"). Confirmed in the code, with the
     condition that the guide states in *Bulk publishing and flow control*: the acknowledgement paces whoever
@@ -49,5 +52,14 @@
     Python pack: an in-process loop of `await po.send()` never yields, and plain `def` handlers share one
     executor. Node.js pack: the mailbox is dequeued with `shift()`, whose cost grows with the backlog, and a
     handler that does not truly wait drains its backlog in one loop turn. Each is a question for its repository.
+  - **The Rust `simple.kafka.notification`: read on 2026-12-11 on the maintainer's question, then built on his
+    word ("Yes, build it"), on a branch of the Rust repository, its Increment 241, not pushed.** The handler awaited
+    the delivery report and a Rust worker has one event in flight, so each of the five workers was held for every
+    acknowledgement, for a caller with a reply address and for one without: 702 records a second for a burst,
+    measured. The Rust function is no event interceptor: it leaves the wait for the delivery to its worker as a
+    future, a new engine call `PostOffice::answer_later`, so the worker's own code builds the answer and writes the
+    record. After: 56,374 for a burst, 46,282 for 500 in flight, 9,473 for 64. The unchanged Rust function with
+    1,000 workers, which are tasks there, reaches the same rate, so the mechanism is put to the maintainer. The
+    record is the Rust repository's thread `kafka-notification-answer-on-delivery`.
   - origin: 2026-12-10-222859
-  <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 3 | tier: working | origin: 2026-12-10-222859 -->
+  <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 4 | tier: working | origin: 2026-12-10-222859 -->

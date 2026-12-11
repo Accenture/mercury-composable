@@ -8,4 +8,4 @@
   **Lesson:** a route names the capability and never the transport (`mermaid.render`).
   - origin: 2026-10-28-233011; close 2026-12-06-052210
   → proposal: RFC-0011
-  <!-- id: agent-loop-llm-run | created: 2026-10-28 | last_used: 2026-12-06 | uses: 29 | tier: active | origin: 2026-10-28-233011 -->
+  <!-- id: agent-loop-llm-run | created: 2026-10-28 | last_used: 2026-12-06 | uses: 29 | tier: archive-candidate | origin: 2026-10-28-233011 -->
