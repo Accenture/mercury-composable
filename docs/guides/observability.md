@@ -74,7 +74,9 @@ adapter's is `KAFKA /topic`.
 `exec_time` is the time the execution took, in milliseconds. For the built-in HTTP client (`async.http.request`),
 which answers after its worker has returned, it is the time of the HTTP exchange: from the request the client
 received to the answer it had - the whole response for a buffered answer, the head of the stream for a progressive
-one. The answer of a request-response call carries the same value (`EventEnvelope.getExecutionTime()`).
+one. For `simple.kafka.notification`, which [answers on delivery](minimalist-kafka.md#answer-on-delivery), it
+is the time until the delivery of its record was known. The answer of a request-response call carries the same
+value (`EventEnvelope.getExecutionTime()`).
 
 **The record is written whatever the log level says.** `distributed.tracing` writes the dataset to the application
 log at INFO, as a line of the logger `org.platformlambda.core.services.Telemetry`, and the level does not decide
@@ -394,7 +396,10 @@ extension ends the hop when the function returns and resumes it through an *in-p
 arrives: the completion appears as a linked node at the time it happened. When OneAgent's own Reactor support has
 already carried the trace onto the completion thread, the completion is in the trace already and no link is added:
 the SDK would report it as lost ("incoming inProcessLink received on already started path"). A `Flux` stream is not covered. As
-before, log lines written inside a `Mono` completion carry no log context.
+before, log lines written inside a `Mono` completion carry no log context. A function that answers its caller
+itself after it has returned (an event interceptor) can keep its answer in the trace the same way:
+`InvocationObservers.current()` is the scope of the running function, which it detaches and resumes for the
+answer. `simple.kafka.notification` does so for its [answer on delivery](minimalist-kafka.md#answer-on-delivery).
 
 **Requirements for Dynatrace.** Use OneAgent **1.311 or later**, which propagates context into virtual threads,
 and enable its Java virtual-thread support (an opt-in OneAgent feature). Java 25 is the recommended runtime:

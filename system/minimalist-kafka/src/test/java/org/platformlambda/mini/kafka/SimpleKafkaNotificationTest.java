@@ -23,6 +23,7 @@ import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
+import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.serializers.SimpleMapper;
 import org.platformlambda.core.spi.InvocationCarrier;
 import org.platformlambda.core.spi.InvocationInfo;
@@ -78,11 +79,11 @@ class SimpleKafkaNotificationTest {
             };
             InvocationObservers.register(observer);
             try {
-                notification.handleEvent(headers, Map.of("item", "widget"), 1).block();
+                notification.handleEvent(headers, new EventEnvelope().setBody(Map.of("item", "widget")), 1);
             } finally {
                 InvocationObservers.unregister(observer);
             }
-            notification.handleEvent(headers, Map.of("item", "widget"), 1).block();
+            notification.handleEvent(headers, new EventEnvelope().setBody(Map.of("item", "widget")), 1);
         }
 
         Header observed = producer.history().get(0).headers().lastHeader(tagHeader);
@@ -125,7 +126,7 @@ class SimpleKafkaNotificationTest {
                 "my_route", "unit.test", "my_trace_id", "trace-1", "my_trace_path", "TEST /unit");
         Map<String, Object> mapBody = Map.of("hello", "world");
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> notification.handleEvent(headers, mapBody, 1));
+                () -> notification.handleEvent(headers, new EventEnvelope().setBody(mapBody), 1));
         assertTrue(ex.getMessage().contains("body must be byte[]"), ex.getMessage());
     }
 }

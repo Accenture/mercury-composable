@@ -19,6 +19,7 @@
 package org.platformlambda.twin.kafka;
 
 import org.junit.jupiter.api.Test;
+import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.util.ConfigReader;
 import org.platformlambda.core.util.common.ConfigBase;
 import org.platformlambda.mini.kafka.KafkaClientConfig;
@@ -68,7 +69,7 @@ class SecondaryKafkaOptOutTest {
         Map<String, String> headers = Map.of(KafkaHeaders.TOPIC, "orders.cloud");
         byte[] payload = "payload".getBytes(StandardCharsets.UTF_8);
         var e = assertThrows(IllegalStateException.class,
-                () -> notification.handleEvent(headers, payload, 0));
+                () -> notification.handleEvent(headers, new EventEnvelope().setBody(payload), 0));
         assertTrue(e.getMessage().contains("secondary.kafka.producer.enabled"),
                 "the secondary cluster diagnoses itself, not the primary: " + e.getMessage());
     }

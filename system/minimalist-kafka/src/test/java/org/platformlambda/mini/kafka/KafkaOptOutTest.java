@@ -19,6 +19,7 @@
 package org.platformlambda.mini.kafka;
 
 import org.junit.jupiter.api.Test;
+import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.util.ConfigReader;
 
 import java.nio.charset.StandardCharsets;
@@ -55,7 +56,7 @@ class KafkaOptOutTest {
         Map<String, String> headers = Map.of(KafkaHeaders.TOPIC, "orders.onprem");
         byte[] payload = "payload".getBytes(StandardCharsets.UTF_8);
         var e = assertThrows(IllegalStateException.class,
-                () -> notification.handleEvent(headers, payload, 0));
+                () -> notification.handleEvent(headers, new EventEnvelope().setBody(payload), 0));
         assertTrue(e.getMessage().contains("kafka.producer.enabled"),
                 "the error points at the config, not at a missing route: " + e.getMessage());
     }
@@ -65,11 +66,11 @@ class KafkaOptOutTest {
         var notification = withoutPublisher();
         // a caller's own error must never be masked by an environment condition, so every input check
         // runs first - the producer is only required at the publish site
-        assertThrows(IllegalArgumentException.class, () -> notification.handleEvent(Map.of(), null, 0),
+        assertThrows(IllegalArgumentException.class, () -> notification.handleEvent(Map.of(), new EventEnvelope(), 0),
                 "missing topic");
         Map<String, String> schemaPath = Map.of(KafkaHeaders.TOPIC, "orders", KafkaHeaders.SUBJECT, "order-value");
         assertThrows(IllegalArgumentException.class,
-                () -> notification.handleEvent(schemaPath, "not a byte array", 0),
+                () -> notification.handleEvent(schemaPath, new EventEnvelope().setBody("not a byte array"), 0),
                 "the schema path's byte[] document contract");
     }
 

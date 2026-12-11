@@ -18,6 +18,7 @@
 
 package org.platformlambda.twin.kafka;
 
+import org.platformlambda.core.annotations.EventInterceptor;
 import org.platformlambda.core.annotations.KernelThreadRunner;
 import org.platformlambda.core.annotations.PreLoad;
 import org.platformlambda.core.util.AppConfigReader;
@@ -41,6 +42,7 @@ import org.platformlambda.mini.kafka.schema.SchemaCodec;
  * <p>Same threading model as the base class: {@code @KernelThreadRunner} with a small single-flight
  * worker pool (see {@link SimpleKafkaNotification} for the full rationale).</p>
  */
+@EventInterceptor
 @KernelThreadRunner
 @PreLoad(route = SecondaryKafkaNotification.ROUTE, instances = 5)
 public class SecondaryKafkaNotification extends SimpleKafkaNotification {
