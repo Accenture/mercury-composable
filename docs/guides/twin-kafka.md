@@ -65,6 +65,9 @@ with a classpath fallback as a comma-separated list. The default bootstrap is
 `${SECONDARY_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:8092}` - matching the
 [local dual-broker helper](#local-dev) below.
 
+The producer's performance settings (`acks`, `linger.ms`) are lines of `secondary-kafka-producer.properties`,
+tuned for the second cluster as [for the first](minimalist-kafka.md#producer-tuning).
+
 ## The bridge pattern {#bridge}
 
 Bridge on-prem (primary) to cloud (secondary) with one flow per direction - no bridge code, just

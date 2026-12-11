@@ -294,6 +294,23 @@ Each change merged to `main` after v4.12.32 is listed here; it moves under its r
    ADR-0024 is marked superseded, its text left in place. The configuration reference's entry for
    `elastic.queue.dispatch.mailbox.size` and the architecture guide say the same, and the claims registry pins the
    sentence to the test of Fixed 4. **Upgrade note:** none - the behaviour's note is that of Fixed 4.
+5. **The `minimalist-kafka` guide says how a bulk sender is paced and how the producer is tuned, and the tmpfs tip
+   names the right directory.** Two new sections follow the answer on delivery of Changed 2. *Bulk publishing and
+   flow control*: the answer is the flow control, so whoever waits for it is paced by the broker - a task of a flow,
+   an inbound binding, which runs one flow at a time, a function that calls `po.request` - and a function that calls
+   `po.send` or `FlowExecutor.launch` in a loop is paced by nothing; a sender of a batch asks for the answers and
+   bounds what it has in flight, with a sample. No engine setting is involved. *Tuning the producer*: `acks`,
+   `linger.ms`, `batch.size`, `buffer.memory`, `max.block.ms` and `delivery.timeout.ms` are lines of the producer
+   template, the Kafka client's defaults are the recommended values and `acks=all` stays, with one exception that a
+   measurement shows: a sender of one record at a time pays the client's 5 ms `linger.ms` for every record - 143
+   records a second against 4,130 with `linger.ms=0` on a development machine - while a burst is faster with the
+   default (61,992 against 54,446). The note on the worker pool gains its measurement: 20 workers publish about a
+   seventh more than 5 for a burst and the same where the sender waits with few requests in flight, so the default
+   stays 5. In the configuration reference, the tip under `elastic.queue.segment.size.bytes` said to point the JVM
+   temp directory at a tmpfs mount with `-Djava.io.tmpdir`; the queue spills under `transient.data.store`, which that
+   option does not move. The tip names the property, and says that a tmpfs is memory, counted against a container's
+   limit, so a large backlog belongs on disk. **Upgrade note:** none - documentation only. An installation that set
+   `-Djava.io.tmpdir` to move the spill directory has not moved it: set `transient.data.store`.
 ---
 ## Version 4.12.32, 12/2/2026
 
