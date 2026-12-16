@@ -11,13 +11,14 @@
     request. It found three defects, each fixed on the branch before the merge with a test that fails without the
     fix: the retry on the connection a command opens again, the RDS signer's client made before the chain had
     credentials, and a store's own region (`aws.region`, added to the proposal).
-  - **Step 2, the Node twin, is in review as mercury-nodejs #171,** with a shared vector file,
-    `llm-store-auth-vectors.json`, whose Python half is mercury-python #117; both raised 2026-12-16 at the
-    maintainer's word, neither merged when this was written. Writing the shared cases found a fourth defect in
-    the merged Python helper, fixed in #117: boto3 does not read `AWS_REGION`, which the helper's message names.
+  - **Step 2, the Node twin, is merged:** mercury-nodejs #171 (merge `4df89cc`, 2026-12-16), with a shared vector
+    file, `llm-store-auth-vectors.json`, whose Python half is mercury-python #117 (merge `b4d7667`, the same
+    minute). Writing the shared cases found a fourth defect in the merged Python helper, fixed in #117: boto3
+    does not read `AWS_REGION`, which the helper's message names. The entry's Resolution holds both steps since
+    the step-2 note, raised as a pull request on 2026-12-16 at the maintainer's word ("Please proceed with RFC
+    step-2"); what differs in the Node pack is listed there as set without a ruling.
   - **The build order is the maintainer's (2026-12-16):** "once python PR is merged, proceed to the node twin".
-  - **Left:** the merges of #171 and #117; then the entry's Resolution gains step 2, as a pull request of its
-    own; the rulings on the entry's eight questions; the sources of Google Cloud and Azure; whether the engines'
+  - **Left:** the rulings on the entry's eight questions, three of them answered in effect by the merges; the sources of Google Cloud and Azure; whether the engines'
     own Redis and PostgreSQL connections follow; a live drive of the project's own (the Python pull request's
     text reports a run in a deployment on Amazon EKS); where a pack's design spec lives.
   → proposal: RFC-0020

@@ -67,9 +67,10 @@ outlives its token. With a token source set, the helper stops at start, by the s
 user to sign in as, a password beside the token, TLS switched off, a source it does not know, and whatever the source
 itself needs. A sign-in that Redis refuses is tried once more after one second with a new token, for a new connection
 and for one that a command opens again: the first sign-in to ElastiCache after a quiet period was seen refused once
-(`IAM Authentication service is not available.`) and the next accepted. PostgreSQL needs no retry of the helper's,
-since its pool tries a failed connection again and each attempt takes the current token. The helper writes no token to
-its log. The engines change nothing.
+(`IAM Authentication service is not available.`) and the next accepted. PostgreSQL needs no retry of the helper's
+where the driver's pool tries a failed connection again, each attempt with the current token, as the Python pack's
+does; the Node pack's does not, and there the audit store tries once more itself. The helper writes no token to its
+log. The engines change nothing.
 
 The first source is `aws`: an IAM authentication token, presigned in the process with AWS Signature Version 4 from the
 AWS credential chain, with no network call, and valid for 15 minutes. For ElastiCache it is the request `connect` for
@@ -107,7 +108,8 @@ The open questions for the review, each with the proposal's answer where it has 
    `AUTH` with a new token on every open connection before the old token expires, which the seam does not do.
    ElastiCache closes a connection that signed in through IAM after 12 hours, and the client then connects again.
 4. The Node.js helper: the same settings and messages, through node-redis's credentials provider and `pg`'s password
-   given as a function, with the start-up refusals as cases of a shared vector file.
+   given as a function, with the start-up refusals as cases of a shared vector file. Built as step 2; see the
+   Resolution.
 5. The engines' own Redis and PostgreSQL connections (`redis-connection`, `minigraph-state-redis`,
    `reactive-postgres`): whether they follow, so that one deployment signs in the same way everywhere.
 6. A verified connection: `ssl: true` for PostgreSQL is `sslmode=require`, which encrypts and does not verify the
@@ -120,19 +122,36 @@ The open questions for the review, each with the proposal's answer where it has 
 
 **Resolution.** Open - round 1 raised 2026-12-16 from mercury-python #96, a contributor's proposal of 2026-12-01, and
 from the design spec in mercury-python #97, on the maintainer's word ("create a RFC from the design specs"). Nothing
-is ruled: every answer above is the proposal's. **Step 1 is built and in review** as mercury-python #97: the seam, the
-source `aws`, the retry, the README section, the sample configuration and `tests/test_llm_store_auth.py`. The review
-of 2026-12-16 is on the pull request. It found the default path unchanged and the token forms right - the ElastiCache
-token equals the SDK's own presign - and three defects: the retry did not reach a connection that a command opens
-again, which redis-py opens through a second method from version 6; the RDS signer kept a client made when the store
-was built, so a helper that started before the credential chain had credentials never signed a token after; and a
-store's token was signed for the region of the Bedrock calls, with no setting for a store in another region. Each has
-a fix with a test that fails without it, pushed to the pull request's branch on 2026-12-16; the store's own
-`aws.region` key in the proposal above is the third. The pull request's text reports a run of the build in a
-deployment on Amazon EKS, both stores signed in with the workload's role; a live drive of the project's own is not
+is ruled: every answer above is the proposal's. **Step 1 BUILT 2026-12-16:** mercury-python #97 (MERGED) - the seam,
+the source `aws`, the retry, the README section, the sample configuration and `tests/test_llm_store_auth.py`. The
+review of 2026-12-16 is on the pull request. It found the default path unchanged and the token forms right - the
+ElastiCache token equals the SDK's own presign - and three defects: the retry did not reach a connection that a
+command opens again, which redis-py opens through a second method from version 6; the RDS signer kept a client made
+when the store was built, so a helper that started before the credential chain had credentials never signed a token
+after; and a store's token was signed for the region of the Bedrock calls, with no setting for a store in another
+region. Each was fixed on the pull request's branch before the merge, with a test that fails without the fix; the
+store's own `aws.region` key in the proposal above is the third. The pull request's text reports a run of the build in
+a deployment on Amazon EKS, both stores signed in with the workload's role; a live drive of the project's own is not
 done. **Build order, the maintainer's word of 2026-12-16** ("once python PR is merged, proceed to the node twin"): the
-Python pack first, then the Node twin with the shared vector cases. The build order is the only direction given so
-far: the eight questions wait for their rulings.
+Python pack first, then the Node twin with the shared vector cases. **Step 2 BUILT 2026-12-16:** mercury-nodejs #171
+(MERGED) - the Node twin: the same settings, the same refusals in the same order, and for the same inputs the same
+token, byte for byte. Both packs run one vector file, `llm-store-auth-vectors.json`, whose Python half is
+mercury-python #117 (MERGED): 30 sets of settings, each with how the store's client signs in or the refusal that stops
+the start, and 6 tokens of the source `aws`, which are boto3's own. The file holds each token's SHA-256 and never a
+token: a presigned request has the form of a credential, and the secret guard of the Node pack's repository stopped
+the commit of a file that wrote one out. **A fourth defect of step 1, found while the shared cases were written and
+missed by the review:** the Python token source took its region from boto3's session, which does not read
+`AWS_REGION`, the variable the helper's own message names. Fixed in mercury-python #117, where three shared cases fail
+without the fix. What differs in the Node pack is the runtime's, and each point was set without a ruling. The Redis
+client signs in inside its connect loop, so the one retry is its reconnect strategy and covers the first connection
+and a reconnect; a turn that arrives while the client signs in again after a dropped connection gets the store's 503
+at once, as during any reconnect. The PostgreSQL driver's pool does not try a failed connection again, so the audit
+store tries a refused sign-in once more itself. The region is `AWS_REGION`, then `AWS_DEFAULT_REGION`, and no
+profile's, which the Python pack reads through boto3. A `redis` package older than version 5 has no credentials
+provider and is refused by name. The retry runs in the pack's tests over the installed Redis client and PostgreSQL
+driver, each against a scripted server, and seven mutations of the helper each fail the tests that name them. Not done
+in either step: a run against ElastiCache or RDS by the project, and a drive through an engine. The two merges answer
+questions 1, 2 and 4 in effect; no question has a ruling in words. Next: the rulings, and the other clouds' sources.
 
 ---
 
