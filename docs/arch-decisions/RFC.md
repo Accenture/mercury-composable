@@ -39,6 +39,103 @@
 
 ---
 
+## RFC-0020 — The LLM helper's stores sign in with the workload's identity: a short-lived token from a token source in place of a stored password, AWS first
+**Status:** Open · **Raised:** 2026-12-16 · **Serves:** vision-mercury-composable · **Thread:** `llm-store-token-sign-in`
+<!-- id: rfc-0020 | status: open | thread: llm-store-token-sign-in -->
+
+**Proposal.** The LLM helper has two stores: the transcript store on Redis, which holds a conversation while an agent
+loop runs (ADR-0033), and the transcript audit store on PostgreSQL, which records every model turn (ADR-0035). Each
+signs in with a fixed password from its settings. A fixed password has to be created, stored, rotated and handed to
+every copy of the helper. A deployment in a cloud already gives the process an identity - a pod's role, a task role, a
+managed identity - and the helper on Amazon Bedrock already signs its model calls with it. Each major cloud's managed
+Redis-compatible store and managed PostgreSQL accept a short-lived token made from that identity in place of the
+password: Amazon ElastiCache and Amazon RDS, Memorystore and Cloud SQL on Google Cloud, Azure Cache for Redis and
+Azure Database for PostgreSQL. A token cannot be set as the password, because it lasts between 15 minutes and an hour
+and the first connection after that would fail. A contributor's proposal (mercury-python #96) asks for an opt-in
+setting that makes the helper take a fresh token whenever it opens a connection. This entry is that proposal as its
+pull request built it (mercury-python #97, with a design spec,
+`draft-design-specs/llm-helper-store-workload-identity.md` in that repository) and as the review of the pull request
+amended it.
+
+One setting for each store names how it signs in: `llm.transcript.redis.auth` and `llm.transcript.audit.postgres.auth`
+take `password` - the default, and the behaviour of today - or the name of a *token source*. A token source is a
+function that turns the process's identity into a token for one store. The stores know a user and a token, never the
+cloud that made it: the helper keeps one token for a store, renews it a minute before it expires, and gives every new
+connection the current one - through the Redis client's credential provider, and through the PostgreSQL pool's
+connection settings given as a function. A server checks a token when a connection opens, so an open connection
+outlives its token. With a token source set, the helper stops at start, by the setting's name, for a store without a
+user to sign in as, a password beside the token, TLS switched off, a source it does not know, and whatever the source
+itself needs. A sign-in that Redis refuses is tried once more after one second with a new token, for a new connection
+and for one that a command opens again: the first sign-in to ElastiCache after a quiet period was seen refused once
+(`IAM Authentication service is not available.`) and the next accepted. PostgreSQL needs no retry of the helper's,
+since its pool tries a failed connection again and each attempt takes the current token. The helper writes no token to
+its log. The engines change nothing.
+
+The first source is `aws`: an IAM authentication token, presigned in the process with AWS Signature Version 4 from the
+AWS credential chain, with no network call, and valid for 15 minutes. For ElastiCache it is the request `connect` for
+the user on the replication group that `llm.transcript.redis.aws.cache` names; for RDS it is the SDK's own token for
+the host, the port and the user. A token is signed for the region its store runs in: the store's own `aws.region` key,
+else `llm.aws.region`, the region of the Bedrock calls, else the environment's. The SDK is an optional install (the
+`aws` extra, boto3), and a 503 names it when it is missing. In the account, the user is one the store knows as signing
+in through IAM, and the process's role is allowed `elasticache:Connect` or `rds-db:connect` on it: the role decides
+which user a process may become, and the store decides what that user may do.
+
+What a decision would commit the project to: the `auth` key and its values as part of the contract of both packs'
+helpers, with the same settings and the same messages; a seam in which another cloud is a source function and an
+optional install, never a change to a store; one cloud SDK for each source as an optional dependency of a pack's
+helper; TLS as a condition of every token sign-in; a refusal at start for every setting of it; a sign-in retry that is
+bounded at one; and health checks of the two stores that exercise the token sign-in, because they use each store's own
+client.
+
+**Options.** (A) A token source named for each store - proposed. (B) A stored password from a secrets manager, handed
+to the helper through the environment - it stays the default for a deployment without a workload identity; not taken
+as the answer, because the password is still created, rotated and delivered to every copy, and a leaked one works
+until it is rotated. (C) Client certificates - rejected: not every managed store offers them (ElastiCache does not),
+and the certificate's key is a stored secret with a password's rotation work. (D) A sign-in proxy beside the helper,
+such as the Cloud SQL Auth Proxy or RDS Proxy - rejected: one more component for each store and cloud, and RDS Proxy
+still expects a token or a password from its client. (E) A token set as the password and renewed by a restart -
+rejected: the first connection after the token expires fails. OpenID Connect is not an option of its own: no store
+takes such a token, and where a platform uses one - a Kubernetes service account exchanged for cloud credentials - the
+exchange is the SDK's, before the helper asks for a token.
+
+The open questions for the review, each with the proposal's answer where it has one:
+
+1. Is one `auth` key for each store, naming a source, the right shape? Proposed: yes.
+2. May the first change build AWS alone? Proposed: yes; a test registers a made-up source and signs in to both stores
+   with it.
+3. Google Cloud and Azure: each as a change of its own, with its extra and its tests. Azure Cache for Redis needs
+   `AUTH` with a new token on every open connection before the old token expires, which the seam does not do.
+   ElastiCache closes a connection that signed in through IAM after 12 hours, and the client then connects again.
+4. The Node.js helper: the same settings and messages, through node-redis's credentials provider and `pg`'s password
+   given as a function, with the start-up refusals as cases of a shared vector file.
+5. The engines' own Redis and PostgreSQL connections (`redis-connection`, `minigraph-state-redis`,
+   `reactive-postgres`): whether they follow, so that one deployment signs in the same way everywhere.
+6. A verified connection: `ssl: true` for PostgreSQL is `sslmode=require`, which encrypts and does not verify the
+   server's certificate, and redis-py 5 does not check the host name unless it is told to. Both hold for a password
+   today. Whether a token source should ask for more is not proposed here.
+7. ElastiCache Serverless is not covered: its token carries one more parameter, and it offers a cluster endpoint only,
+   which the helper's single-server client cannot use.
+8. Where a pack's design spec lives: the pull request adds a `draft-design-specs` folder to the Python pack, and the
+   helper's earlier specs are in this repository's.
+
+**Resolution.** Open - round 1 raised 2026-12-16 from mercury-python #96, a contributor's proposal of 2026-12-01, and
+from the design spec in mercury-python #97, on the maintainer's word ("create a RFC from the design specs"). Nothing
+is ruled: every answer above is the proposal's. **Step 1 is built and in review** as mercury-python #97: the seam, the
+source `aws`, the retry, the README section, the sample configuration and `tests/test_llm_store_auth.py`. The review
+of 2026-12-16 is on the pull request. It found the default path unchanged and the token forms right - the ElastiCache
+token equals the SDK's own presign - and three defects: the retry did not reach a connection that a command opens
+again, which redis-py opens through a second method from version 6; the RDS signer kept a client made when the store
+was built, so a helper that started before the credential chain had credentials never signed a token after; and a
+store's token was signed for the region of the Bedrock calls, with no setting for a store in another region. Each has
+a fix with a test that fails without it, pushed to the pull request's branch on 2026-12-16; the store's own
+`aws.region` key in the proposal above is the third. The pull request's text reports a run of the build in a
+deployment on Amazon EKS, both stores signed in with the workload's role; a live drive of the project's own is not
+done. **Build order, the maintainer's word of 2026-12-16** ("once python PR is merged, proceed to the node twin"): the
+Python pack first, then the Node twin with the shared vector cases. The build order is the only direction given so
+far: the eight questions wait for their rulings.
+
+---
+
 ## RFC-0019 — Credentials and personal data in the application log: what the engines write, what the engine masks as a best effort, and what stays the application's design
 **Status:** Promoted → ADR-0040 · **Raised:** 2026-12-01 · **Serves:** vision-mercury-composable · **Thread:** `log-credential-hardening`
 <!-- id: rfc-0019 | status: promoted | thread: log-credential-hardening -->
