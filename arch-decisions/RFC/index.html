@@ -2419,6 +2419,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rfc-0020-the-llm-helpers-stores-sign-in-with-the-workloads-identity-a-short-lived-token-from-a-token-source-in-place-of-a-stored-password-aws-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RFC-0020 — The LLM helper's stores sign in with the workload's identity: a short-lived token from a token source in place of a stored password, AWS first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rfc-0019-credentials-and-personal-data-in-the-application-log-what-the-engines-write-what-the-engine-masks-as-a-best-effort-and-what-stays-the-applications-design" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3616,6 +3627,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rfc-0020-the-llm-helpers-stores-sign-in-with-the-workloads-identity-a-short-lived-token-from-a-token-source-in-place-of-a-stored-password-aws-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RFC-0020 — The LLM helper's stores sign in with the workload's identity: a short-lived token from a token source in place of a stored password, AWS first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rfc-0019-credentials-and-personal-data-in-the-application-log-what-the-engines-write-what-the-engine-masks-as-a-best-effort-and-what-stays-the-applications-design" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3880,6 +3902,96 @@ default token cost, the same footing as <code>ADR.md</code>).</p>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>**Options.** The alternatives on the table, with their trade-offs.
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>**Resolution.** Empty while open; `Promoted → ADR-NNNN (date)` or `Withdrawn (date): &lt;reason&gt;`.
 </code></pre></div>
+<hr />
+<h2 id="rfc-0020-the-llm-helpers-stores-sign-in-with-the-workloads-identity-a-short-lived-token-from-a-token-source-in-place-of-a-stored-password-aws-first">RFC-0020 — The LLM helper's stores sign in with the workload's identity: a short-lived token from a token source in place of a stored password, AWS first<a class="headerlink" href="#rfc-0020-the-llm-helpers-stores-sign-in-with-the-workloads-identity-a-short-lived-token-from-a-token-source-in-place-of-a-stored-password-aws-first" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-12-16 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>llm-store-token-sign-in</code></p>
+<!-- id: rfc-0020 | status: open | thread: llm-store-token-sign-in -->
+
+<p><strong>Proposal.</strong> The LLM helper has two stores: the transcript store on Redis, which holds a conversation while an agent
+loop runs (ADR-0033), and the transcript audit store on PostgreSQL, which records every model turn (ADR-0035). Each
+signs in with a fixed password from its settings. A fixed password has to be created, stored, rotated and handed to
+every copy of the helper. A deployment in a cloud already gives the process an identity - a pod's role, a task role, a
+managed identity - and the helper on Amazon Bedrock already signs its model calls with it. Each major cloud's managed
+Redis-compatible store and managed PostgreSQL accept a short-lived token made from that identity in place of the
+password: Amazon ElastiCache and Amazon RDS, Memorystore and Cloud SQL on Google Cloud, Azure Cache for Redis and
+Azure Database for PostgreSQL. A token cannot be set as the password, because it lasts between 15 minutes and an hour
+and the first connection after that would fail. A contributor's proposal (mercury-python #96) asks for an opt-in
+setting that makes the helper take a fresh token whenever it opens a connection. This entry is that proposal as its
+pull request built it (mercury-python #97, with a design spec,
+<code>draft-design-specs/llm-helper-store-workload-identity.md</code> in that repository) and as the review of the pull request
+amended it.</p>
+<p>One setting for each store names how it signs in: <code>llm.transcript.redis.auth</code> and <code>llm.transcript.audit.postgres.auth</code>
+take <code>password</code> - the default, and the behaviour of today - or the name of a <em>token source</em>. A token source is a
+function that turns the process's identity into a token for one store. The stores know a user and a token, never the
+cloud that made it: the helper keeps one token for a store, renews it a minute before it expires, and gives every new
+connection the current one - through the Redis client's credential provider, and through the PostgreSQL pool's
+connection settings given as a function. A server checks a token when a connection opens, so an open connection
+outlives its token. With a token source set, the helper stops at start, by the setting's name, for a store without a
+user to sign in as, a password beside the token, TLS switched off, a source it does not know, and whatever the source
+itself needs. A sign-in that Redis refuses is tried once more after one second with a new token, for a new connection
+and for one that a command opens again: the first sign-in to ElastiCache after a quiet period was seen refused once
+(<code>IAM Authentication service is not available.</code>) and the next accepted. PostgreSQL needs no retry of the helper's,
+since its pool tries a failed connection again and each attempt takes the current token. The helper writes no token to
+its log. The engines change nothing.</p>
+<p>The first source is <code>aws</code>: an IAM authentication token, presigned in the process with AWS Signature Version 4 from the
+AWS credential chain, with no network call, and valid for 15 minutes. For ElastiCache it is the request <code>connect</code> for
+the user on the replication group that <code>llm.transcript.redis.aws.cache</code> names; for RDS it is the SDK's own token for
+the host, the port and the user. A token is signed for the region its store runs in: the store's own <code>aws.region</code> key,
+else <code>llm.aws.region</code>, the region of the Bedrock calls, else the environment's. The SDK is an optional install (the
+<code>aws</code> extra, boto3), and a 503 names it when it is missing. In the account, the user is one the store knows as signing
+in through IAM, and the process's role is allowed <code>elasticache:Connect</code> or <code>rds-db:connect</code> on it: the role decides
+which user a process may become, and the store decides what that user may do.</p>
+<p>What a decision would commit the project to: the <code>auth</code> key and its values as part of the contract of both packs'
+helpers, with the same settings and the same messages; a seam in which another cloud is a source function and an
+optional install, never a change to a store; one cloud SDK for each source as an optional dependency of a pack's
+helper; TLS as a condition of every token sign-in; a refusal at start for every setting of it; a sign-in retry that is
+bounded at one; and health checks of the two stores that exercise the token sign-in, because they use each store's own
+client.</p>
+<p><strong>Options.</strong> (A) A token source named for each store - proposed. (B) A stored password from a secrets manager, handed
+to the helper through the environment - it stays the default for a deployment without a workload identity; not taken
+as the answer, because the password is still created, rotated and delivered to every copy, and a leaked one works
+until it is rotated. (C) Client certificates - rejected: not every managed store offers them (ElastiCache does not),
+and the certificate's key is a stored secret with a password's rotation work. (D) A sign-in proxy beside the helper,
+such as the Cloud SQL Auth Proxy or RDS Proxy - rejected: one more component for each store and cloud, and RDS Proxy
+still expects a token or a password from its client. (E) A token set as the password and renewed by a restart -
+rejected: the first connection after the token expires fails. OpenID Connect is not an option of its own: no store
+takes such a token, and where a platform uses one - a Kubernetes service account exchanged for cloud credentials - the
+exchange is the SDK's, before the helper asks for a token.</p>
+<p>The open questions for the review, each with the proposal's answer where it has one:</p>
+<ol>
+<li>Is one <code>auth</code> key for each store, naming a source, the right shape? Proposed: yes.</li>
+<li>May the first change build AWS alone? Proposed: yes; a test registers a made-up source and signs in to both stores
+   with it.</li>
+<li>Google Cloud and Azure: each as a change of its own, with its extra and its tests. Azure Cache for Redis needs
+   <code>AUTH</code> with a new token on every open connection before the old token expires, which the seam does not do.
+   ElastiCache closes a connection that signed in through IAM after 12 hours, and the client then connects again.</li>
+<li>The Node.js helper: the same settings and messages, through node-redis's credentials provider and <code>pg</code>'s password
+   given as a function, with the start-up refusals as cases of a shared vector file.</li>
+<li>The engines' own Redis and PostgreSQL connections (<code>redis-connection</code>, <code>minigraph-state-redis</code>,
+   <code>reactive-postgres</code>): whether they follow, so that one deployment signs in the same way everywhere.</li>
+<li>A verified connection: <code>ssl: true</code> for PostgreSQL is <code>sslmode=require</code>, which encrypts and does not verify the
+   server's certificate, and redis-py 5 does not check the host name unless it is told to. Both hold for a password
+   today. Whether a token source should ask for more is not proposed here.</li>
+<li>ElastiCache Serverless is not covered: its token carries one more parameter, and it offers a cluster endpoint only,
+   which the helper's single-server client cannot use.</li>
+<li>Where a pack's design spec lives: the pull request adds a <code>draft-design-specs</code> folder to the Python pack, and the
+   helper's earlier specs are in this repository's.</li>
+</ol>
+<p><strong>Resolution.</strong> Open - round 1 raised 2026-12-16 from mercury-python #96, a contributor's proposal of 2026-12-01, and
+from the design spec in mercury-python #97, on the maintainer's word ("create a RFC from the design specs"). Nothing
+is ruled: every answer above is the proposal's. <strong>Step 1 is built and in review</strong> as mercury-python #97: the seam, the
+source <code>aws</code>, the retry, the README section, the sample configuration and <code>tests/test_llm_store_auth.py</code>. The review
+of 2026-12-16 is on the pull request. It found the default path unchanged and the token forms right - the ElastiCache
+token equals the SDK's own presign - and three defects: the retry did not reach a connection that a command opens
+again, which redis-py opens through a second method from version 6; the RDS signer kept a client made when the store
+was built, so a helper that started before the credential chain had credentials never signed a token after; and a
+store's token was signed for the region of the Bedrock calls, with no setting for a store in another region. Each has
+a fix with a test that fails without it, pushed to the pull request's branch on 2026-12-16; the store's own
+<code>aws.region</code> key in the proposal above is the third. The pull request's text reports a run of the build in a
+deployment on Amazon EKS, both stores signed in with the workload's role; a live drive of the project's own is not
+done. <strong>Build order, the maintainer's word of 2026-12-16</strong> ("once python PR is merged, proceed to the node twin"): the
+Python pack first, then the Node twin with the shared vector cases. The build order is the only direction given so
+far: the eight questions wait for their rulings.</p>
 <hr />
 <h2 id="rfc-0019-credentials-and-personal-data-in-the-application-log-what-the-engines-write-what-the-engine-masks-as-a-best-effort-and-what-stays-the-applications-design">RFC-0019 — Credentials and personal data in the application log: what the engines write, what the engine masks as a best effort, and what stays the application's design<a class="headerlink" href="#rfc-0019-credentials-and-personal-data-in-the-application-log-what-the-engines-write-what-the-engine-masks-as-a-best-effort-and-what-stays-the-applications-design" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Promoted → ADR-0040 · <strong>Raised:</strong> 2026-12-01 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>log-credential-hardening</code></p>
