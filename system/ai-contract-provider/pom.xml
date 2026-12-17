@@ -127,6 +127,7 @@
                 <includes>
                     <include>index.md</include>
                     <include>arch-decisions/ADR.md</include>
+                    <include>arch-decisions/ARCHIVE.md</include>
                     <include>arch-decisions/RFC.md</include>
                     <include>guides/**</include>
                     <include>test-reports/agent-loop-trace-lineage.md</include>

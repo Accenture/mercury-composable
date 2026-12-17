@@ -62,6 +62,20 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    the same form, are now one row that names the schemes. The literal forms stay where the rule is tested, in
    the shared vector file `mask-url-vectors.json`, which is unchanged. Nothing in a shipped module changed.
 
+### Documentation
+
+1. **The ADR ledger lists only the decisions in force; superseded entries move to `docs/arch-decisions/ARCHIVE.md`.**
+   ADR-0030, ADR-0025 and ADR-0024, each superseded by a later ADR, moved from `ADR.md` to a new `ARCHIVE.md`
+   beside it, whole. The ledger now holds 38 entries, all in force. The links between the two files are repaired
+   in both directions: each moved entry's `Superseded by` link points into the ledger, and the `Supersedes:`
+   links of ADR-0041, ADR-0037 and ADR-0034 point into the archive. ADR-0027, ADR-0011 and ADR-0010 stay: each
+   is accepted, and a later ADR only amends or extends it. This is the ledger rule of agent-memory v4.43.0, which
+   that upgrade left open here. **The AI contract snapshot carries the archive.** The ledger is packaged into the
+   snapshot, whose build fails on a relative link to a page it does not carry, so `ARCHIVE.md` is added in the
+   three places that enumerate the snapshot's files outside `docs/guides/**`: the `ai-contract-provider` pom
+   include set, `skill/files.list` and `SkillSnapshotTest`'s fixed extras. It is also in the site navigation and
+   in `llms.txt`. The snapshot holds one more file. No decision text changed, and no behaviour changed.
+
 ---
 ## Version 4.12.33, 12/10/2026
 
