@@ -16,14 +16,14 @@
         <link rel="prev" href="../../guides/service-mesh/">
       
       
-        <link rel="next" href="../RFC/">
+        <link rel="next" href="../ARCHIVE/">
       
       
         
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../css/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2254,6 +2254,8 @@
       
         
       
+        
+      
     
     
     
@@ -2471,6 +2473,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHIVE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR Archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3591,8 +3621,10 @@ formalizes via a <code>formalizes:</code> pointer, and each such constraint carr
 read path.</p>
 <p>Entries are listed <strong>newest first</strong>. Numbering is monotonic and entries are <strong>never
 deleted</strong>: a decision that no longer holds is marked <em>Superseded</em> (replaced by a newer
-ADR) or <em>Deprecated</em> (no longer relevant), with its text left in place. ADR-0001 is the
-foundational decoupling decision; the rest build on it.</p>
+ADR) or <em>Deprecated</em> (no longer relevant) and moves, whole, to <a href="../ARCHIVE/"><code>ARCHIVE.md</code></a>.
+This ledger lists only the decisions in force; a gap in its numbering is an entry in the
+archive (agent-memory v4.43.0). ADR-0001 is the foundational decoupling decision; the
+rest build on it.</p>
 <p><strong>Only decisions are entered here.</strong> This ledger is an immutable journey of what the
 project decided, so an entry is written when a decision is <em>accepted</em> — never before. Work
 still under consideration is raised in <a href="../RFC/"><code>RFC.md</code></a> as <code>RFC-NNNN</code> — the proposal
@@ -3610,7 +3642,7 @@ the source of truth in case of ambiguity. The narrative design reasoning behind 
 in that ADR's own <em>Rationale</em> section.</p>
 <hr />
 <h2 id="adr-0041">ADR-0041 — The event loop never waits for a route: each service route's messaging is independent, on its own mailbox, dispatch thread and file FIFO<a class="headerlink" href="#adr-0041" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-12-10 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> event-loop-never-waits-for-a-route · <strong>Supersedes:</strong> <a href="#adr-0024">ADR-0024</a></p>
+<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-12-10 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> event-loop-never-waits-for-a-route · <strong>Supersedes:</strong> <a href="../ARCHIVE/#adr-0024">ADR-0024</a></p>
 <!-- id: adr-0041 | status: accepted | supersedes: adr-0024 -->
 
 <p><strong>Abstract.</strong> Every service route has a messaging path of its own: a mailbox without a limit, to which the Vert.x
@@ -4058,7 +4090,7 @@ design spec is <code>draft-design-specs/hot-deploy-undeploy-graph-sets.md</code>
 Vision's governance lifecycle: graph models promote to production as standard endpoints, now without a restart.</p>
 <hr />
 <h2 id="adr-0037">ADR-0037 — The mini-scheduler picks one instance by the state resolver's conditional claim and one site by the environment store; <code>leader.election</code> over a service mesh is retired<a class="headerlink" href="#adr-0037" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-11-20 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> scheduler-resolver-conditional-claim · <strong>Supersedes:</strong> <a href="#adr-0030">ADR-0030</a></p>
+<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-11-20 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> scheduler-resolver-conditional-claim · <strong>Supersedes:</strong> <a href="../ARCHIVE/#adr-0030">ADR-0030</a></p>
 <!-- id: adr-0037 | status: accepted | supersedes: adr-0030 -->
 
 <p><strong>Abstract.</strong> At every scheduled point the mini-scheduler answers two questions with two functions the application provides:
@@ -4294,7 +4326,7 @@ agent's own knowledge graph (RFC-0013): the transcript store holds a turn, the a
 was said, the graph holds what was learned.</p>
 <hr />
 <h2 id="adr-0034">ADR-0034 — A <code>DECIMAL</code> result carries at most a configured number of decimal places: an application default and a node-level <code>precision</code><a class="headerlink" href="#adr-0034" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-11-17 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> decimal-result-precision-limit · <strong>Supersedes:</strong> <a href="#adr-0025">ADR-0025</a></p>
+<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-11-17 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> decimal-result-precision-limit · <strong>Supersedes:</strong> <a href="../ARCHIVE/#adr-0025">ADR-0025</a></p>
 <!-- id: adr-0034 | status: accepted | supersedes: adr-0025 -->
 
 <p><strong>Abstract.</strong> The result of a <code>graph.math</code> <code>DECIMAL:</code> statement carries at most a configured number of
@@ -4545,62 +4577,6 @@ json-smart directly declares them itself. The next version sweep covers one more
 <code>json-path-boot-bom-override</code> thread closed as moot. Deferred: a compiled-query cache on the Rust engine (it re-parses and re-converts
 the state on every lookup), and aligning the two engines' brace scans outside <code>$</code> sources (a nested <code>{model.{model.k}}</code>), which predate
 this decision.</p>
-<hr />
-<h2 id="adr-0030">ADR-0030 — The mini-scheduler's active environment: one site of an active-active deployment runs the jobs, decided by a data store read at every scheduled point<a class="headerlink" href="#adr-0030" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Superseded by <a href="#adr-0037">ADR-0037</a> (2026-11-20: the active environment stands there unchanged; the leader election that this entry's context and decision name as a mechanism was retired) · <strong>Date:</strong> 2026-10-09 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> scheduler-active-environment-store</p>
-<!-- id: adr-0030 | status: superseded | superseded-by: adr-0037 -->
-
-<p><strong>Abstract.</strong> A scheduler deployed in two sites, Production and DR, active-active, fires its jobs in one of them. The application
-property <code>scheduler.environment</code> names the instance's own environment (default <code>prod</code>); the <strong>active environment</strong> - the one whose
-scheduler runs the jobs - lives in a data store the application provides through the function named by <code>scheduler.environment.store</code>
-(default route <code>v1.environment.store</code>), read at every scheduled point before a job runs. An instance whose environment is the active
-one is active; any other stands by: a scheduled job is skipped with one log line, and an operator's manual run is still honoured. The
-operations team moves the active environment around a maintenance window through the application's REST endpoint, which writes the
-store, so one call moves every instance of every site and a pod restart changes nothing. Proposed as RFC-0008 in <a href="../RFC/"><code>RFC.md</code></a>
-from Eric's problem statement of 2026-10-09, delivered the same day in PR #539 (squash <code>74212b1e</code>) and accepted on 2026-10-09.</p>
-<p><strong>Context.</strong> A field installation runs the scheduler in Production and DR active-active. The DR scheduler fires the same jobs, whose
-flows publish to the DR Kafka cluster, and the DR applications - which must stay idle while Production is up - consume them:
-unintended side effects in an event-driven design where only the Production cluster is meant to carry traffic. The module's two
-existing mechanisms are single-site: <code>leader.election</code> picks one instance inside a service mesh, and the state resolver dedupes job
-runs inside one state store. Neither spans two sites with two Kafka clusters, so the decision needs a notion the sites share.</p>
-<p><strong>Decision.</strong></p>
-<ul>
-<li><strong>A declared environment, one property.</strong> <code>scheduler.environment</code> names this instance's environment, one word of letters, digits,
-  hyphens and underscores (<code>${ENV_NAME:prod}</code> in a deployment), compared case-insensitively with the active environment.
-  (Amended 2026-10-23: the key is <code>scheduler.environment.name</code>, so <code>scheduler.environment</code> is the parent of both settings. A
-  key cannot be both a value and a parent, and the name was lost beside <code>scheduler.environment.store</code>. The old key is still
-  read when it stands alone.) The property is not <code>app.env</code>, which already selects the Playground's dev mode (<code>@OptionalService("app.env=dev")</code>): a Layer 3
-  application that also schedules jobs must be able to be in dev mode and count as Production at once.</li>
-<li><strong>The store is the source of truth, and there is no second origin.</strong> The active environment is read from the store at every
-  scheduled point, before a job runs; a first draft's <code>scheduler.active.environment</code> property was dropped at review (Eric,
-  2026-10-09), because a startup value beside a store is a question the operator has to answer. Until an operator sets a value the
-  active environment is <code>prod</code>, so an unconfigured installation runs as before; the last value read is kept only as the fallback for
-  a store that fails to answer, and the failure is logged. When no store function is registered, the value lives in memory only and
-  the scheduler warns at startup.</li>
-<li><strong>The store contract is two messages.</strong> Header <code>type=get</code> answers the persisted name as text, empty when none was set yet; header
-  <code>type=set</code> with <code>environment</code> and <code>operator</code> persists the name and answers <code>true</code>. The application implements it against its own
-  database or distributed cache; the scheduler example's file-backed <code>EnvironmentStore</code> is the template, in the shape of its sample
-  <code>StateResolver</code>. <code>scheduler.environment.store</code> names another route.</li>
-<li><strong>Standby skips at execution, not at scheduling.</strong> Quartz keeps firing; the job executor reads the store, compares, and either
-  runs the job's normal path (leader election or the state resolver, then the job) or skips it with one log line (<code>Standby: job
-  demo-task skipped - the active environment is prod, this instance is DR</code>). A switch takes effect at the next trigger with no
-  restart, and the trace shows the skipped firing.</li>
-<li><strong>An operator's manual run is honoured on a standby instance,</strong> because it is explicit; the log says it ran on a standby instance.</li>
-<li><strong>The switch is the application's REST endpoint.</strong> The module exposes <code>ActiveEnvironment</code> (status, refresh, activate); the
-  application wires the endpoint through rest.yaml, as the example does with <code>GET</code>/<code>POST /api/scheduler/environment</code> and the body
-  <code>{"active": "DR", "operator": "..."}</code>. Activate persists first, then updates memory, and refuses a malformed name.</li>
-</ul>
-<p><strong>Alternatives.</strong> (b) <em>Pause the Quartz scheduler on standby:</em> no trigger log, and a resume races the first firings. (c) <em>Reuse
-<code>app.env</code>:</em> collides with dev mode. (d) <em>Keep the value in memory per instance:</em> the dashboard's one call reaches one instance behind
-a load balancer, and a pod restart resets it; rejected by Eric. (e) <em>Extend the state resolver's contract with the environment:</em>
-changes a contract the field has implemented for job state; a separate function keeps the two concerns apart. (f) <em>A startup property
-beside the store:</em> two origins; dropped at review.</p>
-<p><strong>Consequences.</strong> The module is committed to the property, the store contract and its default route, skip-at-execution and the
-honoured manual run; pinned by the claim <code>scheduler-active-environment-standby</code>. A scheduler that sets no environment runs as
-before. Every scheduled point now costs one request to the store, bounded by a five-second timeout with the last value as fallback;
-an application that wants the switch to survive restarts must implement the store, and one that registers none runs the module as
-it always did, with a warning. The Rust port has no scheduler, and the language packs are not involved. Deferred: a built-in store
-over the framework's own key-value extensions, and a per-job override of the environment rule.</p>
 <hr />
 <h2 id="adr-0029">ADR-0029 — The graph contract: a <code>schema</code> on the root and end nodes, discovered and declared, validated at the root by an assumed step, and served as OpenAPI 3.0 on demand<a class="headerlink" href="#adr-0029" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-10-09 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> graph-contract-by-declaration</p>
@@ -4931,115 +4907,6 @@ records in the manifest, and a <strong>graph-set loader</strong> — the package
 none, define precedence against <code>graph.model.automation</code> manifests and check that <code>graph_id</code> names a packed graph — to be raised
 as its own RFC.</p>
 <hr />
-<h2 id="adr-0025">ADR-0025 — Exact decimal arithmetic is a <code>DECIMAL:</code> statement in <code>graph.math</code>, with canonical strings at rest<a class="headerlink" href="#adr-0025" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Superseded by <a href="#adr-0034">ADR-0034</a> (2026-11-17: the "no application default" clause; the statement, the exact arithmetic, the canonical strings and the comparison rule stand there unchanged) · <strong>Date:</strong> 2026-09-30 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> decimal-statement-exact-arithmetic</p>
-<!-- id: adr-0025 | status: superseded | superseded-by: adr-0034 -->
-
-<p><strong>Abstract.</strong> <code>graph.math</code> gains a <code>DECIMAL: var -&gt; expression</code> statement, the high-precision
-<code>COMPUTE:</code>. It evaluates with exact decimal arithmetic (<code>BigDecimal</code> in flight) and stores the
-result at <code>{node}.result.{var}</code> as a <strong>canonical decimal string</strong>: plain notation, the computed
-scale kept, a zero of any scale written <code>"0"</code>. Rounding is always explicit —
-<code>round(x, scale, mode)</code> with one of seven named modes; <code>/</code> is exact when it terminates and
-otherwise uses a fixed 34-digit HALF_EVEN context; operations that cannot be exact (<code>sqrt</code>, <code>log</code>,
-trigonometry, <code>random()</code>, <code>PI</code>, <code>E</code>) are refused by name at run time. <code>COMPUTE:</code> keeps its
-meaning. There is no graph-level mode, no application default and no <code>CompileGraph</code> check:
-exactness is declared statement by statement, the way <code>CONDITION:</code> declares a boolean. Shipped in
-PR #471 (Java <code>graph.math</code>); the <code>f:decimal*</code> plugins and the Rust twin follow against the same
-shared conformance vectors. Proposed and revised as RFC-0001 in <a href="../RFC/"><code>RFC.md</code></a>.</p>
-<p><strong>Context.</strong> Knowledge graphs are a natural home for financial rules, where money and rate math
-must be exact and reproducible across runs and engines. Every numeric path was an IEEE double or
-a <code>long</code> (<code>0.1 + 0.2</code> gave <code>0.30000000000000004</code>; <code>f:div(7, 2)</code> gave <code>3</code>). The earlier ruling
-(2026-09-25) was that exact-decimal money belongs in a <code>graph.task</code> function and <code>BigDecimal</code>
-stays out of the dialect. That keeps the math package minimal but hides the formulas in code,
-while the point of a knowledge graph is that the product owner reads and certifies the rules on
-the graph. This decision reopens that ruling deliberately and <strong>supersedes its decimal half</strong>;
-its other rulings (typed, finite <code>COMPUTE</code>; booleans never numbers) stand.</p>
-<p><strong>Decision.</strong> Three findings from reading the code fixed the shape. (1) <code>graph.math</code> renders each
-<code>{selector}</code> into the statement text before parsing it, so the evaluator sees literals and never
-a Java type — the read rule lives in the evaluator. (2) The state machine does not keep Java
-types across <code>graph.suspend</code>, <code>graph.resume</code> or any event hop (a <code>BigDecimal</code> comes back a string,
-a small <code>Long</code> an <code>Integer</code>), so a decimal is stored as its canonical string and is the same
-before and after. (3) A graph-level mode would carry the result type and a place to declare
-exactness, which a statement-level tag does with nothing to configure and nothing to mix.
-Consequent rules:</p>
-<ul>
-<li><strong>Numeric strings compare as numbers</strong> in <code>== != &lt; &lt;= &gt; &gt;=</code> everywhere (<code>COMPUTE:</code>, <code>IF</code>,
-  <code>CONDITION</code>, <code>DECIMAL:</code>), exactly: <code>'200' == 200</code>; two distinct 20-digit ids never collapse into
-  equal numbers. A READ item: a graph that compared numeric-looking strings as text changes.</li>
-<li><strong>A <code>Double</code> operand is accepted</strong> through the shortest decimal text it prints as, at its
-  minimal scale. This is lenient by decision and <strong>declared in the guide, not enforced</strong>: a double
-  already computed in floating point is only as exact as that computation, so sending money as
-  strings is a conscious choice, and <code>f:validate</code> asserts it.</li>
-<li><strong>Parity is enforced by shared test vectors</strong> (151 in the first delivery) run in every
-  executing engine, beside the drift-tested claims registry.</li>
-<li><strong><code>BigDecimal</code> is never added to <code>COMPUTE:</code>'s value model</strong>, and never travels as a JSON or
-  MsgPack number.</li>
-</ul>
-<p><strong>Alternatives.</strong> (a) the <code>DECIMAL:</code> statement — chosen. (b) Replace double with decimal
-everywhere: changes every result's type and rendering. (c) A decimal function library for
-<code>graph.task</code> — the prior ruling: no engine change, but formulas become opaque code and each
-adopter reinvents rounding and serialization. (d) Fixed-point integer minor units: awkward for
-rates, percentages and mixed currency scales, and division still needs a rounding policy.
-(e) A graph-level <code>numeric: decimal</code> mode: zero compatibility risk, but more to configure and a
-mixed-mode limit between graphs that <code>CompileGraph</code> cannot see. (f) Type-directed arithmetic with
-nothing declared: a graph passing numeric strings into arithmetic would flip from a number to a
-string result.</p>
-<p><strong>Consequences.</strong> Every executing engine is committed to one written decimal specification
-(statement, result scales, division context, rounding modes, canonical string form, strings at
-rest, comparison rule) and to the shared vector file maintained in lock-step. The math package is
-no longer minimal in the sense of the 2026-09-25 ruling; money that needs exact decimal
-arithmetic or a stated rounding mode now belongs in a <code>DECIMAL:</code> statement, and a <code>graph.task</code>
-function remains for what a statement cannot express. The dialect <code>round</code> was aligned to half up,
-away from zero, the same as <code>f:round</code> (PR #472), closing the side finding. Open follow-ups: the
-<code>f:decimal*</code> plugin family, the Rust twin (an arbitrary-precision crate; <code>bigdecimal</code> is the
-candidate). The <code>mercury-python</code> and <code>mercury-nodejs</code> language packs need no engine change: they serve functions to a Java or Rust application over Event-over-HTTP and never evaluate a statement or a plugin.</p>
-<hr />
-<h2 id="adr-0024">ADR-0024 — The elastic queue spills to a dependency-free file FIFO, and that choice sets the dispatch model<a class="headerlink" href="#adr-0024" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Superseded by <a href="#adr-0041">ADR-0041</a> (2026-12-10: the file FIFO as the only spill store and dispatch off the event loop on a virtual thread per route stand there unchanged; the bounded mailbox, whose consumer waited on the event loop when it was full, is replaced by a hand-off that never waits) · <strong>Date:</strong> 2026-09-16 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> elastic-queue-file-store</p>
-<!-- id: adr-0024 | status: superseded | superseded-by: adr-0041 -->
-
-<p><strong>Abstract.</strong> Every route's back-pressure overflow buffer (<code>ElasticQueue</code>) holds the
-first 20 events in memory and spills the overflow to a <strong>per-route sequence of
-append-only segment files</strong> under the temp directory (<code>FileElasticStore</code>), with a segment
-deleted as soon as it is fully read. The spill tier is transient — nothing survives a
-restart — and carries no third-party dependency. The Berkeley DB JE store that preceded
-it, and the <code>elastic.queue.store</code> switch that selected between them, are <strong>retired</strong>
-(v4.12.10); so are the <code>deferred.commit.log</code> property and the <code>elastic.queue.cleanup</code>
-reserved route, which existed only to serve it. <code>ElasticStore</code> remains as the interface
-seam, now with a single implementation.</p>
-<p>The second half of this decision is the consequence that makes it architectural rather
-than an implementation detail: <strong>because the file store's blocking I/O parks a virtual
-thread instead of pinning its carrier, every route dispatches off the event loop on its
-own virtual thread.</strong> The Vert.x consumer enqueues to a bounded per-route mailbox and a
-per-route virtual thread runs the state machine and the spill I/O. There is one dispatch
-mode; the store and the dispatch model are not independently configurable.</p>
-<p><strong>Rationale.</strong> Berkeley DB worked and, on a <em>single isolated route</em>, benchmarked
-competitively — faster on some scenarios. That is precisely why the decision needed
-evidence beyond a microbenchmark. In a real multi-route service sharing one Vert.x event
-loop, a carrier-pinning store forces spill I/O to run <strong>inline on that shared loop</strong>, so a
-burst on one route inflates the tail latency of unrelated latency-sensitive routes. The
-measured comparison (retained at <code>benchmark/benchmark-reporter/analysis/</code>) showed +56%
-throughput, a ~47× better write p99.9, and stalls over 20 ms falling from 90 to 3 — but
-the decisive result was the mixed-workload probe, which isolates exactly the property a
-single-workload benchmark cannot reveal.</p>
-<p>Alternatives considered. <em>Keep both stores permanently</em> — rejected: two spill
-implementations, two dispatch modes, and a configuration combination
-(virtual threads + a pinning store) that had to be made unreachable by construction, all
-to preserve a fallback the field never needed. <em>Keep the switch but default to <code>file</code></em> —
-this was in fact the transitional state, carried deliberately through one field-canary
-period so installations could flip back with one property; it ended when no installation
-reported an ElasticQueue issue on the file store. <em>Make durability an option</em> — rejected
-as a category error: the buffer exists to absorb a slow consumer within one process
-lifetime, and a durable spill tier would imply replay semantics the event system does not
-offer.</p>
-<p>Consequences. platform-core sheds its <code>com.sleepycat:je</code> dependency, narrowing the
-dependency surface that field security scanning must clear. <code>ServiceQueue</code> loses its
-dual-mode branch. An application that still sets <code>elastic.queue.store</code> is unaffected in
-behaviour — the property is simply no longer read — because the value it would have
-selected is what now runs unconditionally. The remaining tunables are
-<code>elastic.queue.segment.size.bytes</code> and <code>elastic.queue.dispatch.mailbox.size</code>; the one
-measured blemish of the file store, a rare OS dirty-page-flush outlier, is removed by
-pointing the temp directory at tmpfs.</p>
 <h2 id="adr-0023">ADR-0023 — Claims-fixture gate: documentation behavior claims are drift-tested<a class="headerlink" href="#adr-0023" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-09-06 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> claims-fixture-gate</p>
 <!-- id: adr-0023 | status: accepted -->
@@ -5893,13 +5760,13 @@ wiring roles) and realized on the runtime of ADR-0002.</p>
         
         
           
-          <a href="../RFC/" class="md-footer__link md-footer__link--next" aria-label="Next: Requests for Comments (RFC)">
+          <a href="../ARCHIVE/" class="md-footer__link md-footer__link--next" aria-label="Next: ADR Archive">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Requests for Comments (RFC)
+                ADR Archive
               </div>
             </div>
             <div class="md-footer__button md-icon">
