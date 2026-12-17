@@ -1,5 +1,5 @@
 - [x] **Move the superseded ADRs to `docs/arch-decisions/ARCHIVE.md` — done 2026-12-17, on the maintainer's word
-  (PR PRNUM).** ADR-0030, ADR-0025 and ADR-0024 moved, whole; the links between the two files are repaired in both
+  (PR #742).** ADR-0030, ADR-0025 and ADR-0024 moved, whole; the links between the two files are repaired in both
   directions; the ledger lists 38 decisions in force (ADR-0027, ADR-0011 and ADR-0010 stay: accepted, and only
   amended or extended). The archive is carried in the AI contract snapshot — the pom include set,
   `skill/files.list`, `SkillSnapshotTest`'s fixed extras — and is in the site navigation and `llms.txt`.
