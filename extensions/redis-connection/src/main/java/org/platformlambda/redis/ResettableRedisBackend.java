@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -36,7 +37,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * The shared, multiplexed command connection of both topologies - <b>reset after a command timeout</b>.
+ * The shared, multiplexed command connection of both topologies - <b>reset after a command timeout, and
+ * after a {@code READONLY} reply</b>.
  * <p>
  * Lettuce reconnects a dropped connection on its own exponential backoff, capped at 30 seconds. After an
  * outage longer than that cap, a pod could serve up to ~30 s of command timeouts while {@code redis.health}
@@ -53,6 +55,19 @@ import java.util.function.Supplier;
  * more honest answer than waiting out another timeout; a connect attempt that just failed is not repeated
  * for {@value #CONNECT_RETRY_HOLD_MS} ms, so a burst of callers does not become a connect storm.
  * <p>
+ * <b>The second rule: a {@code READONLY} reply.</b> A regular Redis with replicas fails over by promoting a
+ * replica, and a managed service then moves its primary endpoint to it. Where the old primary stays up as a
+ * replica and this connection stays open - a planned failover, a role swap - every write on it is refused
+ * with {@code READONLY}, for as long as the connection lives; nothing times out, so the first rule never
+ * applies (live probe of 2026-12-18: 30 of 30 writes refused over 15 s). So a {@code READONLY} reply resets
+ * the connection too, and the blocking facade sends the refused command once more on the new connection,
+ * which is opened through the endpoint and so reaches the new primary. The server refused the command before
+ * running it, so nothing was written and sending it again cannot apply it twice. A connection that is
+ * younger than {@value #READ_ONLY_RESET_HOLD_MS} ms is kept: its endpoint still leads to the read-only
+ * server, and one reconnect per window is enough until the endpoint has moved. On the asynchronous facade
+ * the reply resets the connection and the caller sees the refusal, since a pipelined batch is the caller's
+ * to send again.
+ * <p>
  * Consumers capture {@link #commands()} / {@link #async()} once at construction. Both are stable facades that
  * resolve the live connection per call, so a captured {@code RedisClusterCommands} keeps working across
  * resets. The blocking facade sees its own timeouts; a caller that awaits pipelined futures itself (the
@@ -65,9 +80,16 @@ abstract class ResettableRedisBackend<V, C extends StatefulConnection<String, V>
     /** A failed connect attempt is not repeated within this window; callers get the recent failure. */
     static final long CONNECT_RETRY_HOLD_MS = 250;
     private static final long CONNECT_RETRY_HOLD_NANOS = TimeUnit.MILLISECONDS.toNanos(CONNECT_RETRY_HOLD_MS);
+    /** A connection younger than this is not reset by a READONLY reply: its endpoint has not moved yet. */
+    static final long READ_ONLY_RESET_HOLD_MS = 1000;
+    private static final long READ_ONLY_RESET_HOLD_NANOS = TimeUnit.MILLISECONDS.toNanos(READ_ONLY_RESET_HOLD_MS);
 
-    /** One connection and its consecutive-timeout count - replaced as a unit on reset. */
-    private record Slot<C>(C connection, AtomicInteger timeouts) {}
+    /** One connection, its consecutive-timeout count and when it was opened - replaced as a unit on reset. */
+    private record Slot<C>(C connection, AtomicInteger timeouts, long openedAt) {
+        Slot(C connection) {
+            this(connection, new AtomicInteger(), System.nanoTime());
+        }
+    }
 
     private final Supplier<C> opener;
     private final Function<C, RedisClusterCommands<String, V>> syncApi;
@@ -96,7 +118,7 @@ abstract class ResettableRedisBackend<V, C extends StatefulConnection<String, V>
         this.opener = opener;
         this.syncApi = syncApi;
         this.asyncApi = asyncApi;
-        this.slot.set(new Slot<>(opener.get(), new AtomicInteger()));
+        this.slot.set(new Slot<>(opener.get()));
         ClassLoader loader = getClass().getClassLoader();
         this.sync = (RedisClusterCommands<String, V>) Proxy.newProxyInstance(loader,
                 new Class<?>[] {RedisClusterCommands.class},
@@ -155,20 +177,55 @@ abstract class ResettableRedisBackend<V, C extends StatefulConnection<String, V>
             };
         }
         Slot<C> current = current();
+        try {
+            return send(current, method, args, blocking);
+        } catch (InvocationTargetException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            if (blocking && RedisFailure.isReadOnly(cause) && readOnly(current)) {
+                // the server refused the command before running it, so nothing was written: it is sent once
+                // more, on a new connection that is opened through the endpoint
+                return sendAgain(method, args);
+            }
+            if (blocking && RedisFailure.isTimeout(cause)) {
+                timedOut(current);
+            }
+            throw rethrow(cause);
+        }
+    }
+
+    /** Send one command on a connection; a reply on the blocking facade restarts its timeout count. */
+    private Object send(Slot<C> current, Method method, Object[] args, boolean blocking)
+            throws InvocationTargetException {
         Object target = blocking ? syncApi.apply(current.connection()) : asyncApi.apply(current.connection());
         try {
             Object result = method.invoke(target, args);
             if (blocking) {
                 // a reply arrived: the connection is answering, so the consecutive-timeout count restarts
                 current.timeouts().set(0);
+            } else if (result instanceof CompletionStage<?> reply) {
+                // an asynchronous reply is the caller's to await: a READONLY among them still resets the
+                // connection, so that the next command is sent to the new primary
+                reply.whenComplete((value, failure) -> {
+                    if (failure != null && RedisFailure.isReadOnly(failure)) {
+                        readOnly(current);
+                    }
+                });
             }
             return result;
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("Unable to invoke " + method.getName(), e);
+        }
+    }
+
+    /** The one further attempt after a READONLY reply, on the connection that the reset made room for. */
+    private Object sendAgain(Method method, Object[] args) {
+        Slot<C> fresh = current();
+        try {
+            return send(fresh, method, args, true);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
-            if (blocking && RedisFailure.isTimeout(cause)) {
-                timedOut(current);
+            if (RedisFailure.isTimeout(cause)) {
+                timedOut(fresh);
             }
             throw rethrow(cause);
         }
@@ -206,7 +263,7 @@ abstract class ResettableRedisBackend<V, C extends StatefulConnection<String, V>
             }
             lastConnectAttempt = System.nanoTime();
             try {
-                current = new Slot<>(opener.get(), new AtomicInteger());
+                current = new Slot<>(opener.get());
             } catch (RuntimeException e) {
                 lastConnectFailure.set(e);
                 throw e;
@@ -218,6 +275,34 @@ abstract class ResettableRedisBackend<V, C extends StatefulConnection<String, V>
         } finally {
             lock.unlock();
         }
+    }
+
+    /**
+     * The server of this connection answered {@code READONLY}: it has become a read-only replica.
+     *
+     * @return {@code true} when the connection is no longer the live one - reset here, or by another caller
+     *         that met the same reply - so that a command sent now goes out on a new connection;
+     *         {@code false} when the connection is too young to reset and stays
+     */
+    @SuppressWarnings("resource")   // the refused connection is released right here on reset
+    private boolean readOnly(Slot<C> failed) {
+        if (System.nanoTime() - failed.openedAt() < READ_ONLY_RESET_HOLD_NANOS) {
+            // a connection just opened that is refused already leads to the same read-only server: the
+            // endpoint has not moved yet. Keeping it costs one reconnect per window, not one per command
+            return false;
+        }
+        // one reset per connection instance, however many callers were refused on it concurrently
+        if (slot.compareAndSet(failed, null)) {
+            resets.incrementAndGet();
+            log.warn("Redis connection reset after a READONLY reply - its server is now a read-only replica; "
+                    + "the next command reconnects through the endpoint");
+            try {
+                failed.connection().close();
+            } catch (RuntimeException e) {
+                log.debug("Ignorable error while closing the read-only Redis connection - {}", e.getMessage());
+            }
+        }
+        return true;
     }
 
     @SuppressWarnings("resource")   // the timed-out connection is released right here on reset

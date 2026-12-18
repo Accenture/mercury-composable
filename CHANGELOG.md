@@ -232,6 +232,29 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    panel with a rendered page, the node list and a graph instance. No behaviour change. **Upgrade note:** none;
    an installation that copies the bundle's files out of the jar copies the new file names.
 
+3. **A regular Redis that fails over by a role swap is followed - the shared connection resets on a
+   `READONLY` reply and sends the refused command once more.** A regular Redis with replicas fails over by
+   promoting a replica, and a managed service then moves its primary endpoint. Where the old primary stays up
+   as a replica and the connection to it stays open - a planned failover - every write on that connection was
+   refused with `READONLY You can't write against a read only replica`, for as long as the application ran:
+   nothing times out, so the reset after a command timeout never applied. Found by a live probe on a primary
+   with a replica behind a relay that plays the endpoint: 30 of 30 writes refused over 15 seconds, and a
+   suspended workflow could not resume. `redis-connection` now resets the connection on that reply, and the
+   blocking command interface sends the refused command once more on a new connection, which the endpoint
+   leads to the new primary. The server refused the command before running it, so it is never applied twice.
+   A connection younger than one second is kept, so a server that stays read-only costs one reconnect a
+   second and not one per command. A refused pipelined command resets the connection and its caller sees the
+   refusal. `RedisFailure` classifies the refusal as 503 `Redis unavailable - READONLY ...`, so the cache
+   answers a `PUT` and an `MPUT` that way until the endpoint has moved. The rule is in the module that the
+   cache, sync-over-async and the deployment store connect through, and the graph state store with them once
+   it connects there. With it, the same
+   probe: 30 of 30 writes accepted, the first after 20 ms, one reset, and the key written before the failover
+   read back. A failover that drops the connection was followed before and is unchanged (no reset, no failed
+   command). `ReadOnlyFailoverTest` pins the rule on two embedded servers, and three of its four tests fail
+   with the rule off; `RedisCacheTest` pins the 503. **Upgrade note - READ:** a write that a read-only
+   replica refuses replies 503 where it replied 500 with the server's text, and is sent again once: an
+   application that pointed a writing client at a replica on purpose gets the 503 and one reconnect a second.
+
 ### Security
 
 1. **Netty 4.2.22.Final and ClassGraph 4.8.201, for the field's Snyk gate on 4.12.33.** Snyk reported two high

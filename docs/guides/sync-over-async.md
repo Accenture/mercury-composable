@@ -181,6 +181,17 @@ The design is correct independent of Pub/Sub timing:
   is — so the next command reconnects and recovery is bounded by `soa.redis.timeout.ms`; while Redis is
   still down that command fails fast (503) instead of waiting out another timeout. The pub/sub
   subscription reconnects and re-subscribes on Lettuce's own path, as before.
+- **A failover of a regular Redis with replicas is followed, also when the connection stays open.**
+  `soa.redis.host` names the address that follows the primary - a managed service's primary endpoint.
+  Where a failover drops the connection, the client reconnects through the endpoint by itself. Where the
+  roles swap and the connection stays open on the old primary, now a read-only replica, every write on it
+  is refused with `READONLY` and nothing times out. The `redis-connection` foundation resets the
+  connection on that reply and sends the refused command once more on a new connection, which the
+  endpoint leads to the new primary; the server refused the command before running it, so it is never
+  applied twice. Until the endpoint has moved, the connection is opened again at most once a second (a
+  new connection resolves the endpoint's name through the JVM's address cache,
+  `networkaddress.cache.ttl`). On a Redis Cluster the client follows the failover of a shard by the
+  cluster's own redirects.
 
 ## Streaming return route {#streaming}
 
