@@ -435,7 +435,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 183 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 184 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -462,7 +462,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-18 | uses: 122 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-18 | uses: 123 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -812,6 +812,26 @@
   (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
   <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-18 | uses: 4 | tier: archive-candidate | origin: 2026-12-18-002537 -->
+
+- **A test report is no entry of the site's navigation: it is listed on the Test Reports page (the maintainer,
+  2026-12-18: "putting a "Test Reports" selection in the left navigation panel instead of all the individual
+  reports. Selecting the "Test Reports" section, the "Table of contents" can see individual report names"; #756,
+  open; the Rust twin is mercury #468).** `docs/test-reports.md` lists every report under a heading of its own,
+  in a group, with its date, what it covers and a link, so the page's table of contents is the list.
+  `mkdocs.yml` has one entry for it under Reference and names the reports under `not_in_nav`. MkDocs builds a
+  page that is outside the navigation with no active tab and an empty left panel: the hook
+  `scripts/site_navigation.py` marks the Test Reports entry as the active one while a report is rendered, and
+  one rule in `docs/css/extra.css` colours it, so a report keeps the Reference tab and the left panel.
+  **How to apply:** a new report gets its entry on the page - its group, its date, one or two sentences, the
+  link - and no entry in `mkdocs.yml`; check 9 of `scripts/check-doc-canon.py` fails otherwise; the page is
+  never named `index.md` inside `docs/test-reports/`, which the theme's `navigation.indexes` takes for the
+  index of its section - as a direct entry of a tab it took the place of the tab's label and left the list; a
+  guide names the page as a path and does not link to it, since the snapshot checks every relative link of a
+  packaged page ([[conv-proposals-not-in-adr-ledger]]) and the page is not packaged; a change to the hook is
+  made in both repositories, whose files are equal; a change to the site's navigation is looked at in a browser
+  on the served site (`mkdocs serve` from the uv environment), on the page itself and on a page reached from it,
+  and the built site is read page by page with the build without the change as the control.
+  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-182808 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
