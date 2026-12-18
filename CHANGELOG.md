@@ -80,19 +80,25 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    - `graph.deployment.health`, for `optional.health.dependencies`, answers from the subscription's state and
      makes no call to Redis: it reports an instance that is not subscribed, one whose reconcile after the
      subscription has not finished, and one that differs from the store. The engine tells what differs
-     (`HotDeployment.refusals` and `onlyHere`).
+     (`HotDeployment.refusals` and `onlyHere`). The subscription's state is one value that the function reads
+     once, so a 503 always carries its reason: with the state in three fields, 3,214 of 1.18 million 503
+     answers read while a subscription was lost and found 400 times had none (`null`), and none of 1.23
+     million with the one value. A reconcile that ends after its subscription was lost, or after a later one
+     was established, changes nothing: it had marked the instance reconciled before the reconcile of the
+     live subscription had finished.
    - With Redis down an instance starts and serves its bundled graphs, an unknown graph id answers 503 until
      the store is read, the four entries answer 503 with the reason - which names the configured host and port
      and no credential - and an instance that runs keeps serving what it has.
 
-   Seventeen tests in the module: the two scripts, the keys and the subscriber in a namespace of each test's
+   Eighteen tests in the module: the two scripts, the keys and the subscriber in a namespace of each test's
    own, and the engine booted with the store beside a second store and subscriber that stand for another
    instance - a deployment, a replacement and an undeployment seen by the other, a subscription cut across a
    `delete` and then a `sync`, a store that lost its sets, Redis stopped while the instance runs, and a start
    with Redis down followed by its return. Nine of the rules were broken in turn and each failed its tests. The
    tests run on an embedded Redis 6.2 and, with `-Ddeploy.test.redis=host:port`, on a server that is already
-   running: all seventeen passed on Redis 7.4 in a container, standalone and as a Redis Cluster node that
-   holds every slot, the stops and starts included. A cluster of several nodes has not been run. Two engine
+   running: the first seventeen passed on Redis 7.4 in a container, standalone and as a Redis Cluster node
+   that holds every slot, the stops and starts included; the eighteenth, for a reconcile that ends after its
+   subscription was lost, ran on the embedded server. A cluster of several nodes has not been run. Two engine
    tests are new, for the ownership conflict and for what an instance tells of its differences.
    **Upgrade note:** none; the store is elective. An installation that selects it gives the store a Redis that
    persists and that does not evict a key without an expiry: it is the system of record for the deployments.

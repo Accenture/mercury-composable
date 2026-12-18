@@ -52,6 +52,26 @@ final class DeploymentSubscriber implements AutoCloseable {
     private static final long FIRST_DELAY_MS = 1000;
     private static final long LONGEST_DELAY_MS = 30000;
     private static final String NOT_STARTED = "the subscription is not started";
+    private static final String CLOSED = "the subscription is closed";
+
+    /**
+     * What the instance knows of its subscription, held as one value: a reader sees the parts together, so
+     * an instance that is not subscribed or not reconciled always has its reason.
+     *
+     * @param subscription the count of the subscriptions so far - a reconcile that was started for an earlier
+     *                     one changes nothing when it ends
+     * @param subscribed true while the channel is subscribed on a live connection
+     * @param reconciled true once the reconcile that follows this subscription has finished
+     * @param problem why the instance is not subscribed or not reconciled, null exactly when it is both
+     */
+    private record State(long subscription, boolean subscribed, boolean reconciled, String problem) {
+        /**
+         * @return true while the given subscription is the one that is established
+         */
+        boolean isLive(long given) {
+            return subscribed && subscription == given;
+        }
+    }
 
     /**
      * What the subscriber drives: the engine, or a test's recorder.
@@ -77,9 +97,7 @@ final class DeploymentSubscriber implements AutoCloseable {
     private final ExecutorService worker =
             Executors.newSingleThreadExecutor(Thread.ofVirtual().name("graph-deploy-events").factory());
     private final AtomicBoolean closed = new AtomicBoolean(false);
-    private final AtomicBoolean subscribed = new AtomicBoolean(false);
-    private final AtomicBoolean reconciled = new AtomicBoolean(false);
-    private final AtomicReference<String> problem = new AtomicReference<>(NOT_STARTED);
+    private final AtomicReference<State> state = new AtomicReference<>(new State(0, false, false, NOT_STARTED));
     private final AtomicReference<StatefulRedisPubSubConnection<String, byte[]>> connection = new AtomicReference<>();
 
     DeploymentSubscriber(RedisDeploymentStore store, Target target) {
@@ -98,21 +116,23 @@ final class DeploymentSubscriber implements AutoCloseable {
      * @return true while the channel is subscribed on a live connection
      */
     boolean isSubscribed() {
-        return subscribed.get();
+        return state.get().subscribed();
     }
 
     /**
      * @return true once the reconcile that follows the latest subscription has finished
      */
     boolean isReconciled() {
-        return reconciled.get();
+        return state.get().reconciled();
     }
 
     /**
+     * The one read that says whether the instance is healthy: the answer and its reason are one value.
+     *
      * @return why the instance is not subscribed or not reconciled, or null when it is both
      */
     String problem() {
-        return problem.get();
+        return state.get().problem();
     }
 
     private void subscribeUntilSubscribed() {
@@ -128,7 +148,7 @@ final class DeploymentSubscriber implements AutoCloseable {
                 return;
             } catch (RuntimeException e) {
                 var reason = store.reasonOf(e);
-                problem.set("not subscribed to " + store.describe() + " - " + reason);
+                lost(reason);
                 if (!reported) {
                     reported = true;
                     log.warn("Deployment store {} cannot be reached - {}. This instance serves what it has and"
@@ -141,22 +161,34 @@ final class DeploymentSubscriber implements AutoCloseable {
         }
     }
 
-    private void reconcile() {
+    /**
+     * @param subscription the subscription that this reconcile follows
+     */
+    private void reconcile(long subscription) {
         long delay = FIRST_DELAY_MS;
-        while (!closed.get() && subscribed.get()) {
+        while (!closed.get() && state.get().isLive(subscription)) {
             try {
                 target.reconcile();
-                reconciled.set(true);
-                problem.set(null);
+                found(subscription, true, null);
                 return;
             } catch (DeploymentStore.Unavailable e) {
-                problem.set("subscribed to " + store.describe() + " and not reconciled - " + e.getMessage());
+                found(subscription, false,
+                        "subscribed to " + store.describe() + " and not reconciled - " + e.getMessage());
                 log.warn("Deployment store {} is subscribed and cannot be read - {}; trying again",
                         store.describe(), e.getMessage());
                 pause(delay);
                 delay = Math.min(delay * 2, LONGEST_DELAY_MS);
             }
         }
+    }
+
+    /**
+     * What a reconcile found, kept only while the subscription that it follows is the live one: a reconcile
+     * that ends after its subscription was lost, or after a later one was established, changes nothing.
+     */
+    private void found(long subscription, boolean reconciled, String problem) {
+        state.updateAndGet(now -> now.isLive(subscription)
+                ? new State(subscription, true, reconciled, problem) : now);
     }
 
     private void handle(byte[] message) {
@@ -209,7 +241,7 @@ final class DeploymentSubscriber implements AutoCloseable {
     @Override
     public void close() {
         if (closed.compareAndSet(false, true)) {
-            subscribed.set(false);
+            lost(CLOSED);
             closeConnection();
             worker.shutdownNow();
         }
@@ -219,11 +251,11 @@ final class DeploymentSubscriber implements AutoCloseable {
         @Override
         public void subscribed(String channel, long count) {
             // the first subscription, and each one the Redis client makes again after its own reconnection
-            subscribed.set(true);
-            reconciled.set(false);
-            problem.set("subscribed to " + store.describe() + ", and the reconcile that follows is not finished");
+            long subscription = state.updateAndGet(now -> new State(now.subscription() + 1, true, false,
+                    "subscribed to " + store.describe() + ", and the reconcile that follows is not finished"))
+                    .subscription();
             log.info("Subscribed to {} - reconciling", channel);
-            worker.execute(DeploymentSubscriber.this::reconcile);
+            worker.execute(() -> reconcile(subscription));
         }
 
         @Override
@@ -259,8 +291,7 @@ final class DeploymentSubscriber implements AutoCloseable {
     }
 
     private void lost(String how) {
-        subscribed.set(false);
-        reconciled.set(false);
-        problem.set("not subscribed to " + store.describe() + " - " + how);
+        state.updateAndGet(now -> new State(now.subscription(), false, false,
+                "not subscribed to " + store.describe() + " - " + how));
     }
 }

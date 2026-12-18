@@ -65,8 +65,11 @@ public class DeploymentHealth implements LambdaFunction {
             result.put(STATUS, HotDeployment.isEnabled()? "starting" : "hot deployment is off");
             return result;
         }
-        if (!subscriber.isSubscribed() || !subscriber.isReconciled()) {
-            throw new AppException(503, String.valueOf(subscriber.problem()));
+        // one read: the subscriber holds what it knows as one value, and the problem is there exactly while
+        // the instance is not subscribed or not reconciled
+        var problem = subscriber.problem();
+        if (problem != null) {
+            throw new AppException(503, problem);
         }
         var refused = HotDeployment.refusals();
         var onlyHere = HotDeployment.onlyHere();
