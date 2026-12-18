@@ -12,6 +12,11 @@ engine without the UI (3.11, D17), which reverses Q8. Raised as RFC-0017 in `doc
 build in both engines, the live drive, then promotion to an ADR. It amends ADR-0011 and extends ADR-0027 (section 4).
 **Built in both engines (#673, #675, #676, #677; mercury #424), driven live 2026-11-25 (`docs/test-reports/hot-deploy-live-drive.md`)
 and PROMOTED to ADR-0038 the same day; this spec stays as the design record.**
+**Round 6 (2026-12-17), after the promotion - the deployment store.** A field installation with several pods mounts
+the hot folder on a network file system, so that a deployment survives a restart and reaches every pod. The
+maintainer's direction is a pod whose local file system is ephemeral: the sets held in a Redis hash and announced over
+Redis pub/sub. Section 9 is that round - his proposal, the review, his rulings in the same sitting and the questions
+left. Raised as RFC-0021; nothing is built. Sections 1 to 8 stay as ADR-0038's record.
 **Concept:** the maintainer's future-state draft of 2026-11-24 - bundled graphs and the prototyping workspace unchanged;
 a third folder, `/tmp/deploy`, where a graph set uploaded to a deployment endpoint is registered without a restart and
 removed by an undeployment endpoint; two feature switches, off for field installations that have not adopted the AI
@@ -742,3 +747,421 @@ on-demand direction that became D13. The questions stay as asked, with the answe
 - `docs/guides/knowledge-graph/ai-agent-guide.md` - *Rapid prototyping - deploy without a rebuild*
 - `docs/guides/configuration-reference.md` - `graph.model.automation`, `location.graph.temp`
 - The Rust twin: `crates/knowledge-graph/src/{compiler.rs, graph_set_loader.rs, graphs.rs, rest.rs}` in the `mercury` repository
+
+---
+
+## 9. Round 6 - the deployment store: Redis in place of a shared folder (RFC-0021)
+
+**Status:** DRAFT, round 6 - 2026-12-17 (Claude Code): the maintainer's proposal, the review of it and his rulings, in
+one sitting. Raised as RFC-0021 in `docs/arch-decisions/RFC.md`; the work item is the open thread
+`hot-deploy-redis-store`. All thirteen questions of 9.13 are answered as proposed. Nothing is built but the fix of
+question 13, which goes ahead as a change of its own. Promoted, it would amend ADR-0038 (9.12).
+**Grounding:** the live tree at `44819e945` (2026-12-17). Sections 1 to 8 above are unchanged.
+
+### 9.1 The direction, and why it fits
+
+ADR-0038 makes a deployment survive a restart, and reach every instance, through the hot folder, "mounted as a
+persistent volume". A field installation with several pods therefore mounts one network file system into all of them.
+The maintainer's proposal of 2026-12-17: "NFS is not quite cloud native. I would prefer the local file system for a POD
+to be ephemeral", and "the idea of using Redis pub/sub to eliminate a persistent mount point". In his words, a pod that
+takes an upload "would save a copy of the graph-set and then publish an event to Redis"; the other pods of the same
+application subscribe, and the event "triggers a download of the graph-set bytes" into the pod's own `/tmp/deploy`,
+then the gate and the registration; a pod that starts downloads "any available graph sets"; the sets are held "in a
+Redis hash with graph-set-id mapping to each graph set", which "does not expire".
+
+The engine already holds the procedure this needs. `HotDeployment.reconcile` brings one set to what its record says: a
+record with another digest is loaded through the gate and swapped in as a unit. The proposal keeps that procedure,
+reads the record from Redis in place of a file, and changes what sets it off from a request to an event. The local
+folder stays, as each pod's own working copy, so everything behind it is untouched: the gate reads the files back
+through `ConfigReader` and resolves `${...}` for that pod, the registry is swapped once per set, and discovery lists
+the folder. What does change is what a missing record means (9.4, 9.5).
+
+### 9.2 Two modes
+
+| | Folder mode (ADR-0038) | Store mode (this round) |
+|---|---|---|
+| Selected by | the default | `graph.hot.store=redis`, with the extension on the classpath (Q1) |
+| The durable copy | the hot folder, a persistent volume | two Redis hashes (9.3) |
+| The hot folder | shared by the instances | each pod's own and ephemeral - a working copy |
+| How another instance learns of a change | at its next request, from the set's record | from an event, and from a reconcile whenever its subscription is established |
+| A read on the request path | the set's record, for a hot-deployed or unknown id | none |
+| A restart | re-registers from the folder | downloads from the store |
+
+**An elective extension, and the folder mode stays the default (proposed, Q1).** The engine module
+(`system/minigraph-playground-engine`) has no Redis dependency, and Redis-backed parts of a graph application are
+extensions already (`extensions/minigraph-state-redis`). ADR-0038 rejected a broadcast over the service mesh as the way
+several instances converge because ADR-0006 keeps the mesh opt-in, "so it cannot be the default path"; a Redis an
+installation may not run is in the same position. A developer's single engine, and an installation without Redis, keep
+the folder. The extension - `extensions/minigraph-deploy-redis` is the proposed name - builds on `redis-connection`
+(`RedisBackend`: standalone and Cluster behind one command type, `openPubSub()`), and reads its connection through
+`RedisConfig.from(config, prefix)` with the prefix `graph.hot.redis.`, which falls back to `redis.*`, so an
+application that already configures Redis configures nothing more. Its classes carry `@OptionalService` on the mode's
+key, so the jar on the classpath changes nothing by itself (the rule the OpenTelemetry forwarder set on 2026-09-16).
+`graph.hot.store=redis` without the extension turns hot deployment off for the run, with an error that names the
+module - ADR-0038's 503 case. The key names are those of 9.8.
+
+### 9.3 The store
+
+Two hashes and one channel, scoped by the application's name so that two graph applications on one Redis do not deploy
+each other's sets (proposed, Q5):
+
+| Key | Field | Value |
+|---|---|---|
+| `graphset:{<application.name>}:records` | the set name | the set's record: the text of `<id>.deployed.yaml` (3.7) - set, version, SHA-256, time, graphs |
+| `graphset:{<application.name>}:packs` | the set name | the package's bytes |
+| channel `graphset:{<application.name>}:events` | | the event (9.4) |
+
+- **Neither hash expires** (the maintainer). Each set is a field of its own, so a set is added, replaced or removed
+  without touching another.
+- **Two hashes, not one (proposed, Q3).** A pod compares digests from `records` and downloads only the packages it
+  lacks; the list entry reads the small hash. The record's text is ADR-0038's, so a pod writes it into its folder
+  unchanged, and the Java and the Rust engine converge on one store as they do on one folder.
+- **A change is one atomic step (proposed, Q3):** a script that writes the package and the record and publishes the
+  event, or removes both and publishes - a server-side step, as `ReturnRouteStore` appends to a queue and refreshes
+  its expiry in one. A reader never finds a record without its package, and no change is left
+  unannounced because a pod stopped between the write and the publish. The script reads the store's record first, so
+  the store - not the receiving pod's view, which may be an event behind - decides whether the upload is an `add`, an
+  `update` or the bytes already deployed.
+- The braces are a hash tag, so both hashes are in one slot of a Redis Cluster, as a script over two keys needs. **Not
+  verified:** the script with its `PUBLISH` against a Cluster; that is a run of the build (9.14).
+- The prefix is `graphset:`, not `graph:`: `minigraph-state-redis` writes suspended runs as `graph:<graph_id>:<cid>`.
+
+**Declared: this Redis is the system of record for deployments.** It must persist, be replicated, and never evict a
+key without an expiry (an `allkeys-*` eviction policy does). That is more than the cache, the return routes and the
+suspended runs ask of the same Redis, each of which holds data that expires. Write access to the two keys is the
+installation's perimeter, as write access to the volume is in ADR-0038; on a Redis shared with other applications,
+an access rule on the key prefix is the installation's to set.
+
+### 9.4 The event
+
+**Ruled:** the event names its operation. The maintainer: "the redis event should be explicit. i.e. not just a graph
+set ID. It contains the operation "add, update, delete" so the application does not need to assume missing key-value
+in redis means deletion", and, for the administrator's command of 9.5, "the event would be "add, update, delete,
+sync"".
+
+| Operation | Published when | What a receiving pod does |
+|---|---|---|
+| `add` | a set is deployed under a name the store did not hold | loads the set from the store, unless it already runs that digest |
+| `update` | a deployed set is replaced | the same as `add` |
+| `delete` | a set is undeployed | removes the set |
+| `sync` | the administrator calls the sync entry | makes itself equal to the store (9.5) |
+
+```json
+{ "op": "update", "set": "settlement", "sha256": "9f2c...", "origin": "20261217a1b2c3" }
+```
+
+`add`, `update` and `delete` carry the set name, the first two the digest; `sync` names no set; `origin` is the
+publishing instance, for the log line. `add` and `update` are one action for a receiver, and the two names serve the
+log and the audit.
+
+**A pod confirms the operation against the store before it acts (proposed, Q3).** For `add` and `update` it reads the
+set's record and loads the digest the store holds now, which may be newer than the event's; with no record it does
+nothing. For `delete` it removes the set only when the store holds no record of it, since a new deployment of that
+name may have overtaken the event. Events that arrive twice, in another order on another pod, or from anything else
+that can publish on the channel, therefore end in the state the store describes. The pod that took the upload receives
+its own event and finds the digest registered.
+
+### 9.5 The procedures
+
+**Deploy,** on the pod that receives the upload, under its lock. The checks of 3.4 stand: the body, the digest header,
+the strict read, the main-graph rule, ownership against this pod's registry. Then:
+
+1. the files are staged in the pod's folder and gated there (400 with every reason, nothing left behind);
+2. **the commit:** the script writes the package and the record to the store and publishes the event. A store that
+   cannot be reached is 503 with the reason; the staged files are removed, and nothing changed on this pod or on any
+   other;
+3. the files move into place, the registry swaps once, the pod's own record is written, one INFO line is logged, and
+   the answer is 200 with the advisory.
+
+The commit comes before the swap because a pod that swapped first and then could not write would serve a set no other
+pod has, and lose it at its own restart. The store's record decides `changed` and `replaced`: the same digest is 200
+with `changed: false`, nothing written and nothing published.
+
+**Undeploy.** The id is validated (400); the script removes the record and the package and publishes `delete` (404
+when the store holds no record of the set); the pod unregisters the set in one swap and removes its files. **Ruled:**
+the entry is removed and no marker of the deletion stays in the store - the maintainer's choice ("Remove the entry")
+over a record kept as deleted, which the review had recommended.
+
+**A pod's own reconcile** runs at start-up and whenever its subscription is established - **ruled:** "the application
+will retry subscription until it is connected. This triggers a reconciliation after recovery". The pod subscribes
+first and reads `records` second, so a change between the two is not lost, then loads every set it lacks or runs at
+another digest, each as a unit. It **never removes** (proposed, Q2): a set the pod runs that the store does not hold
+is kept, with a WARN, and the health check reports it. The trigger is the subscription being established, whichever
+side established it - the extension's retry loop for a first connection, the Redis client's own reconnection for a
+connection that dropped later.
+
+**`sync`, the administrator's command** - **ruled:** "Add a reconciliation API for the devops admin so that it can
+trigger reconciliation if devops suspects inconsistency". A request through a gateway lands on one pod, so the pod
+that receives `POST /api/graph-set/sync` publishes `sync`, and every subscribed pod, itself included, makes itself
+equal to the store: it loads as the reconcile does, **and it removes every hot-deployed set the store does not hold.**
+The maintainer: "sync should remove so all pod deployed graph sets are the same. Since the devops admin who issues the
+sync command can see the list of graphs in the graph sets, one can fix any missing graph set by redeployment or
+undeploy any graph that is no longer needed". The answer is the receiving pod's own result - what it loaded, replaced,
+removed and refused. A pod whose subscription is down when `sync` is published does not receive it; its own reconcile
+follows when it reconnects, without the removal.
+
+So a set leaves a pod in two ways, each issued by a person: `delete` and `sync`.
+
+**List.** `GET /api/graph-set/deployed` answers the store's `records` - the same on every pod, and exactly what `sync`
+enforces - each with its status on this pod, and beside them the sets this pod runs that the store does not hold.
+
+### 9.6 When Redis is not there
+
+The four rows are **ruled**, in the maintainer's words where quoted; what follows the table is the proposal's detail.
+
+| Situation | What happens |
+|---|---|
+| A deploy, undeploy or sync call | Refused, 503 with the reason: "the hot deploy/undeploy API call will be rejected with a proper reason". The list entry answers the same way (proposed, Q7). |
+| Redis stops while pods run | "the minigraph application continue to serve graphs that have been deployed." The subscriber "will keep retry with backoff timer until Redis is available", and the reconcile of 9.5 follows the recovery. |
+| A pod starts while Redis is down | It starts. "The minigraph application continues to serve other graphs that are bundled with the app. Just the hot deployed path is not available." |
+| An unknown graph id on that pod | **503 with the reason** until the pod has completed its first sync, 404 from then on. "status-503 is a better response signal so the load balancer (or caller) can retry." |
+
+The 503 is one check at the registry's miss, so it covers the graph entry, the OpenAPI entry and a `graph.extension`
+target alike; an id a manifest owns is never affected. Once a pod has synced, an unknown id is 404 again, during a
+later outage too: while the store cannot be reached nothing can be deployed, so what a synced pod knows stays
+complete, short of a change published in the moment its own connection broke (9.11).
+
+**`graph.deployment.health`,** a health function the extension registers. The maintainer: it "reports the redis
+availability status based on this subscription report, thus making the health check asynchronous because the health
+check does not do blocking call to test if redis is available", and it "is recommended to be marked optional health
+check so kubernetes does not restart the pod". An optional dependency that fails is reported and leaves `/health` at
+200 (the actuator guide). Proposed detail (Q6): it reports healthy only when the subscription is live *and* the
+reconcile that followed it has finished - from the subscription's state alone it would report healthy before the pod
+has its sets - and it reports a pod that differs from the store: a set it runs that the store does not hold, or a set
+it refused. That is the administrator's cue to read the list and issue `sync`.
+
+### 9.7 What goes away, and what it costs
+
+In store mode the record check of 3.8 is not installed (`CompiledGraphs.setRefresh` stays empty), so a lookup is a map
+read and the throttle of the folder mode (9.8) has no meaning. The maintainer: "This also removes the need to check
+if the graph set has been created, updated or removed during graph execution."
+
+- **The gain.** A request for a hot-deployed graph no longer reads a network file system, and a volume that stalls can
+  no longer stall a request.
+- **The cost, declared.** Read-your-writes across pods goes. In the folder mode a pod that did not take the upload
+  finds the record at its next request. In store mode it answers 404 for a new set, or runs the previous version,
+  until its event arrives - milliseconds in the ordinary case. A pipeline that deploys and at once calls the graph
+  through a load balancer can meet it. No call to the store is made on the request path to close it; that is the
+  review's reading of the maintainer's "answered by (2) above" (Q8).
+
+### 9.8 One switch, and the names
+
+**Ruled:** "simplify configuration - the "hot.deploy" switch means both deploy and undeploy." `graph.hot.deploy=true`
+registers the deploy, undeploy and list functions, and the sync function in store mode, and makes the engine read the
+folder or the store at start-up. `graph.hot.undeploy` is retired: when it is set, the engine logs a WARN at start-up
+that names the one switch, as the retired `location.graph.deployed` does. Read here as applying to both modes (Q9).
+
+| Settings today | After |
+|---|---|
+| deploy `true`, undeploy `true` | unchanged |
+| deploy `true`, undeploy `false` | the undeploy entry is served |
+| deploy `false`, undeploy `true` | hot deployment is off: no hot-deployed set is served and none can be removed |
+| both `false` | unchanged |
+
+The third row is the posture 3.2 kept the second switch for - nothing new enters, and a removal is one request away.
+It moves to the gateway, which refuses the deploy path. The release that carries this needs an upgrade note for the
+second and the third row.
+
+**No key is both a value and a parent - ruled, and one released key breaks the rule.** The maintainer, after the
+register entry was written: "parameter name in configuration management is hierarchical. graph.hot.deploy would be
+parent to graph.hot.deploy.throttle. Please check configuration name conflict." The configuration reader builds one
+hierarchy from every file: `ConfigReader.load` sets each key of a `.properties` file into a `MultiLevelMap`, in sorted
+order, as it does a YAML file's keys, and `AppConfigReader` merges the files the same way. A key that holds a value
+therefore cannot hold a child: the child replaces the value with a map. Run through `AppConfigReader` on the tree at
+`44819e945`, the switch alone as the control:
+
+| In the configuration files | `graph.hot.deploy` reads as | The switch, as `HotDeployment.configure` reads it |
+|---|---|---|
+| `graph.hot.deploy=true` | the text `true` | on |
+| `graph.hot.deploy=true` and `graph.hot.deploy.throttle=500`, in a properties file | a map, `{throttle=500}` | **off** |
+| the same two keys in a YAML file | a map, `{throttle=500}` | **off** |
+| `graph.hot.deploy=true` and `graph.hot.deploy.store=redis`, the first draft's name | a map, `{store=redis}` | **off** |
+
+So in the released engine, 4.12.31 to 4.12.33, the throttle set in a configuration file turns hot deploy off, and no
+line says why: the start-up log is that of a switch that is off. The shipped `application.properties` of the engine
+and of the Playground example carry `#graph.hot.deploy.throttle=0` under the switch, to be uncommented, and the
+configuration reference recommends the key for a volume where a metadata read is a network round trip - a shared
+network file system. A key given as a system property (`-D`) is read by its whole name before the files, and is not
+affected: with the switch in the file and the throttle as a system property, both read as set. No test set the key
+from a file: `HotDeploymentTest` configures through its own seam, and the live drive
+left the throttle at its default.
+
+**The existing code, checked three ways** - the maintainer: "the parameter name conflict may exist in existing code.
+e.g. HotDeployment.java lines 79 and 82", which are `DEPLOY_KEY` and `THROTTLE_KEY`, the pair above:
+
+- **The keys the main sources read,** each resolved through its constant: 608 source files, 193 keys, this pair and
+  no other. `static-content.filter` is read beside three keys under it, but as a section of `rest.yaml` whose
+  presence is tested, never as a value.
+- **Every shipped configuration file as a hierarchy of its own,** a commented-out key counted, since it is there
+  to be uncommented: 154 files, this pair twice - the `application.properties` of the engine and of the Playground
+  example - and nothing else.
+- **The documented keys:** 224 with the shipped `application.properties` files, this pair alone.
+- **The Rust engine** carries the same two constants (`hot_deployment.rs`), and its reader states that it sets the
+  sorted keys of a properties file into the nested tree as the Java reader does. Read, not run.
+
+**Beside it, and no part of this round:** the Kafka client templates and the `schema.registry.serde.*` settings
+pass a client's own names through the same reader, and those names hold such pairs - `bearer.auth.scope` and
+`bearer.auth.scope.claim.name`, `sasl.oauthbearer.scope` and `sasl.oauthbearer.scope.claim.name`,
+`schema.registry.url` and `schema.registry.url.randomize`, `buffer.memory` and
+`buffer.memory.allocation.strategy`, read from the names in the clients' own configuration classes (Kafka clients
+4.4.0, the Schema Registry client 8.3.2). A template that sets both names of a pair hands on the longer one
+alone: run through `ConfigReader`, `bearer.auth.scope` was gone, with the same file without the second key as the
+control. No shipped file sets such a pair. It is a finding for a change of its own.
+
+The names of this round, each a leaf under `graph.hot`:
+
+| Key | Before | Meaning |
+|---|---|---|
+| `graph.hot.deploy` | unchanged | the one switch |
+| `graph.hot.store` | `graph.hot.deploy.store` in this round's first draft | `folder`, the default, or `redis` |
+| `graph.hot.throttle` | `graph.hot.deploy.throttle`, released | folder mode: the least time between two reads of a set's record |
+| `graph.hot.namespace` | new | the scope of the store's keys and channel; default `application.name` |
+| `graph.hot.redis.*` | new | the extension's Redis connection; falls back to `redis.*` |
+| `graph.hot.undeploy` | released | retired; a WARN at start-up when set |
+| `location.graph.deploy` | unchanged | the folder - shared in the folder mode, the pod's own in store mode |
+
+Set together in one properties file, these names leave the switch reading `true`, and the scan then finds the
+released pair alone. `graph.deployment.health` is a route name and no configuration key. Proposed for the released
+key (Q13): it is renamed
+`graph.hot.throttle`; a switch that reads as a map is an ERROR at start-up that names the keys under it, so the case
+is no longer silent; and the fix goes ahead of this round's build as a change of its own, since it is a defect of the
+released engine.
+
+### 9.9 Start-up, and why the seam is not a route
+
+`AppStarter` runs the `@BeforeApplication` classes, then preloads the functions, then opens the HTTP server, then runs
+the `@MainApplication` classes. `CompileGraph` is `@BeforeApplication(sequence = 6)` and calls
+`HotDeployment.configure()` and `reconcileAll()` there, when no function exists yet. So the engine cannot reach the
+store through a route, the way a suspend node reaches its state store. The extension installs a store hook from a
+`@BeforeApplication` class of its own with a lower sequence (4 is free; 0, 1, 3, 5 and 6 are taken), under
+`@OptionalService`, as `CompiledGraphs.setRefresh` is installed today (proposed, Q4).
+
+In store mode `CompileGraph` then clears the engine-written files from the pod's folder - it is a working copy, and a
+container restarted in place may find the previous run's - and tries the first sync once. When it succeeds every set
+is registered before the HTTP server opens, so a pod that starts while Redis is up never serves before it has its
+sets. When it fails the pod logs the reason and starts, and the retry loop takes over on a thread of its own (9.6).
+
+### 9.10 The surfaces
+
+- **The sync entry:** `POST /api/graph-set/sync`, route `sync.graph.sets`, behind the gateway as the other entries are
+  (Q10 for the names).
+- **The scripts.** `deploy-graph-set.mjs` gains `--folder <dir>`, which deploys every `.pack` in the folder in name
+  order, prints one JSON document per set and exits 1 when any was refused, after trying all; and `--sync`.
+- **Migration - ruled:** "the mount point will be gone so the packs must be seeded from an updated
+  deploy-graph-set.mjs". That is `--folder` over the packages, taken from the field's artifact store or copied from
+  the volume before it is removed. One run through the gateway reaches every pod, since whichever pod takes an upload
+  writes the store.
+- **The Playground's Deploy view** gains a Sync action behind a confirmation that shows the list, and its hint for an
+  engine that does not hot deploy names one key. The help page changes with it, so the bundle is released for both
+  engines.
+- **The Rust twin.** The Rust repository has the matching crates (`redis-connection`, `minigraph-state-redis`,
+  `redis-test-double`), so the twin is the same extension over the same keys, record and event.
+
+### 9.11 Declared, not engineered
+
+1. **A pod that missed a `delete` keeps the set** until a `sync` or its own restart. With the entry removed, a pod's
+   own reconcile cannot tell a `delete` it missed from a store that lost the set, so it keeps the set and reports it;
+   `sync` is the remedy.
+2. **A lost store.** A Redis that comes back empty instructs nothing: a pod's own reconcile removes nothing, so the
+   pods keep what they run (Q2). `sync` against an empty store removes every hot-deployed set from every pod - the
+   administrator reads the list first, because the list is what `sync` enforces. Recovery is the pipeline deploying
+   the certified packages again.
+3. **The window after a deploy** (9.7).
+4. **What this Redis must be** (9.3).
+5. **A change published in the moment a pod's connection broke** reaches that pod at its reconnection for an `add` or
+   an `update`, and at the next `sync` for a `delete`.
+6. The declarations of 3.6 - a suspended run across a replace or an undeploy, an asynchronous extension - stand.
+
+### 9.12 Impact on existing decisions
+
+| Decision | Impact |
+|---|---|
+| **ADR-0038** - hot deploy and undeploy of graph sets | **Amended, not superseded.** The folder mode stays in force as written, with one switch in place of two. In store mode the store's record is the allowlist and the revision marker; instances converge by an event and a reconcile, not on demand; a missing record no longer removes a set by itself; the request path reads nothing. Its throttle key is renamed, since a key under the switch hides the switch (9.8). Its alternative (b), a broadcast, is taken as an elective mode, which is the ground it was rejected on as a default. |
+| **ADR-0011** - compiled or 404 | **One narrow exception:** 503 for an unknown graph id on a pod in store mode that has not completed its first sync. The doors stay the manifest and the deploy entry, both through the gate; a pod loads from the store only what a record names, with the digest the record vouches for. |
+| **ADR-0006** - the service mesh is opt-in | **Respected.** The store mode is opt-in, and needs no mesh. |
+| **ADR-0027** - graph sets | **None.** The package is the unit, and a set is registered all or none on each pod. |
+| **`clean-knowledge-design-over-engine-coverage`** | **Applied:** the six declarations of 9.11 in place of a deletion marker, a store lookup on the request path or a drain. |
+
+### 9.13 Rulings and open questions
+
+**Ruled by the maintainer on 2026-12-17,** each quoted in the section named:
+
+- R1. The sets live in a Redis hash that does not expire, are announced by pub/sub, and are downloaded by a pod that
+  starts; no persistent mount (9.1, 9.3).
+- R2. Nothing is checked during graph execution (9.7).
+- R3. The event names its operation: `add`, `update`, `delete`, `sync`; a missing entry is never taken as a deletion
+  (9.4).
+- R4. An undeploy removes the entry from the store (9.5).
+- R5. One switch, `graph.hot.deploy`, for deploy and undeploy (9.8).
+- R6. With Redis unavailable a deploy or undeploy call is refused with the reason; a pod keeps serving what it has; the
+  subscriber retries with a backoff, and a reconcile follows the recovery (9.5, 9.6).
+- R7. A pod that starts while Redis is down starts and serves the bundled graphs (9.6).
+- R8. `graph.deployment.health` reports from the subscription's state, with no call of its own, and is recommended as
+  an optional dependency (9.6).
+- R9. An unknown graph id on a pod that has never synced is 503 (9.6).
+- R10. A sync entry for the administrator; `sync` removes what the store does not hold, so every pod is equal to the
+  store after it (9.5).
+- R11. Migration: the packages are seeded with an updated `deploy-graph-set.mjs` (9.10).
+- R12. Configuration names are hierarchical: no key is both a value and a parent (9.8).
+
+**Answered by the maintainer on 2026-12-17: "Q1 to Q13 - accepted your recommendation."** Each question stands as
+asked, and the proposal's answer to it is the ruling; every "(proposed, Qn)" in this section is accepted with it.
+
+- Q1. Is the store mode an elective extension, selected by `graph.hot.store=redis`, with the folder mode the
+  default? Proposed: yes.
+- Q2. Does a pod's own reconcile - at start-up, and after its subscription recovers - remove a set the store does not
+  hold? Proposed: no; it loads only, and `delete` and `sync` are the two removals. The maintainer's reason for `sync`
+  removing is that a person has seen the list, which an automatic run has not; with removal, a Redis that restarts
+  empty would make every pod drop every set at its reconnection.
+- Q3. The store's shape: two hashes, a change committed with its event in one script, the store's record deciding
+  `add`, `update` or unchanged, and a pod confirming an event against the store before it acts? Proposed: yes.
+- Q4. The seam: a store hook installed at `@BeforeApplication`, with the first sync tried before the HTTP server
+  opens? Proposed: yes.
+- Q5. Scope: the keys and the channel carry `application.name`? Proposed: yes, with `graph.hot.namespace` to
+  override it.
+- Q6. Health: healthy only when subscribed and reconciled, and a pod that differs from the store reported? Proposed:
+  yes.
+- Q7. The list entry when the store cannot be reached: 503, as the other three, or this pod's own view? Proposed: 503,
+  since the list is what `sync` enforces.
+- Q8. The window after a deploy (9.7): declared, with no store lookup on the request path? Proposed: yes.
+- Q9. The one switch in the folder mode too, `graph.hot.undeploy` logging a WARN when set, and an upgrade note?
+  Proposed: yes.
+- Q10. The names: `POST /api/graph-set/sync`, `sync.graph.sets`, `--folder`, `--sync`,
+  `extensions/minigraph-deploy-redis`, and the configuration keys of 9.8 - `graph.hot.store`, `graph.hot.namespace`,
+  `graph.hot.redis.*`? Proposed: as written.
+- Q11. Ownership across pods. "One hot set owns an id" is checked against the receiving pod's registry, in the folder
+  mode too. Two sets that hold the same subgraph id, uploaded to two pods at one moment, both commit, and each pod
+  then keeps the one it had and refuses the other - pods that differ, and that a `sync` does not make equal. The
+  commit script can close it with a third hash, graph id to owning set, and a 409. Proposed: close it in the script,
+  since it is the one place every upload passes.
+- Q12. The Rust twin in the same sprint, as D12 ruled for the folder mode? Proposed: yes.
+- Q13. The released `graph.hot.deploy.throttle`, which turns the switch off when both are set in a configuration
+  file (9.8): renamed `graph.hot.throttle`, with an ERROR at start-up for a switch that reads as a map, and fixed
+  ahead of this round's build as a change of its own? Proposed: yes, in both engines, since the Rust
+  engine carries the same pair. Raised for the Java engine as #743.
+
+### 9.14 Implementation plan
+
+| WP | Scope | Validation |
+|---|---|---|
+| WP0 | The register entry, this section, the open thread. **Done 2026-12-17:** RFC-0021, thread `hot-deploy-redis-store`. | the AI contract provider's tests (`RFC.md` is packaged) |
+| WP1 | Java engine, no Redis: the one switch and the retired key's WARN; the throttle key renamed and the ERROR for a switch that reads as a map, unless Q13 has put that fix ahead; the store seam in `HotDeployment` - staging and the gate split from the swap, the commit between them, the reconcile and the `sync` over a store interface; the 503 at the registry's miss before a first sync. | `HotDeploymentTest` and `HotDeployEndpointTest` green for the folder mode; over a store double in memory: the commit before the swap, a refused commit leaves nothing, a reconcile that loads and does not remove, a `sync` that removes, an event confirmed against the store, 503 then 404 |
+| WP2 | The extension: the two hashes and the script over `RedisBackend`, the subscriber with its retry, the reconcile on a subscription established, the sync entry, `graph.deployment.health`. | embedded Redis, two registries over one store: a deploy, a replace and an undeploy seen by the other; a subscription cut across a `delete`, then `sync`; a start with Redis down, then its recovery; each rule with a test that fails without it |
+| WP3 | The scripts (`--folder`, `--sync`), the Playground's Deploy view and its help page, the bundle released for both engines. | the scripts against the example engine; the hook against a mocked `fetch`; `npm test` |
+| WP4 | Docs: the configuration reference, the AI agent guide's section with the declarations of 9.11, the actuator guide's health function, the claims, CHANGELOG Unreleased with the upgrade note of 9.8. | `python3 scripts/check-doc-canon.py`; the AI contract provider's tests |
+| WP5 | The Rust twin. | the twin tests of WP1 and WP2 |
+| WP6 | The live drive, controls first: the released version on a shared folder as the control; then a pod stopped and started with an empty folder; a start with Redis down (503 for an unknown id, the bundled graphs served, the health function); Redis stopped while pods run and its recovery; a `delete` published while one pod's subscription is cut, then `sync`; an emptied store, the pods still serving, then `sync`; the Java and the Rust engine on one store; one run against a Redis Cluster for the script. | the record under `docs/test-reports/` |
+| WP7 | Promotion: the ADR, ADR-0038 marked amended, the register entry marked promoted. | the maintainer's acceptance |
+
+### 9.15 References for this round
+
+- `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`
+- `.../models/CompiledGraphs.java` - the refresh hook
+- `.../start/CompileGraph.java` - `configure` and `reconcileAll` at `@BeforeApplication(sequence = 6)`
+- `system/platform-core/src/main/java/org/platformlambda/core/system/AppStarter.java` - the start-up order
+- `extensions/redis-connection` - `RedisBackend`, `RedisConfig`, `RedisHealthProbe`
+- `extensions/minigraph-state-redis` - the precedent for a Redis-backed part of a graph application
+- `extensions/sync-over-async/.../ReturnRouteCoordinator.java` - a pub/sub notification treated as a hint, with the key as the truth
+- `docs/guides/actuators-and-http-client.md` - mandatory and optional health dependencies
+- `templates/starter-graph/scripts/` - the two deployment scripts
+- `docs/arch-decisions/ADR.md` - ADR-0038, ADR-0011, ADR-0006
