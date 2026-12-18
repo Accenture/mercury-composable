@@ -434,7 +434,8 @@
   is refused at its first write, with `READONLY` from Redis 7 on and inside `ERR Error running script` on
   an older server (#759, squash `144f067cf`, MERGED 2026-12-18); a write queued in `MULTI` is refused and the block is discarded at `EXEC`. In
   each case nothing was written, which is why the refused operation may be sent once more. The rollout is
-  the thread [[redis-clients-both-topologies]].
+  complete: the four modules are on `main` since 2026-12-18 - #757 here, mercury #469, mercury-python #119
+  and mercury-nodejs #173 - and the closed thread is [[redis-clients-both-topologies]].
   <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-190740 -->
 
 ## Conventions
