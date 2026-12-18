@@ -384,7 +384,8 @@
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
   2026-12-18 on the maintainer's word: "Please promote RFC-0021 as ADR", after the build in both engines and
-  the live drive; raised as RFC-0021; the promotion is #755, open).** `graph.hot.store` names the durable copy:
+  the live drive; raised as RFC-0021; the promotion is #755, squash `cc854c071`, MERGED the same day; the
+  Rust twin of the recommendation's texts is mercury #467, merge `5b534fd9`).** `graph.hot.store` names the durable copy:
   `folder`, the default, is ADR-0038's hot folder; `redis` is a store that the elective extension
   `minigraph-deploy-redis` installs, the Rust crate `mercury-minigraph-deploy-redis` its twin. **The
   recommendation (the maintainer, 2026-12-18): the folder for local development and tests, the deployment
@@ -404,8 +405,9 @@
   that describes the two modes says which one is for production; a drive of a set runs its main graph, since
   a set's other graphs are private and answer 404; the health function reports what the last reconcile found,
   and the list reads the store. Not ruled: a record removed in the store by hand leaves the set's package and
-  ownership entries there, and a sync does not clear them. (ADR-0042)
-  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-180029 -->
+  ownership entries there, and a sync does not clear them ([[deployment-store-record-removed-by-hand]]).
+  (ADR-0042)
+  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-180029 -->
 
 ## Conventions
 
