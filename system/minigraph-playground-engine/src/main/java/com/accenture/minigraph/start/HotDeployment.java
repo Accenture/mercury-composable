@@ -23,6 +23,7 @@ import com.accenture.minigraph.common.GraphSet;
 import com.accenture.minigraph.models.CompiledGraphs;
 import org.platformlambda.core.util.AppConfigReader;
 import org.platformlambda.core.util.ConfigReader;
+import org.platformlambda.core.util.common.ConfigBase;
 import org.platformlambda.core.util.Utility;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,7 +80,10 @@ public final class HotDeployment {
     public static final String DEPLOY_KEY = "graph.hot.deploy";
     public static final String UNDEPLOY_KEY = "graph.hot.undeploy";
     static final String LOCATION_KEY = "location.graph.deploy";
-    static final String THROTTLE_KEY = "graph.hot.deploy.throttle";
+    static final String THROTTLE_KEY = "graph.hot.throttle";
+    // the throttle's name through 4.12.33 - it lay under the deploy switch, and in a configuration file it
+    // replaced the switch's value: names are hierarchical, so a key holds a value or other keys, never both
+    static final String RETIRED_THROTTLE_KEY = "graph.hot.deploy.throttle";
     static final String DEFAULT_LOCATION = "file:/tmp/deploy";
     static final String RECORD_EXTENSION = ".deployed.yaml";
     private static final String JSON_EXT = ".json";
@@ -240,12 +244,66 @@ public final class HotDeployment {
      * A folder that cannot be used turns hot deployment off for this run, with an error.
      */
     static void configure() {
-        var config = AppConfigReader.getInstance();
-        var deploy = "true".equalsIgnoreCase(config.getProperty(DEPLOY_KEY, "false").trim());
-        var undeploy = "true".equalsIgnoreCase(config.getProperty(UNDEPLOY_KEY, "false").trim());
+        configure(AppConfigReader.getInstance());
+    }
+
+    /**
+     * Configure from a configuration - the application's own, or a test's that sets the keys in a file.
+     *
+     * @param config the configuration to read the switches, the folder and the throttle from
+     */
+    static void configure(ConfigBase config) {
+        var deploy = switchOn(config, DEPLOY_KEY);
+        var undeploy = switchOn(config, UNDEPLOY_KEY);
         var location = config.getProperty(LOCATION_KEY, DEFAULT_LOCATION).trim();
-        var throttle = Math.max(0, util.str2long(config.getProperty(THROTTLE_KEY, "0").trim()));
-        configure(deploy, undeploy, location, throttle);
+        configure(deploy, undeploy, location, throttleOf(config));
+    }
+
+    private static boolean switchOn(ConfigBase config, String key) {
+        var hidden = hiddenSwitch(config, key);
+        if (hidden != null) {
+            log.error("{}", hidden);
+            return false;
+        }
+        return "true".equalsIgnoreCase(config.getProperty(key, "false").trim());
+    }
+
+    /**
+     * Configuration names are hierarchical: a key holds a value or other keys, never both. A key that a
+     * configuration file sets under a switch replaces the switch's value with a map, and the switch reads as off.
+     *
+     * @param config the configuration
+     * @param key the switch
+     * @return what hides the switch's value, for the log, or null when nothing does
+     */
+    static String hiddenSwitch(ConfigBase config, String key) {
+        if (!(config.get(key) instanceof Map<?, ?> under)) {
+            return null;
+        }
+        var names = under.keySet().stream().map(name -> key + "." + name).sorted().toList();
+        var renamed = names.contains(RETIRED_THROTTLE_KEY)
+                ? " - " + RETIRED_THROTTLE_KEY + " is renamed " + THROTTLE_KEY : "";
+        return key + " is OFF for this run - its value is hidden by " + String.join(", ", names)
+                + ": a configuration key holds a value or other keys, never both" + renamed;
+    }
+
+    private static long throttleOf(ConfigBase config) {
+        var value = config.getProperty(THROTTLE_KEY);
+        if (value == null) {
+            // the retired name is read where it can still be given: as a system property
+            value = config.getProperty(RETIRED_THROTTLE_KEY);
+            if (value != null) {
+                log.warn("{} is renamed {} - please use the new name", RETIRED_THROTTLE_KEY, THROTTLE_KEY);
+            }
+        }
+        return value == null? 0 : Math.max(0, util.str2long(value.trim()));
+    }
+
+    /**
+     * @return the least time in ms between two reads of one set's record, 0 for every lookup
+     */
+    static long throttle() {
+        return CONFIG.get().throttleMs();
     }
 
     /**
