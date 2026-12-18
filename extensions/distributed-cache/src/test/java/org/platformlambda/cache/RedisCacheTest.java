@@ -230,7 +230,9 @@ class RedisCacheTest extends RedisTestBase {
     void aWriteRefusedByAReadOnlyReplicaIsA503() {
         // a failover that swaps the roles leaves a connection open on the old primary, now a read-only
         // replica: until the endpoint has moved, a write is refused with READONLY - a 503 for the caller,
-        // as for a Redis that cannot be reached, for a single PUT and for a pipelined MPUT alike
+        // as for a Redis that cannot be reached, for a single PUT, for a pipelined MPUT and for a list push,
+        // which is a script: the embedded server is older than Redis 7 and wraps a script's refusal in the
+        // script's error
         Map<String, Object> entries = new HashMap<>();
         entries.put("a", "1".getBytes(StandardCharsets.UTF_8));
         entries.put("b", "2".getBytes(StandardCharsets.UTF_8));
@@ -249,6 +251,12 @@ class RedisCacheTest extends RedisTestBase {
                 assertEquals(503, pipelined.getStatus());
                 assertTrue(pipelined.getMessage().startsWith("Redis unavailable - READONLY"),
                         pipelined.getMessage());
+                AppException scripted = assertThrows(AppException.class,
+                        () -> function.handleEvent(headers("action", "LIST_PUSH", "key", "q"), bytes("first"),
+                                INSTANCE));
+                assertEquals(503, scripted.getStatus());
+                assertEquals("Redis unavailable - READONLY You can't write against a read only replica.",
+                        scripted.getMessage());
             } finally {
                 control.sync().replicaofNoOne();
             }
@@ -258,6 +266,8 @@ class RedisCacheTest extends RedisTestBase {
         function.handleEvent(mput, entries, INSTANCE);
         assertArrayEquals(bytes("v"),
                 (byte[]) function.handleEvent(headers("action", "GET", "key", "k1"), null, INSTANCE));
+        assertEquals(1L, function.handleEvent(headers("action", "LIST_PUSH", "key", "q"), bytes("first"),
+                INSTANCE));
     }
 
     @Test

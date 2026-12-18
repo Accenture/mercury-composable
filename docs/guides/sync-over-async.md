@@ -188,7 +188,9 @@ The design is correct independent of Pub/Sub timing:
   is refused with `READONLY` and nothing times out. The `redis-connection` foundation resets the
   connection on that reply and sends the refused command once more on a new connection, which the
   endpoint leads to the new primary; the server refused the command before running it, so it is never
-  applied twice. Until the endpoint has moved, the connection is opened again at most once a second (a
+  applied twice. The append of a segment is a script: it is refused at its first write and is followed the
+  same way, also on a server older than Redis 7, which wraps the refusal in the script's error. Until the
+  endpoint has moved, the connection is opened again at most once a second (a
   new connection resolves the endpoint's name through the JVM's address cache,
   `networkaddress.cache.ttl`). On a Redis Cluster the client follows the failover of a shard by the
   cluster's own redirects.
