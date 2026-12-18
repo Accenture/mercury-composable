@@ -100,9 +100,17 @@
     guide's section and eleven claims - is mercury #466, merge `a8524dd5`, MERGED 2026-12-18. Its suites pass against
     Redis 7.4.12, and two Rust instances were driven live on one Redis. The port found no loose end in this
     extension.
-  - **Left, in this order:** the drive's row with both engines on one store;
-    then promotion, which links the record from the ledger and packages it. Not driven: replicas and a
-    failover, a Redis with a credential or TLS, a long outage, packages of a realistic size.
+  - **The drive's row with both engines on one store, 2026-12-18:** one Java and one Rust instance on one
+    Redis 7.4, a Rust instance on another namespace as the control; 25 steps. Each engine served, replaced and
+    removed the other's sets and started from an empty folder with them; packages, records, announcements,
+    refusals and the health function's report of a difference are the same from both. Six of the drive's own
+    checks were wrong. The report's follow-ups 1 and 2 are closed. Raised as #754, open.
+  - **Left:** promotion, on the maintainer's acceptance, which links the record from the ledger and packages
+    it, and rewrites the register entry's resolution. **For a ruling, the report's follow-up 4:** a record
+    removed in the store by hand leaves the set's package and ownership entries there and a sync does not
+    clear them - declare it in the guide, or have the sync entry clear them. Not driven: a Cluster with
+    replicas and a failover, both engines on a Cluster, a Redis with a credential or TLS, a long outage,
+    packages of a realistic size.
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 11 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 12 | tier: working | origin: 2026-12-17-235844 -->
