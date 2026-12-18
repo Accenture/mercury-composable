@@ -78,7 +78,7 @@
     the folder mode. #750, squash `15ee28cc2`, MERGED 2026-12-18.
   - **WP4, 2026-12-18:** the AI agent guide's section on the deployment store, with the declarations of the
     spec's 9.11 as design rules; the actuator guide's `graph.deployment.health`; ten claims in the registry,
-    each pinned by a test; no behaviour change. Raised as #751, open.
+    each pinned by a test; no behaviour change. #751, squash `d74af61ec`, MERGED 2026-12-18.
   - **Left, in this order:** the live drive with its controls first (WP6), which includes what has not been
     run, a Redis Cluster of several nodes; the Rust twin of everything - the list's 503 and the claims with
     it - which carries the Rust copy of the bundle, the two engines' bundles differing until then; then
