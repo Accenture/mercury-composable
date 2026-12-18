@@ -75,7 +75,7 @@
     Beyond the plan's row: the list entry answers 503 with the reason when hot deployment is off for the
     run, where it answered 200 with no sets - a change to a released answer, with an upgrade note. The
     bundle is released for the Java engine alone. Driven on two instances over Redis 7.4 beside an engine in
-    the folder mode. Raised as #750, open.
+    the folder mode. #750, squash `15ee28cc2`, MERGED 2026-12-18.
   - **Left, in this order:** the documentation (WP4); the live drive with its controls first (WP6), which
     includes what has not been run, a Redis Cluster of several nodes; the Rust twin of everything - the
     list's 503 with it - which carries the Rust copy of the bundle, the two engines' bundles differing until
