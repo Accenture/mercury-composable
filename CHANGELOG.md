@@ -31,6 +31,20 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    `graph.hot.throttle`. In a configuration file the old name turns hot deploy off, as before, and now with an
    ERROR in the log; as a system property it keeps working, with a WARN. An installation that never set the
    throttle changes nothing.
+2. **The Playground bundle is built with Vite 8.4.4, the version its lock file names.** A security update of the
+   bundler (#740) moved the webapp's `package.json` and lock file from Vite 8.3.5 to 8.4.4 - for
+   GHSA-p4f5-76q4-ffq7, critical, in Vite's development server when it is exposed to a network - and rebuilt no
+   bundle file, so the bundle in the engine's jar stayed a Vite 8.3.5 build. The advisory is in a development
+   tool: the development server is no part of the bundle, and nothing of it is compiled into the files the
+   engine serves. The bundle is now rebuilt from the lock file for both engines, with Rolldown 1.5.1 in place of
+   1.2.15: the seven JavaScript chunks, the application's stylesheet and the entry page change; the two vendor
+   stylesheets and the notices file are byte for byte the previous build, and the notices stay at 92 packages.
+   The stylesheet differs in six generated animation names and in nothing else. A second build reproduces the
+   files byte for byte. In a Chromium browser the rebuilt and the previous bundle give the same page at every
+   step - the same text, elements, class names, computed styles and node positions: the home page and its
+   session, a graph imported and drawn, the raw JSON view expanded, a node selected and described, the help
+   panel with a rendered page, the node list and a graph instance. No behaviour change. **Upgrade note:** none;
+   an installation that copies the bundle's files out of the jar copies the new file names.
 
 ### Security
 
