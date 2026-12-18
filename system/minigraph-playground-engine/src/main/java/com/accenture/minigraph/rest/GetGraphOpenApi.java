@@ -72,7 +72,10 @@ public class GetGraphOpenApi implements TypedLambdaFunction<AsyncHttpRequest, Ev
         String version;
         if (graphId != null) {
             model = CompiledGraphs.getGraph(graphId);
-            if (model == null || HotDeployment.isPrivateSubgraph(graphId)) {
+            if (model == null) {
+                throw CompiledGraphs.notFound("Graph model '" + graphId + "' not found");
+            }
+            if (HotDeployment.isPrivateSubgraph(graphId)) {
                 throw new AppException(404, "Graph model '" + graphId + "' not found");
             }
             id = graphId;

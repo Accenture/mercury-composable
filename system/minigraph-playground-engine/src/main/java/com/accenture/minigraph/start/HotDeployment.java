@@ -44,9 +44,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Stream;
@@ -73,6 +75,11 @@ import java.util.stream.Stream;
  * </ul>
  * The REST entries that call {@link #deploy}, {@link #undeploy} and {@link #list} are the next work package of the
  * design; this class is the engine side they share with startup.
+ * <p>
+ * A {@link DeploymentStore} may take the folder's place as the durable copy (RFC-0021). The folder then is this
+ * instance's own working copy: the store's record decides what is deployed, a deployment is committed to the
+ * store between the gate and the swap, another instance learns of a change from the store's announcement, and
+ * no lookup reads a record. The engine ships no store; without one, everything above holds as written.
  */
 public final class HotDeployment {
     private static final Logger log = LoggerFactory.getLogger(HotDeployment.class);
@@ -94,6 +101,9 @@ public final class HotDeployment {
     private static final String NOT_DEPLOYED = "not deployed - ";
     private static final String OFF_FOR_THIS_RUN = "Hot deployment is OFF for this run - ";
     private static final String CANNOT_WRITE = "Unable to write the hot deployment folder - ";
+    private static final String STORE_UNREACHABLE = "the deployment store cannot be reached - ";
+    private static final String ONLY_HERE = "deployed on this instance only - the store holds no record of it";
+    private static final String NOT_REGISTERED = "not registered on this instance";
     private static final String DEPLOYED = "deployed";
     private static final String SET_FIELD = GraphSet.SET;
     private static final String VERSION_FIELD = "version";
@@ -110,6 +120,10 @@ public final class HotDeployment {
     private static final ConcurrentMap<String, Installed> BY_SET = new ConcurrentHashMap<>();
     private static final ConcurrentMap<String, String> REFUSALS = new ConcurrentHashMap<>();
     private static final ConcurrentMap<String, Long> LAST_CHECK = new ConcurrentHashMap<>();
+    // the durable copy when it is not the folder (RFC-0021): installed by an extension, null for the folder mode
+    private static final AtomicReference<DeploymentStore> STORE = new AtomicReference<>();
+    // store mode: true once this instance has read the store - an unknown graph id answers 503 until then
+    private static final AtomicBoolean SYNCED = new AtomicBoolean(false);
 
     private HotDeployment() {
         // utility class
@@ -123,12 +137,18 @@ public final class HotDeployment {
      * @param location the folder as configured (file:/...)
      * @param folder the folder as a path, or null when both switches are off
      * @param throttleMs the least time between two record reads for one set, 0 for every lookup
+     * @param store the deployment store, or null when the folder is the durable copy
      */
-    record Settings(boolean deploy, boolean undeploy, String location, Path folder, long throttleMs) {
-        static final Settings OFF = new Settings(false, false, DEFAULT_LOCATION, null, 0);
+    record Settings(boolean deploy, boolean undeploy, String location, Path folder, long throttleMs,
+                    DeploymentStore store) {
+        static final Settings OFF = new Settings(false, false, DEFAULT_LOCATION, null, 0, null);
 
         boolean enabled() {
             return folder != null;
+        }
+
+        boolean stored() {
+            return store != null;
         }
     }
 
@@ -210,6 +230,19 @@ public final class HotDeployment {
      */
     public record SetStatus(String set, String version, String sha256, String deployedAt, List<String> graphs,
                             String status) {
+    }
+
+    /**
+     * What one pass over the deployment store did on this instance
+     *
+     * @param loaded the sets registered that this instance did not run
+     * @param replaced the sets whose registered version was replaced by the store's
+     * @param removed the sets removed because the store holds no record of them - only a {@code sync} removes
+     * @param refused the sets the store holds that this instance did not register, each with its reason
+     * @param unknown the sets this instance runs and keeps although the store holds no record of them
+     */
+    public record SyncResult(List<String> loaded, List<String> replaced, List<String> removed,
+                             Map<String, String> refused, List<String> unknown) {
     }
 
     /**
@@ -321,6 +354,8 @@ public final class HotDeployment {
             BY_SET.clear();
             REFUSALS.clear();
             LAST_CHECK.clear();
+            SYNCED.set(false);
+            CompiledGraphs.setPending(null);
             if (!deploy && !undeploy) {
                 CONFIG.set(Settings.OFF);
                 CompiledGraphs.setRefresh(null);
@@ -334,10 +369,20 @@ public final class HotDeployment {
                 return;
             }
             var folder = GraphSetLoader.folderOf(location);
-            CONFIG.set(new Settings(deploy, undeploy, location, folder, throttleMs));
-            CompiledGraphs.setRefresh(HotDeployment::check);
-            log.info("Hot deployment folder ({}) - {}, deploy={}, undeploy={}", LOCATION_KEY, location, deploy,
-                    undeploy);
+            var store = STORE.get();
+            CONFIG.set(new Settings(deploy, undeploy, location, folder, throttleMs, store));
+            if (store == null) {
+                CompiledGraphs.setRefresh(HotDeployment::check);
+                log.info("Hot deployment folder ({}) - {}, deploy={}, undeploy={}", LOCATION_KEY, location, deploy,
+                        undeploy);
+            } else {
+                // the store announces every change, so a lookup reads no record; until this instance has read
+                // the store, its registry is not complete and an unknown id is not yet a 404
+                CompiledGraphs.setRefresh(null);
+                CompiledGraphs.setPending(HotDeployment::pendingReason);
+                log.info("Hot deployment store {} - working copy ({}) {}, deploy={}, undeploy={}",
+                        store.describe(), LOCATION_KEY, location, deploy, undeploy);
+            }
         } finally {
             LOCK.unlock();
         }
@@ -410,6 +455,33 @@ public final class HotDeployment {
     }
 
     /**
+     * Install the deployment store that takes the folder's place as the durable copy, or remove it with null
+     * (RFC-0021). An extension calls this before the graph models are compiled; the next configuration reads it.
+     *
+     * @param store the store, or null for the folder mode
+     */
+    public static void setStore(DeploymentStore store) {
+        STORE.set(store);
+    }
+
+    /**
+     * @return what the deployment store is, or null when the folder is the durable copy
+     */
+    public static String storeDescription() {
+        var store = CONFIG.get().store();
+        return store == null? null : store.describe();
+    }
+
+    private static String pendingReason() {
+        var settings = CONFIG.get();
+        if (!settings.stored() || SYNCED.get()) {
+            return null;
+        }
+        return "this instance has not yet read its deployment store (" + settings.store().describe()
+                + ") - its hot-deployed graphs are not registered yet, retry";
+    }
+
+    /**
      * Whether a graph is a private subgraph of a hot-deployed set - any graph of such a set but its main graph.
      * A private subgraph is reached from its own set through {@code graph.extension} and from nowhere else.
      *
@@ -442,6 +514,10 @@ public final class HotDeployment {
             return;
         }
         CompiledGraphs.addDeployedLocation(settings.location());
+        if (settings.stored()) {
+            startFromStore(settings);
+            return;
+        }
         LOCK.lock();
         try {
             removeStaging(settings.folder());
@@ -638,6 +714,9 @@ public final class HotDeployment {
         LOCK.lock();
         try {
             checkOwnership(setName, contents, settings);
+            if (settings.stored()) {
+                return deployThroughStore(settings, setName, contents, bytes, sha256);
+            }
             var installed = BY_SET.get(setName);
             if (installed != null && installed.sha256().equals(sha256)) {
                 return new Deployment(setName, installed.version(), sha256, installed.graphs(),
@@ -646,10 +725,7 @@ public final class HotDeployment {
             var version = contents.manifest().getOrDefault(VERSION_FIELD, "");
             var ids = new ArrayList<>(contents.graphs().keySet());
             var deployedAt = TIMESTAMP.format(Instant.now());
-            var files = new ArrayList<String>();
-            files.add(setName + GraphSet.EXTENSION);
-            ids.forEach(id -> files.add(id + JSON_EXT));
-            var deployRecord = new DeployRecord(setName, version, sha256, deployedAt, ids, files);
+            var deployRecord = new DeployRecord(setName, version, sha256, deployedAt, ids, filesOf(setName, ids));
             var recordBytes = recordText(deployRecord).getBytes(StandardCharsets.UTF_8);
             var agreed = new Agreed(deployRecord, new FileContent(recordBytes), new FileContent(bytes), sha256);
             var replaced = installed == null? null : new Replaced(installed.version(), installed.sha256());
@@ -685,6 +761,9 @@ public final class HotDeployment {
         }
         LOCK.lock();
         try {
+            if (settings.stored()) {
+                return undeployThroughStore(settings, graphId);
+            }
             var recordFile = recordPath(settings.folder(), graphId);
             var deployRecord = parseRecord(recordFile);
             if (deployRecord == null) {
@@ -711,14 +790,20 @@ public final class HotDeployment {
 
     /**
      * The deployed sets as the folder records them, each reconciled first, with its status on this instance.
+     * With a deployment store the rows are the store's records - the same on every instance, and what a
+     * {@code sync} enforces - each with its status here, and after them the sets this instance alone runs.
      *
      * @return the rows, by set name
+     * @throws Refused 503 when the deployment store cannot be reached
      */
-    public static List<SetStatus> list() {
+    public static List<SetStatus> list() throws Refused {
         var settings = CONFIG.get();
         List<SetStatus> result = new ArrayList<>();
         if (!settings.enabled()) {
             return result;
+        }
+        if (settings.stored()) {
+            return listFromStore(settings);
         }
         LOCK.lock();
         try {
@@ -727,7 +812,7 @@ public final class HotDeployment {
                 var deployRecord = parseRecord(recordPath(settings.folder(), setName));
                 if (deployRecord != null) {
                     var status = BY_SET.containsKey(setName)? DEPLOYED :
-                            NOT_DEPLOYED + REFUSALS.getOrDefault(setName, "not registered on this instance");
+                            NOT_DEPLOYED + REFUSALS.getOrDefault(setName, NOT_REGISTERED);
                     result.add(new SetStatus(setName, deployRecord.version(), deployRecord.sha256(),
                             deployRecord.deployedAt(), deployRecord.graphs(), status));
                 }
@@ -736,6 +821,385 @@ public final class HotDeployment {
             LOCK.unlock();
         }
         return result;
+    }
+
+    // ------------------------------------------------------------------------------------------------------
+    // With a deployment store (RFC-0021): the store is the durable copy and the folder this instance's working
+    // copy. A set is loaded by writing the store's package and record into the folder and running the folder's
+    // own reconcile, so the gate, the ownership rule and the one swap are those of the folder mode.
+    // ------------------------------------------------------------------------------------------------------
+
+    private enum Loaded { CURRENT, LOADED, REPLACED, REFUSED }
+
+    /**
+     * Start-up with a store: the working copy of a previous run is cleared, and the store is read once. When
+     * it cannot be reached the instance starts without its hot-deployed sets - the graphs of its manifests are
+     * served, and an unknown graph id answers 503 until {@link #reconcileWithStore()} has read the store.
+     */
+    private static void startFromStore(Settings settings) {
+        LOCK.lock();
+        try {
+            clearWorkingCopy(settings.folder());
+            syncUnderLock(settings, false);
+            var deployed = count(BY_SET.size());
+            log.info("Hot deployment store {} - {} deployed", settings.store().describe(), deployed);
+        } catch (DeploymentStore.Unavailable e) {
+            log.error("Hot deployment store {} cannot be reached - {}. This instance starts without its"
+                    + " hot-deployed sets; an unknown graph id answers 503 until the store is read",
+                    settings.store().describe(), e.getMessage());
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    /**
+     * This instance's own reconcile: every set the store holds that this instance lacks, or runs at another
+     * digest, is loaded as a unit. It never removes - a set this instance runs that the store does not hold is
+     * kept and reported, since a deletion this instance missed and a store that lost the set look the same.
+     * A store's implementation calls this whenever its subscription is established.
+     *
+     * @return what the pass did
+     * @throws DeploymentStore.Unavailable when the store cannot be reached - nothing changed
+     */
+    public static SyncResult reconcileWithStore() throws DeploymentStore.Unavailable {
+        var settings = CONFIG.get();
+        if (!settings.enabled() || !settings.stored()) {
+            return new SyncResult(List.of(), List.of(), List.of(), Map.of(), List.of());
+        }
+        LOCK.lock();
+        try {
+            return syncUnderLock(settings, false);
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    /**
+     * The administrator's command: {@code sync} is announced to every instance, and this instance makes itself
+     * equal to the store - it loads as its own reconcile does, and it removes every hot-deployed set the store
+     * does not hold.
+     *
+     * @return what the pass did on this instance
+     * @throws Refused 503 when hot deployment is off, has no store, or the store cannot be reached
+     */
+    public static SyncResult sync() throws Refused {
+        var settings = CONFIG.get();
+        if (!settings.enabled() || !settings.stored()) {
+            throw new Refused(503, "this engine has no deployment store - sync makes an instance equal to one");
+        }
+        LOCK.lock();
+        try {
+            settings.store().announceSync();
+            return syncUnderLock(settings, true);
+        } catch (DeploymentStore.Unavailable e) {
+            throw new Refused(503, STORE_UNREACHABLE + e.getMessage());
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    /**
+     * An announcement from the store, confirmed against the store before anything moves - so an event that
+     * arrives twice, late, or from anything else that can publish ends in the state the store describes.
+     * {@code add} and {@code update} load the digest the store holds now; {@code delete} removes the set only
+     * when the store holds no record of it; {@code sync} makes this instance equal to the store.
+     *
+     * @param op add, update, delete or sync
+     * @param setName the set, for every operation but sync
+     */
+    public static void onEvent(String op, String setName) {
+        var settings = CONFIG.get();
+        if (!settings.enabled() || !settings.stored()) {
+            return;
+        }
+        LOCK.lock();
+        try {
+            switch (op == null? "" : op) {
+                case "add", "update" -> confirmLoad(settings, setName);
+                case "delete" -> confirmRemoval(settings, setName);
+                case "sync" -> syncUnderLock(settings, true);
+                default -> log.warn("Deployment event '{}' is not known and is ignored", op);
+            }
+        } catch (DeploymentStore.Unavailable e) {
+            log.warn("Deployment event {} not applied - {}{}; this instance reconciles when it reaches the store",
+                    op, STORE_UNREACHABLE, e.getMessage());
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    private static void confirmLoad(Settings settings, String setName) throws DeploymentStore.Unavailable {
+        if (!GraphModelGate.isValidGraphId(setName)) {
+            return;
+        }
+        var recordText = settings.store().recordOf(setName);
+        if (recordText != null) {
+            loadFromStore(settings, setName, recordText);
+        }
+    }
+
+    private static void confirmRemoval(Settings settings, String setName) throws DeploymentStore.Unavailable {
+        // a new deployment of that name may have overtaken the event: the store decides
+        var gone = GraphModelGate.isValidGraphId(setName) && settings.store().recordOf(setName) == null;
+        if (gone && (BY_SET.containsKey(setName) || REFUSALS.containsKey(setName))) {
+            removeLocal(settings, setName);
+            log.info("Set {} undeployed - announced by {}", setName, settings.store().describe());
+        }
+    }
+
+    /**
+     * One pass over the store - the caller holds the lock.
+     *
+     * @param remove true for a sync, which removes what the store does not hold; false for a reconcile
+     */
+    private static SyncResult syncUnderLock(Settings settings, boolean remove) throws DeploymentStore.Unavailable {
+        var records = new TreeMap<>(settings.store().records());
+        List<String> loaded = new ArrayList<>();
+        List<String> replaced = new ArrayList<>();
+        Map<String, String> refused = new TreeMap<>();
+        for (var entry : records.entrySet()) {
+            var setName = entry.getKey();
+            if (!GraphModelGate.isValidGraphId(setName)) {
+                log.warn("Deployment store entry '{}' is no set name and is ignored", setName);
+                continue;
+            }
+            switch (loadFromStore(settings, setName, entry.getValue())) {
+                case LOADED -> loaded.add(setName);
+                case REPLACED -> replaced.add(setName);
+                case REFUSED -> refused.put(setName, REFUSALS.getOrDefault(setName, NOT_REGISTERED));
+                case CURRENT -> { /* this instance runs what the store holds */ }
+            }
+        }
+        List<String> removed = new ArrayList<>();
+        List<String> unknown = new ArrayList<>();
+        for (var setName : new TreeSet<>(BY_SET.keySet())) {
+            if (!records.containsKey(setName)) {
+                dropOrKeep(settings, setName, remove, removed, unknown);
+            }
+        }
+        REFUSALS.keySet().removeIf(setName -> !records.containsKey(setName));
+        SYNCED.set(true);
+        return new SyncResult(List.copyOf(loaded), List.copyOf(replaced), List.copyOf(removed),
+                Map.copyOf(refused), List.copyOf(unknown));
+    }
+
+    private static void dropOrKeep(Settings settings, String setName, boolean remove, List<String> removed,
+                                   List<String> unknown) {
+        if (remove) {
+            removeLocal(settings, setName);
+            removed.add(setName);
+            log.info("Set {} removed by sync - {} holds no record of it", setName, settings.store().describe());
+        } else {
+            unknown.add(setName);
+            log.warn("Set {} runs on this instance and {} holds no record of it - it is kept; a sync removes it",
+                    setName, settings.store().describe());
+        }
+    }
+
+    /**
+     * Bring one set to the record the store holds - the caller holds the lock. The store's package and record
+     * become the working copy's, and the folder's reconcile registers them through the gate.
+     */
+    private static Loaded loadFromStore(Settings settings, String setName, String recordText)
+            throws DeploymentStore.Unavailable {
+        var recordContent = new FileContent(recordText.getBytes(StandardCharsets.UTF_8));
+        var before = BY_SET.get(setName);
+        if (before != null && before.recordContent().equals(recordContent)) {
+            return Loaded.CURRENT;
+        }
+        var pack = settings.store().packOf(setName);
+        if (pack == null) {
+            refuse(setName, "the store holds the set's record and not its package");
+            return Loaded.REFUSED;
+        }
+        var folder = settings.folder();
+        try {
+            writeAtomically(folder.resolve(setName + GraphSet.EXTENSION), pack, folder);
+            writeAtomically(recordPath(folder, setName), recordContent.bytes(), folder);
+        } catch (IOException e) {
+            refuse(setName, CANNOT_WRITE + e.getMessage());
+            return Loaded.REFUSED;
+        }
+        reconcile(setName);
+        var now = BY_SET.get(setName);
+        if (now == null || !now.recordContent().equals(recordContent)) {
+            REFUSALS.putIfAbsent(setName, NOT_REGISTERED);
+            return Loaded.REFUSED;
+        }
+        return before == null? Loaded.LOADED : Loaded.REPLACED;
+    }
+
+    /**
+     * A deployment with a store: the files are staged and gated here, the store takes the package and the
+     * record and announces the change, and only then do the files move into place and the registry swap. A
+     * store that cannot be reached is 503 and nothing changed, here or on any other instance; an instance that
+     * swapped first and then could not write would serve a set no other instance has.
+     */
+    private static Deployment deployThroughStore(Settings settings, String setName, GraphSet.Contents contents,
+                                                 byte[] bytes, String sha256) throws Refused, IOException {
+        var version = contents.manifest().getOrDefault(VERSION_FIELD, "");
+        var ids = new ArrayList<>(contents.graphs().keySet());
+        var deployedAt = TIMESTAMP.format(Instant.now());
+        var mine = new DeployRecord(setName, version, sha256, deployedAt, ids, filesOf(setName, ids));
+        var mineText = recordText(mine);
+        var staged = stage(setName, contents, bytes, settings);
+        final String heldText;
+        try {
+            heldText = settings.store().commit(setName, sha256, mineText, bytes);
+        } catch (DeploymentStore.Unavailable e) {
+            discard(staged.staging());
+            throw new Refused(503, STORE_UNREACHABLE + e.getMessage());
+        }
+        // the store's record decides 'changed' and 'replaced' - this instance's view may be an event behind
+        var held = heldText == null? null : recordOfText(settings.folder(), heldText);
+        var same = held != null && sha256.equals(held.sha256());
+        var vouched = same? held : mine;
+        var text = same? heldText : mineText;
+        var installed = BY_SET.get(setName);
+        if (same && installed != null && sha256.equals(installed.sha256())) {
+            discard(staged.staging());
+        } else {
+            var recordBytes = text.getBytes(StandardCharsets.UTF_8);
+            swap(setName, contents, staged,
+                    new Agreed(vouched, new FileContent(recordBytes), new FileContent(bytes), sha256), settings);
+            writeAtomically(recordPath(settings.folder(), setName), recordBytes, settings.folder());
+        }
+        if (same) {
+            return new Deployment(setName, held.version(), sha256, List.copyOf(held.graphs()), held.deployedAt(),
+                    null, false);
+        }
+        var versionNote = version.isEmpty()? "" : " (version " + version + ")";
+        var heldGraphs = graphCount(ids.size());
+        log.info("Deployed set {}{} - {} through {} (SHA-256 {})", setName, versionNote, heldGraphs,
+                settings.store().describe(), sha256);
+        var replaced = held == null? null : new Replaced(held.version(), held.sha256());
+        return new Deployment(setName, version, sha256, List.copyOf(ids), deployedAt, replaced, true);
+    }
+
+    /**
+     * An undeployment with a store: the store removes the record and the package and announces it, then this
+     * instance unregisters the set and removes its working copy. No marker of the deletion stays in the store.
+     */
+    private static Deployment undeployThroughStore(Settings settings, String setName) throws Refused {
+        final String removedText;
+        try {
+            removedText = settings.store().remove(setName);
+        } catch (DeploymentStore.Unavailable e) {
+            throw new Refused(503, STORE_UNREACHABLE + e.getMessage());
+        }
+        if (removedText == null) {
+            throw new Refused(404, "set " + setName + " is not deployed in " + settings.store().describe());
+        }
+        var removed = recordOfText(settings.folder(), removedText);
+        var graphs = CompiledGraphs.getGraphsOfSet(setName, settings.location());
+        removeLocal(settings, setName);
+        var count = graphCount(graphs.size());
+        log.info("Undeployed set {} - {} through {}", setName, count, settings.store().describe());
+        if (removed == null) {
+            return new Deployment(setName, "", "", List.copyOf(graphs), "", null, true);
+        }
+        var ids = graphs.isEmpty()? removed.graphs() : graphs;
+        return new Deployment(setName, removed.version(), removed.sha256(), List.copyOf(ids),
+                removed.deployedAt(), null, true);
+    }
+
+    private static List<SetStatus> listFromStore(Settings settings) throws Refused {
+        final Map<String, String> records;
+        try {
+            records = new TreeMap<>(settings.store().records());
+        } catch (DeploymentStore.Unavailable e) {
+            throw new Refused(503, STORE_UNREACHABLE + e.getMessage());
+        }
+        List<SetStatus> result = new ArrayList<>();
+        LOCK.lock();
+        try {
+            for (var entry : records.entrySet()) {
+                var stored = recordOfText(settings.folder(), entry.getValue());
+                if (stored != null) {
+                    result.add(new SetStatus(entry.getKey(), stored.version(), stored.sha256(), stored.deployedAt(),
+                            stored.graphs(), statusHere(entry.getKey(), stored.sha256())));
+                }
+            }
+            for (var setName : new TreeSet<>(BY_SET.keySet())) {
+                var installed = BY_SET.get(setName);
+                if (installed != null && !records.containsKey(setName)) {
+                    result.add(new SetStatus(setName, installed.version(), installed.sha256(),
+                            installed.deployedAt(), installed.graphs(), ONLY_HERE));
+                }
+            }
+        } finally {
+            LOCK.unlock();
+        }
+        return result;
+    }
+
+    private static String statusHere(String setName, String sha256) {
+        var installed = BY_SET.get(setName);
+        if (installed != null && installed.sha256().equals(sha256)) {
+            return DEPLOYED;
+        }
+        var reason = installed == null? NOT_REGISTERED
+                : "this instance runs another version (SHA-256 " + installed.sha256() + ")";
+        return NOT_DEPLOYED + REFUSALS.getOrDefault(setName, reason);
+    }
+
+    /**
+     * Remove a set from this instance - the registry in one swap, then its working copy. The caller holds the
+     * lock.
+     */
+    private static void removeLocal(Settings settings, String setName) {
+        unregister(setName, settings);
+        REFUSALS.remove(setName);
+        removeFiles(settings.folder(), setName);
+    }
+
+    private static void removeFiles(Path folder, String setName) {
+        var recordFile = recordPath(folder, setName);
+        var deployRecord = parseRecord(recordFile);
+        try {
+            Files.deleteIfExists(recordFile);
+            if (deployRecord != null) {
+                for (var name : deployRecord.files()) {
+                    deleteOwnFile(folder, name);
+                }
+            }
+        } catch (IOException e) {
+            log.warn("Unable to remove the files of set {} - {}", setName, e.getMessage());
+        }
+    }
+
+    /**
+     * With a store the folder is a working copy: what a previous run of this instance left is removed before
+     * the store is read, so nothing is served that the store did not vouch for in this run.
+     */
+    private static void clearWorkingCopy(Path folder) {
+        removeStaging(folder);
+        for (var setName : recordedSets(folder)) {
+            removeFiles(folder, setName);
+        }
+    }
+
+    /**
+     * A record given as text - the store's - read as the folder's records are, or null when it cannot be read
+     */
+    private static DeployRecord recordOfText(Path folder, String recordText) {
+        Path temp = null;
+        try {
+            temp = Files.createTempFile(folder, ".record-", ".yaml");
+            Files.writeString(temp, recordText);
+            return parseRecord(temp);
+        } catch (IOException e) {
+            log.error("Unable to read a deployment record of the store - {}", e.getMessage());
+            return null;
+        } finally {
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException e) {
+                    log.warn("Unable to remove {} - {}", temp, e.getMessage());
+                }
+            }
+        }
     }
 
     private static GraphSet.Contents readSet(String expectedName, byte[] bytes) throws Refused {
@@ -798,12 +1262,25 @@ public final class HotDeployment {
      */
     private static void install(String setName, GraphSet.Contents contents, Agreed agreed, Settings settings)
             throws Refused {
-        var folder = settings.folder();
+        swap(setName, contents, stage(setName, contents, agreed.pack().bytes(), settings), agreed, settings);
+    }
+
+    /**
+     * A set's files, staged in a folder of their own and passed by the gate - nothing is in place yet
+     */
+    private record Staged(Path staging, Map<String, Map<String, Object>> models, List<String> ids) {
+    }
+
+    /**
+     * The first half of an installation: the files are staged and gated. A set the gate refuses leaves nothing.
+     */
+    private static Staged stage(String setName, GraphSet.Contents contents, byte[] pack, Settings settings)
+            throws Refused {
         var ids = new ArrayList<>(contents.graphs().keySet());
         Path staging = null;
         try {
-            staging = Files.createTempDirectory(folder, STAGING_PREFIX);
-            Files.write(staging.resolve(setName + GraphSet.EXTENSION), agreed.pack().bytes());
+            staging = Files.createTempDirectory(settings.folder(), STAGING_PREFIX);
+            Files.write(staging.resolve(setName + GraphSet.EXTENSION), pack);
             for (var graph : contents.graphs().entrySet()) {
                 Files.writeString(staging.resolve(graph.getKey() + JSON_EXT), GraphSet.toJson(graph.getValue()));
             }
@@ -812,32 +1289,61 @@ public final class HotDeployment {
             if (!failures.isEmpty()) {
                 throw new Refused(400, failures);
             }
-            try (Stream<Path> staged = Files.list(staging)) {
-                for (var file : staged.toList()) {
+            return new Staged(staging, models, ids);
+        } catch (IOException e) {
+            discard(staging);
+            throw new Refused(500, CANNOT_WRITE + e.getMessage());
+        } catch (Refused e) {
+            discard(staging);
+            throw e;
+        }
+    }
+
+    /**
+     * The second half: the staged files move into place and the registry swaps once. With a deployment store
+     * the commit lies between the two halves.
+     */
+    private static void swap(String setName, GraphSet.Contents contents, Staged staged, Agreed agreed,
+                             Settings settings) throws Refused {
+        var folder = settings.folder();
+        try {
+            try (Stream<Path> files = Files.list(staged.staging())) {
+                for (var file : files.toList()) {
                     Files.move(file, folder.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING,
                             StandardCopyOption.ATOMIC_MOVE);
                 }
             }
             var previous = CompiledGraphs.getGraphsOfSet(setName, settings.location());
             var version = agreed.deployRecord().version();
-            CompiledGraphs.replaceGraphs(previous, models, settings.location(),
+            CompiledGraphs.replaceGraphs(previous, staged.models(), settings.location(),
                     new CompiledGraphs.DeployedSet(setName, version));
             for (var id : previous) {
                 if (!contents.graphs().containsKey(id)) {
                     deleteOwnFile(folder, id + JSON_EXT);
                 }
             }
-            BY_SET.put(setName, new Installed(agreed.sha256(), version, List.copyOf(ids),
+            BY_SET.put(setName, new Installed(agreed.sha256(), version, List.copyOf(staged.ids()),
                     agreed.deployRecord().deployedAt(), agreed.recordContent()));
             REFUSALS.remove(setName);
             LAST_CHECK.put(setName, System.currentTimeMillis());
         } catch (IOException e) {
             throw new Refused(500, CANNOT_WRITE + e.getMessage());
         } finally {
-            if (staging != null) {
-                deleteTree(staging);
-            }
+            discard(staged.staging());
         }
+    }
+
+    private static void discard(Path staging) {
+        if (staging != null) {
+            deleteTree(staging);
+        }
+    }
+
+    private static List<String> filesOf(String setName, List<String> ids) {
+        var files = new ArrayList<String>();
+        files.add(setName + GraphSet.EXTENSION);
+        ids.forEach(id -> files.add(id + JSON_EXT));
+        return files;
     }
 
     private static void deleteOwnFile(Path folder, String name) throws IOException {

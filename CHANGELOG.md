@@ -12,6 +12,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Each change merged to `main` after v4.12.33 is listed here; it moves under its release heading when the version is cut.
 
+### Added
+
+1. **The engine's hot deployment has a seam for a deployment store - the first work package of RFC-0021; no
+   behaviour change without a store.** RFC-0021 proposes to hold the hot-deployed graph sets in a store, Redis,
+   in place of a folder that every instance mounts, as an elective extension. This is the engine's side of it,
+   with no Redis: the interface `DeploymentStore` - the sets' records and packages, a commit, a removal and an
+   announcement - and `HotDeployment.setStore`. With a store installed the hot folder is an instance's own
+   working copy, and:
+   - a deployment is staged and gated, committed to the store, and only then swapped in; a store that cannot be
+     reached answers 503 and nothing changed, on this instance or on another;
+   - an undeployment removes the store's entry, and the list entry answers the store's records, each with its
+     status on the instance, and after them the sets the instance alone runs;
+   - an instance's own reconcile (`reconcileWithStore`) loads what it lacks or runs at another digest and never
+     removes; `sync` removes what the store does not hold;
+   - an announcement (`onEvent`) is confirmed against the store before anything moves;
+   - an unknown graph id answers 503 until the instance has read the store, and 404 from then on; a graph of a
+     manifest is served throughout.
+
+   A set is loaded from the store by writing its package and record into the working copy and running the
+   folder mode's reconcile, so the gate, the ownership rule and the one swap are the same code. The engine ships
+   no store and reads no new configuration key: the folder mode of ADR-0038 is unchanged, and its 22 tests pass
+   as they were. `HotDeploymentStoreTest` holds ten tests over a store double in memory; four of the rules were
+   broken in turn - the swap before the commit, a reconcile that removes, a deletion that is not confirmed, no
+   503 - and each failed its test. Not in this change: the one switch for deploy and undeploy, the
+   `graph.hot.store` key, the Redis extension with the sync entry and the health function, and the
+   documentation. **Upgrade note:** none.
+
 ### Fixed
 
 1. **A key set under `graph.hot.deploy` in a configuration file turned hot deploy off - the throttle is renamed

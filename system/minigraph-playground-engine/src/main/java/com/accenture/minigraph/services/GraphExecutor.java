@@ -597,7 +597,8 @@ public class GraphExecutor extends GraphLambdaFunction {
         // failed or unlisted graph answers 404 as if it does not exist
         var compiled = CompiledGraphs.getGraph(graphId);
         if (compiled == null) {
-            throw new AppException(404, graphId + " not found");
+            // 404, or 503 while this instance has not yet read its deployment store (RFC-0021)
+            throw CompiledGraphs.notFound(graphId + " not found");
         }
         return util.deepCopy(compiled);
     }
