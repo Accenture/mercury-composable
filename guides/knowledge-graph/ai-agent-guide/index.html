@@ -4132,7 +4132,8 @@ and the panel's inspect mode — are in the <a href="../../canonical-package-for
 <h3 id="hot-deploy">Hot deployment — deploy without a restart<a class="headerlink" href="#hot-deploy" title="Permanent link">&para;</a></h3>
 <p>A graph set can be deployed to a <strong>running</strong> engine, and removed by name, with no restart and no rebuild (RFC-0017).
 It is the production step of the governance lifecycle — dry-run, certify, stage, approve, production — and it is off
-by default: an engine turns it on with two switches, and a field installation that has not adopted it sees no change.</p>
+by default: an engine turns it on with one switch, <code>graph.hot.deploy</code>, and a field installation that has not adopted
+it sees no change.</p>
 <table>
 <thead>
 <tr>
@@ -4171,7 +4172,7 @@ and 404 at the graph and OpenAPI endpoints and to another set's extension. A gra
 a configured manifest owns its ids and one hot-deployed set owns an id — a set that carries a bundled graph's id, or an id another hot-deployed set holds, is refused
 with 409 and the owner named. Reuse across sets is by reference to a set of its own, never by containment; a composable
 function, by contrast, is reused by every graph that names its route.</p>
-<p><strong>The entries</strong> (behind <code>graph.hot.deploy</code> and <code>graph.hot.undeploy</code>; either on registers the list):</p>
+<p><strong>The entries</strong> (behind <code>graph.hot.deploy</code>, the one switch for the three):</p>
 <table>
 <thead>
 <tr>
@@ -4206,7 +4207,7 @@ broadcast. Mount the folder as a persistent volume; real time is the volume's.</
 <p><strong>Two surfaces, both clients of the same entries.</strong> In dev mode the Playground's <strong>Tools → Graph set deployment</strong> opens
 the packaging panel's <strong>Deploy</strong> view (<code>help deploy</code>): pack and deploy the assembled set in one step or a dropped <code>.pack</code>, the package's SHA-256 computed in
 the browser so the digest can go to the ledger from the same screen, an expected digest sent as the header, the
-deployed sets listed with an undeploy behind a confirmation, and the two switches named when the engine has them off.
+deployed sets listed with an undeploy behind a confirmation, and the switch named when the engine has it off.
 For an engine without the Playground, the starter template's <code>scripts/deploy-graph-set.mjs</code> and
 <code>scripts/undeploy-graph-set.mjs</code> — zero dependencies, <code>--engine</code>, <code>--file</code>, <code>--sha256</code>, <code>--header</code> for a gateway's
 token, <code>--digest</code>, <code>--list</code>, <code>--graph</code>; the answer printed as the engine gives it; exit codes a pipeline can read.</p>
