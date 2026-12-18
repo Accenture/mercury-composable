@@ -39,6 +39,117 @@
 
 ---
 
+## RFC-0021 — Hot deployment without a shared volume: graph sets held in Redis and announced over Redis pub/sub, each pod's folder ephemeral
+**Status:** Open · **Raised:** 2026-12-17 · **Serves:** vision-mercury-composable · **Thread:** `hot-deploy-redis-store`
+<!-- id: rfc-0021 | status: open | thread: hot-deploy-redis-store -->
+
+**Proposal.** ADR-0038 keeps hot-deployed graph sets in a folder that is "mounted as a persistent volume", and several
+instances converge by reading a set's record there at their next request. A field installation with several pods
+therefore mounts one network file system into all of them. The maintainer's direction of 2026-12-17 is a pod whose
+local file system is ephemeral: no persistent mount, the sets held in Redis and announced over Redis pub/sub. This
+entry is his proposal as the review of the same sitting refined it and as he ruled on it. The design record is section
+9 (round 6) of `draft-design-specs/hot-deploy-undeploy-graph-sets.md`.
+
+It is a second mode of hot deployment beside the folder mode of ADR-0038, in an elective extension. The sets live in
+two Redis hashes that do not expire, scoped by the application's name: the set name to the set's record - ADR-0038's
+record text, with the package's digest - and the set name to the package's bytes. A pod that takes an upload runs the
+checks and the deployment gate of ADR-0038 in its own folder and then commits: one script writes the package and the
+record and publishes an event, and only then does the pod swap its registry. Every other pod of the application
+subscribes to the channel. The event names its operation - `add`, `update`, `delete` or `sync` - with the set and its
+digest. A pod confirms the event against the store, downloads the package into its own folder, runs it through the
+gate for its own environment and registers the set as a unit, or removes the set. A missing entry is never taken as a
+deletion: a set leaves a pod on a `delete` or on a `sync`, each issued by a person. A pod reconciles by itself at
+start-up and whenever its subscription is established, loading what it lacks or runs at another digest.
+`POST /api/graph-set/sync` lets an administrator make every pod equal to the store, removals included, after reading
+the list, which every pod answers from the store. Nothing is read on the request path.
+
+When Redis cannot be reached, a deploy, undeploy or sync call is refused with 503 and the reason. Pods keep serving
+what they have registered while the subscriber retries with a backoff. A pod that starts serves the bundled graphs
+and answers 503, not 404, for a graph id it does not know, until its first sync has finished. A health function,
+`graph.deployment.health`, reports from the subscription's state with no call of its own and is recommended as an
+optional dependency. One switch, `graph.hot.deploy`, covers deploy and undeploy; `graph.hot.undeploy` is retired.
+Configuration names are hierarchical, so no key of the feature is both a value and a parent: the mode is
+`graph.hot.store`, beside the switch and not under it. Migration from a shared folder is
+`deploy-graph-set.mjs --folder` over the packages.
+
+What a decision would commit the project to: a store contract - the two keys, the record, the event and its four
+operations - shared by the Java and the Rust engine; a Redis that is the system of record for deployments, which the
+guides must say is persistent, replicated and never evicting; one narrow exception to ADR-0011's compiled-or-404; the
+loss of read-your-writes across pods for the moment an event takes to arrive; the removal of the second switch, with
+an upgrade note; and six consequences declared in the guide and not engineered (the spec's 9.11), among them that a
+pod which missed a `delete` keeps the set until a `sync`.
+
+**Options.** (A) The store mode as an elective extension, with the folder mode the default - proposed. (B) The shared
+volume alone, ADR-0038 as it is - it stays for a developer's engine and for an installation without Redis; it is not
+the answer for a pod whose file system is ephemeral. (C) Redis as the engine's only mode - not proposed: the engine
+module has no Redis dependency, and ADR-0038 turned a broadcast down as the default path because its transport is
+opt-in. (D) A Redis stream with a cursor for each pod in place of pub/sub - a pod would read what it missed, at the
+price of a stream to trim and a cursor to keep; the reconcile on a subscription and `sync` answer the same gap. (E)
+Keyspace notifications in place of a published event - they need a server setting that a managed Redis may not allow,
+and they cannot name an operation. (F) A record kept as deleted after an undeploy, so that a pod which missed the
+`delete` reads an instruction when it reconnects - the review's recommendation; the maintainer chose to remove the
+entry, and `sync` is the remedy. (G) A `sync` that reports a set the store does not hold and removes nothing - the
+review's recommendation; the maintainer ruled that `sync` removes, so that every pod is equal to the store after it.
+(H) A store lookup for an unknown graph id at the request - it would close the window after a deploy and put Redis on
+the request path; not taken.
+
+The questions of round 1, each with the proposal's answer (Q1 to Q13 of the spec's 9.13). The maintainer accepted
+every answer on 2026-12-17; see the Resolution:
+
+1. Is the store mode an elective extension, selected by `graph.hot.store=redis`, with the folder mode the default?
+   Proposed: yes.
+2. Does a pod's own reconcile, at start-up and after its subscription recovers, remove a set the store does not hold?
+   Proposed: no. The maintainer's reason for `sync` removing is that a person has seen the list, which an automatic
+   run has not; with removal, a Redis that restarts empty would make every pod drop every set when it reconnects.
+3. The store's shape: two hashes, a change committed with its event in one script, the store's record deciding `add`,
+   `update` or unchanged, and a pod confirming an event against the store before it acts? Proposed: yes.
+4. The seam: a store hook installed at `@BeforeApplication`, since no function exists when `CompileGraph` runs, with
+   the first sync tried before the HTTP server opens? Proposed: yes.
+5. The keys and the channel carry `application.name`? Proposed: yes, with `graph.hot.namespace` to override it.
+6. Health: healthy only when subscribed and reconciled, and a pod that differs from the store reported? Proposed: yes.
+7. The list entry when the store cannot be reached: 503, or this pod's own view? Proposed: 503, since the list is what
+   `sync` enforces.
+8. The window after a deploy, in which another pod answers 404 or runs the previous version: declared, with no store
+   lookup on the request path? Proposed: yes.
+9. The one switch in the folder mode too, a WARN at start-up when `graph.hot.undeploy` is set, and an upgrade note?
+   Proposed: yes.
+10. The names: `POST /api/graph-set/sync`, `sync.graph.sets`, `--folder`, `--sync`,
+    `extensions/minigraph-deploy-redis`, and the configuration keys `graph.hot.store`, `graph.hot.namespace` and
+    `graph.hot.redis.*`? Proposed: as written.
+11. Ownership across pods: two sets that hold the same subgraph id, uploaded to two pods at one moment, both commit,
+    and the pods then differ in a way a `sync` does not repair. The folder mode has the same race. Proposed: the commit
+    script refuses the second with 409, from a third hash of graph id to owning set.
+12. The Rust twin in the same sprint? Proposed: yes; the Rust repository has the matching Redis crates.
+13. The released `graph.hot.deploy.throttle`: renamed `graph.hot.throttle`, with an ERROR at start-up for a switch that
+    reads as a map, and fixed ahead of this proposal's build as a change of its own? Proposed: yes; see the
+    Resolution.
+
+**Resolution.** Open - round 1 raised 2026-12-17 on the maintainer's word ("Raise RFC-0021"), from his proposal, the
+review and his rulings in one sitting. **Ruled, R1 to R12 of the spec's 9.13, each quoted there:** the sets in a Redis
+hash that does not expire, announced by pub/sub and downloaded by a pod that starts; nothing checked during graph
+execution; the event's four operations, and a missing entry never a deletion; an undeploy removes the entry; one
+switch; with Redis unavailable a call refused with the reason, the pods serving what they have, the subscriber
+retrying and a reconcile after the recovery; a pod that starts while Redis is down serves the bundled graphs;
+`graph.deployment.health` asynchronous and optional; 503 for an unknown graph id on a pod that has never synced; a
+sync entry whose `sync` removes; migration through the updated script; configuration names hierarchical, no key both a
+value and a parent. **Found on that last ruling, the same day (the spec's 9.8):** the configuration reader builds one
+hierarchy from every file, so a key set under `graph.hot.deploy` replaces the switch's value with a map. Run through
+`AppConfigReader`, with the switch alone as the control: `graph.hot.deploy=true` beside
+`graph.hot.deploy.throttle=500`, in a properties file or a YAML file, reads the switch as off. In the released engine,
+4.12.31 to 4.12.33, the documented throttle set in a configuration file therefore turns hot deploy off, with no line
+that says why; given as a system property it is not affected. The entry's first draft had named the mode
+`graph.hot.deploy.store`, with the same effect, and now names it `graph.hot.store`. The existing code was then checked
+three ways, on the maintainer's word that the conflict may exist there: the 193 keys the main sources read, each
+resolved through its constant; the 154 shipped configuration files, each as a hierarchy of its own; and the documented
+keys. Each finds this pair and no other. The Rust engine carries the same two keys and a reader that follows the Java
+one - read, not run. **Answered 2026-12-17, the thirteen questions:** the maintainer accepted the proposal's answer to
+each ("Q1 to Q13 - accepted your recommendation"), so the answers above are rulings. The first to be built is question
+13, the fix of the released key, as a change of its own (this engine: #743, open). Nothing else is built. Not
+verified: the commit script with its `PUBLISH` on a Redis Cluster. Next: the build in both engines, the live drive
+with its controls (the spec's WP6), then promotion.
+
+---
+
 ## RFC-0020 — The LLM helper's stores sign in with the workload's identity: a short-lived token from a token source in place of a stored password, AWS first
 **Status:** Open · **Raised:** 2026-12-16 · **Serves:** vision-mercury-composable · **Thread:** `llm-store-token-sign-in`
 <!-- id: rfc-0020 | status: open | thread: llm-store-token-sign-in -->

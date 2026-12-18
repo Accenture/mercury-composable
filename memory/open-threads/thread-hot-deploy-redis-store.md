@@ -1,0 +1,51 @@
+- [ ] **Hot deployment without a shared volume - graph sets held in Redis and announced over Redis pub/sub, each
+  pod's folder ephemeral (RFC-0021, raised 2026-12-17 on the maintainer's word, "Raise RFC-0021", in the pull
+  request that adds this thread, opened on his word, "Open the RFC PR").** A second mode of hot
+  deployment beside ADR-0038's folder mode, for an installation whose pods share the hot folder through a network
+  file system today. The design record is section 9 (round 6) of
+  `draft-design-specs/hot-deploy-undeploy-graph-sets.md`; accepted, it amends ADR-0038 and does not supersede it.
+  - **Ruled by the maintainer in the sitting (R1 to R12 of the spec's 9.13, each quoted there):** the sets in a Redis
+    hash that does not expire, announced by pub/sub, downloaded by a pod that starts; nothing checked during graph
+    execution; the event names its operation - `add`, `update`, `delete`, `sync` - and a missing entry is never a
+    deletion; an undeploy removes the entry; one switch, `graph.hot.deploy`, for deploy and undeploy; with Redis
+    unavailable a call is refused with the reason, the pods serve what they have, the subscriber retries with a
+    backoff and a reconcile follows the recovery; a pod that starts while Redis is down serves the bundled graphs;
+    `graph.deployment.health`, asynchronous and recommended as optional; 503 for an unknown graph id on a pod that
+    has never synced; a sync entry for the administrator, whose `sync` removes what the store does not hold;
+    migration through an updated `deploy-graph-set.mjs`; configuration names hierarchical, so no key is both a
+    value and a parent.
+  - **Found on that last ruling (the spec's 9.8), a defect of the released engine, 4.12.31 to 4.12.33:**
+    `graph.hot.deploy.throttle` set in a configuration file beside `graph.hot.deploy=true` replaces the switch's
+    value with a map, and hot deploy is off with no line that says why. Run through `AppConfigReader`, the switch
+    alone as the control; a system property is not affected. The existing code checked three ways - the 193
+    keys the main sources read, the 154 shipped configuration files, the documented keys - holds this pair
+    alone. The
+    entry's own first name for the mode, `graph.hot.deploy.store`, had the same effect and is now
+    `graph.hot.store`. The Rust engine carries the same two keys and a reader that follows the Java
+    one - read, not run. Beside it, and for a change of its own: the Kafka and Schema Registry client templates
+    pass through the same reader, and a template that sets both names of a pair such as `bearer.auth.scope` and
+    `bearer.auth.scope.claim.name` hands on the longer one alone; no shipped file does.
+  - **Two recommendations of the review were not taken, and the design follows the rulings:** a record kept as
+    deleted after an undeploy (he chose to remove the entry), and a `sync` that reports and removes nothing (he
+    ruled that it removes). What follows from them is declared in the spec's 9.11: a pod that missed a `delete`
+    keeps the set until a `sync` or its restart, and a `sync` against an empty store removes every hot-deployed set.
+  - **The thirteen questions of 9.13 are answered as proposed (the maintainer, 2026-12-17: "Q1 to Q13 - accepted
+    your recommendation"):** the store mode an elective extension selected by `graph.hot.store=redis`, the folder
+    mode the default; a pod's own reconcile loads and never removes, so `delete` and `sync` are the two removals;
+    two hashes, a change committed with its event in one script, the store's record deciding `add`, `update` or
+    unchanged, an event confirmed against the store; a store hook at `@BeforeApplication`, the first sync tried
+    before the HTTP server opens; keys and channel scoped by `application.name`, `graph.hot.namespace` to
+    override; healthy only when subscribed and reconciled, a differing pod reported; the list entry 503 when the
+    store cannot be reached; the window after a deploy declared; the one switch in the folder mode too, with a
+    WARN for `graph.hot.undeploy` and an upgrade note; the names as written; ownership across pods closed in the
+    commit script with a 409; the Rust twin in the same sprint; and the released throttle key renamed
+    `graph.hot.throttle`, with an ERROR at start-up for a switch that reads as a map, fixed ahead of the build
+    as a change of its own, in both engines.
+  - **Left:** the merge of the entry's pull request; the fix of the released throttle
+    key in the Java engine, raised on his word ("Fix it now") as #743, open, and its Rust twin, not begun; the
+    build in both engines
+    (WP1 to WP5); the live drive with its controls first (WP6), which includes the one thing not verified here, the
+    commit script with its `PUBLISH` on a Redis Cluster; then promotion.
+  → proposal: RFC-0021
+  → serves: vision-mercury-composable
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-17 | uses: 1 | tier: working | origin: 2026-12-17-235844 -->
