@@ -69,3 +69,14 @@ own `README.md`.
 
 The API playground is an example application to deploy multiple OpenAPI 3.0 yaml files to test
 various REST endpoints.
+
+## Redis deployment store (hot deployment without a shared folder)
+
+`minigraph-deploy-redis` holds the graph sets that are hot-deployed to a running knowledge graph engine in
+Redis - the sets' records and packages in two hashes, every change announced over Redis pub/sub - in place of
+a hot folder that every instance of the application mounts, so an instance's local file system can be
+ephemeral. It is elective: with the jar on the classpath, `graph.hot.store=redis` selects it, and without the
+key the engine keeps the folder.
+
+See the module's own `README.md` and `graph.hot.store` in the
+[configuration reference](https://accenture.github.io/mercury-composable/guides/configuration-reference/).

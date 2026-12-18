@@ -135,6 +135,8 @@ public final class HotDeployment {
     private static final AtomicReference<DeploymentStore> STORE = new AtomicReference<>();
     // store mode: true once this instance has read the store - an unknown graph id answers 503 until then
     private static final AtomicBoolean SYNCED = new AtomicBoolean(false);
+    // store mode: the sets this instance runs that the store held no record of when it was last read
+    private static final Set<String> UNRECORDED = ConcurrentHashMap.newKeySet();
 
     private HotDeployment() {
         // utility class
@@ -435,6 +437,7 @@ public final class HotDeployment {
             BY_SET.clear();
             REFUSALS.clear();
             LAST_CHECK.clear();
+            UNRECORDED.clear();
             SYNCED.set(false);
             CompiledGraphs.setPending(null);
             if (!on) {
@@ -533,6 +536,22 @@ public final class HotDeployment {
     public static String storeDescription() {
         var store = CONFIG.get().store();
         return store == null? null : store.describe();
+    }
+
+    /**
+     * @return the sets a record names that this instance refused to register, each with the reason - a set the
+     *         gate refuses here, or a record without its package
+     */
+    public static Map<String, String> refusals() {
+        return new TreeMap<>(REFUSALS);
+    }
+
+    /**
+     * @return with a deployment store, the sets this instance runs that the store held no record of when this
+     *         instance last read it: kept by the instance's own reconcile, removed by a sync
+     */
+    public static List<String> onlyHere() {
+        return List.copyOf(new TreeSet<>(UNRECORDED));
     }
 
     private static String pendingReason() {
@@ -948,7 +967,10 @@ public final class HotDeployment {
      */
     public static SyncResult sync() throws Refused {
         var settings = CONFIG.get();
-        if (!settings.enabled() || !settings.stored()) {
+        if (!settings.enabled()) {
+            throw new Refused(503, settings.offReason());
+        }
+        if (!settings.stored()) {
             throw new Refused(503, "this engine has no deployment store - sync makes an instance equal to one");
         }
         LOCK.lock();
@@ -1042,6 +1064,8 @@ public final class HotDeployment {
             }
         }
         REFUSALS.keySet().removeIf(setName -> !records.containsKey(setName));
+        UNRECORDED.clear();
+        UNRECORDED.addAll(unknown);
         SYNCED.set(true);
         return new SyncResult(List.copyOf(loaded), List.copyOf(replaced), List.copyOf(removed),
                 Map.copyOf(refused), List.copyOf(unknown));
@@ -1067,6 +1091,8 @@ public final class HotDeployment {
     private static Loaded loadFromStore(Settings settings, String setName, String recordText)
             throws DeploymentStore.Unavailable {
         var recordContent = new FileContent(recordText.getBytes(StandardCharsets.UTF_8));
+        // the store holds a record of the set, whatever this instance makes of it
+        UNRECORDED.remove(setName);
         var before = BY_SET.get(setName);
         if (before != null && before.recordContent().equals(recordContent)) {
             return Loaded.CURRENT;
@@ -1109,11 +1135,16 @@ public final class HotDeployment {
         var staged = stage(setName, contents, bytes, settings);
         final String heldText;
         try {
-            heldText = settings.store().commit(setName, sha256, mineText, bytes);
+            heldText = settings.store().commit(setName, sha256, mineText, bytes, ids);
         } catch (DeploymentStore.Unavailable e) {
             discard(staged.staging());
             throw new Refused(503, STORE_UNREACHABLE + e.getMessage());
+        } catch (DeploymentStore.Conflict e) {
+            // this instance's registry did not hold the owner yet: the store is where every upload passes
+            discard(staged.staging());
+            throw new Refused(409, ownedElsewhere(e.owners(), settings.store().describe()));
         }
+        UNRECORDED.remove(setName);
         // the store's record decides 'changed' and 'replaced' - this instance's view may be an event behind
         var held = heldText == null? null : recordOfText(settings.folder(), heldText);
         var same = held != null && sha256.equals(held.sha256());
@@ -1138,6 +1169,13 @@ public final class HotDeployment {
                 settings.store().describe(), sha256);
         var replaced = held == null? null : new Replaced(held.version(), held.sha256());
         return new Deployment(setName, version, sha256, List.copyOf(ids), deployedAt, replaced, true);
+    }
+
+    private static List<String> ownedElsewhere(Map<String, String> owners, String store) {
+        List<String> reasons = new ArrayList<>();
+        new TreeMap<>(owners).forEach((id, owner) ->
+                reasons.add("graph id " + id + " is owned by set " + owner + " in " + store));
+        return reasons;
     }
 
     /**
@@ -1214,6 +1252,7 @@ public final class HotDeployment {
     private static void removeLocal(Settings settings, String setName) {
         unregister(setName, settings);
         REFUSALS.remove(setName);
+        UNRECORDED.remove(setName);
         removeFiles(settings.folder(), setName);
     }
 

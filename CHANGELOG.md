@@ -41,13 +41,55 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
 2. **`graph.hot.store` names the durable copy of the hot-deployed graph sets - `folder`, the default, or
    `redis`; the second part of RFC-0021's first work package.** The key is read when `graph.hot.deploy` is on.
    `folder` is the hot folder of ADR-0038, as before. `redis` selects the deployment store that an extension
-   installs through the seam of item 1 - `minigraph-deploy-redis`, which is not in the repository yet - and the
+   installs through the seam of item 1 - `minigraph-deploy-redis`, item 3 - and the
    hot folder then is the instance's own working copy. With `redis` and no store installed, or with any other
    value, the engine turns hot deployment off for the run with an ERROR that names the key and the module, and a
    deploy or an undeploy answers 503 with the same reason. A store that is installed while the key says
    `folder` is not used, with a WARN. The key is a sibling of the switch and not a key under it (*Naming a key*
    in the configuration reference), and `HotDeploymentConfigTest` sets the keys of the group together in one
    file. **Upgrade note:** none; an installation that does not set the key keeps the folder.
+3. **`minigraph-deploy-redis`: the hot-deployed graph sets held in Redis, in place of a folder that every
+   instance mounts - the second work package of RFC-0021.** An elective extension
+   (`extensions/minigraph-deploy-redis`, on `redis-connection`): with the jar on the classpath of a graph
+   application `graph.hot.store=redis` selects it, and without the key the jar changes nothing. The sets are in
+   two Redis hashes that never expire, `graphset:{<namespace>}:records` and `graphset:{<namespace>}:packs`, and
+   every change is published on `graphset:{<namespace>}:events` with its operation - `add`, `update`, `delete`
+   or `sync`. The namespace is the application's name unless `graph.hot.namespace` sets it, and the connection
+   is `graph.hot.redis.*`, each key falling back to `redis.*` and read when a connection is opened.
+   - A deployment and an undeployment are each one script, which writes or removes the package and the record
+     and publishes the event. The script reads the store's record first, so the store decides whether an upload
+     is an `add`, an `update` or the bytes already deployed.
+   - One hot-deployed set owns a graph id on every instance: a third hash, `graphset:{<namespace>}:owners`,
+     holds the owner of each id, and the script refuses a set that holds an id another set owns - 409 with the
+     owner named, also on an instance whose own registry has not heard of the owner yet. For this the seam's
+     `commit` takes the set's graph ids and can refuse with a `Conflict`.
+   - An instance subscribes until it is subscribed - a Redis that is not there at the start is tried again with
+     a delay that doubles up to half a minute - and reconciles whenever its subscription is established, by its
+     own retry or by the Redis client's reconnection: it loads what it lacks or runs at another version, and it
+     never removes.
+   - `POST /api/graph-set/sync` (`sync.graph.sets`, a function of the engine that is served when
+     `graph.hot.store` names a store) is the administrator's command: every instance makes itself equal to the
+     store and removes every hot-deployed set the store holds no record of. The answer is the receiving
+     instance's own result - what it loaded, replaced, removed and refused.
+   - `graph.deployment.health`, for `optional.health.dependencies`, answers from the subscription's state and
+     makes no call to Redis: it reports an instance that is not subscribed, one whose reconcile after the
+     subscription has not finished, and one that differs from the store. The engine tells what differs
+     (`HotDeployment.refusals` and `onlyHere`).
+   - With Redis down an instance starts and serves its bundled graphs, an unknown graph id answers 503 until
+     the store is read, the four entries answer 503 with the reason - which names the configured host and port
+     and no credential - and an instance that runs keeps serving what it has.
+
+   Seventeen tests in the module: the two scripts, the keys and the subscriber in a namespace of each test's
+   own, and the engine booted with the store beside a second store and subscriber that stand for another
+   instance - a deployment, a replacement and an undeployment seen by the other, a subscription cut across a
+   `delete` and then a `sync`, a store that lost its sets, Redis stopped while the instance runs, and a start
+   with Redis down followed by its return. Nine of the rules were broken in turn and each failed its tests. The
+   tests run on an embedded Redis 6.2 and, with `-Ddeploy.test.redis=host:port`, on a server that is already
+   running: all seventeen passed on Redis 7.4 in a container, standalone and as a Redis Cluster node that
+   holds every slot, the stops and starts included. A cluster of several nodes has not been run. Two engine
+   tests are new, for the ownership conflict and for what an instance tells of its differences.
+   **Upgrade note:** none; the store is elective. An installation that selects it gives the store a Redis that
+   persists and that does not evict a key without an expiry: it is the system of record for the deployments.
 
 ### Changed
 

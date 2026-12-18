@@ -1177,6 +1177,37 @@ so the bundle is released for the Java engine alone and the two engines' bundles
 WP3: the Deploy view and the starter scripts were written when a 503 had one meaning; with a store, a 503 is
 also a store that cannot be reached, and the view still reads every 503 as hot deployment being off.
 
+**WP2 (2026-12-18): the extension, `extensions/minigraph-deploy-redis`.** Built as 9.2 to 9.6 and 9.9 have
+it, with these points settled in the build:
+
+- **The digest.** The commit script decides "the bytes already deployed" by finding the upload's digest in the
+  text of the record the store holds, so no digest is kept beside the record.
+- **Ownership across instances (Q11).** A third hash, `graphset:{<namespace>}:owners`, graph id to owning set,
+  in the same hash slot. The seam's `commit` takes the set's graph ids and refuses with a `Conflict`, which
+  the engine answers as 409 with each id and its owner. An update drops the ids the set no longer holds, and
+  a removal drops all of them.
+- **The sync function is the engine's.** `SyncGraphSets` (`sync.graph.sets`) calls the engine's own
+  `HotDeployment.sync` and needs no Redis, so it stands beside the deploy, undeploy and list functions, behind
+  `graph.hot.store=redis`; the plan's row had it in the extension. With the folder as the durable copy its URL
+  answers 404.
+- **Start-up.** The store is installed at `@BeforeApplication` sequence 4 and connects at the engine's first
+  read. The subscription starts at `@MainApplication`, after that read, and each subscription is followed by
+  a reconcile - so the order "subscribe, then read" holds for every read that counts. The connection's
+  settings are read when a connection is opened, since an application may publish its Redis credential after
+  its functions are loaded.
+- **Health.** The engine tells what differs - `HotDeployment.refusals()`, and `onlyHere()` for the sets it
+  runs that the store held no record of when it was last read - so the health function makes no call to
+  Redis.
+- **A reason names the Redis.** A store that cannot be reached answers with the configured host and port and
+  the cause's own words, never the credential.
+
+Run on an embedded Redis 6.2, and on Redis 7.4 in a container, standalone and as a Redis Cluster node that
+holds every slot - which is the run 9.3 left open for the script with its `PUBLISH`. A cluster of several
+nodes has not been run. Seen in the build and left as they are: a `sync` issued on an instance makes that
+instance pass over the store twice, once for the call and once for its own event; during an outage each
+entry waits for the command timeout before it answers 503; and the Redis client writes a WARN of its own,
+with a stack trace, when a Cluster topology refresh fails.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`
