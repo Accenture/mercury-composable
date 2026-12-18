@@ -21,6 +21,7 @@ package com.accenture.minigraph.rest;
 import com.accenture.minigraph.start.HotDeployment;
 import org.platformlambda.core.annotations.OptionalService;
 import org.platformlambda.core.annotations.PreLoad;
+import org.platformlambda.core.exception.AppException;
 import org.platformlambda.core.models.AsyncHttpRequest;
 import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.models.TypedLambdaFunction;
@@ -42,7 +43,13 @@ public class ListDeployedGraphSets implements TypedLambdaFunction<AsyncHttpReque
     @Override
     public EventEnvelope handleEvent(Map<String, String> headers, AsyncHttpRequest input, int instance) {
         List<Map<String, Object>> sets = new ArrayList<>();
-        for (var status : HotDeployment.list()) {
+        final List<HotDeployment.SetStatus> rows;
+        try {
+            rows = HotDeployment.list();
+        } catch (HotDeployment.Refused e) {
+            throw new AppException(e.getStatus(), e.getMessage());
+        }
+        for (var status : rows) {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("set", status.set());
             row.put("version", status.version());
@@ -54,6 +61,11 @@ public class ListDeployedGraphSets implements TypedLambdaFunction<AsyncHttpReque
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("location", HotDeployment.location());
+        var store = HotDeployment.storeDescription();
+        if (store != null) {
+            // the durable copy is a store, and the folder above is this instance's working copy (RFC-0021)
+            result.put("store", store);
+        }
         result.put("sets", sets);
         return new EventEnvelope().setHeader("Content-Type", "application/json").setBody(result);
     }

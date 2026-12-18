@@ -1154,6 +1154,15 @@ asked, and the proposal's answer to it is the ruling; every "(proposed, Qn)" in 
 | WP6 | The live drive, controls first: the released version on a shared folder as the control; then a pod stopped and started with an empty folder; a start with Redis down (503 for an unknown id, the bundled graphs served, the health function); Redis stopped while pods run and its recovery; a `delete` published while one pod's subscription is cut, then `sync`; an emptied store, the pods still serving, then `sync`; the Java and the Rust engine on one store; one run against a Redis Cluster for the script. | the record under `docs/test-reports/` |
 | WP7 | Promotion: the ADR, ADR-0038 marked amended, the register entry marked promoted. | the maintainer's acceptance |
 
+**WP1 in two parts (2026-12-18, at the start of the build).** The seam goes first and changes nothing an
+installation sees: `DeploymentStore`, the procedures of 9.5 over it, the event of 9.4, the 503 of 9.6, and the
+tests over a store double, with the folder mode's tests unchanged. The one switch, the WARN for
+`graph.hot.undeploy` and the `graph.hot.store` key follow as the second part, with the configuration reference,
+the help page and the bundle, since each of them changes what an installation reads or sets. In the first part
+a store is selected by installing it (`HotDeployment.setStore`), which is what the extension does; a set is
+loaded from the store by writing its package and record into the pod's folder and running the folder's own
+reconcile, so the gate, the ownership rule and the swap are one code path for both modes.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`

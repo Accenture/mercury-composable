@@ -18,6 +18,8 @@
 
 package com.accenture.minigraph.models;
 
+import org.platformlambda.core.exception.AppException;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -53,6 +56,7 @@ public class CompiledGraphs {
     private static final String DEFAULT_LOCATION = "classpath:/graph";
     private static final AtomicReference<Snapshot> CURRENT = new AtomicReference<>(Snapshot.EMPTY);
     private static final AtomicReference<Refresh> REFRESH = new AtomicReference<>();
+    private static final AtomicReference<Supplier<String>> PENDING = new AtomicReference<>();
     // writers serialize their read-modify-write of the snapshot; readers never lock
     // (a ReentrantLock, not synchronized: a virtual thread must not pin its carrier)
     private static final ReentrantLock WRITE = new ReentrantLock();
@@ -280,6 +284,31 @@ public class CompiledGraphs {
      */
     public static void setRefresh(Refresh refresh) {
         REFRESH.set(refresh);
+    }
+
+    /**
+     * Install the pending hook, or remove it with null. Reserved for the hot-deployment loader: while an
+     * instance has not yet read its deployment store, the registry is not complete, and the hook answers
+     * the reason.
+     *
+     * @param pending answers the reason the registry is not complete, or null when it is
+     */
+    public static void setPending(Supplier<String> pending) {
+        PENDING.set(pending);
+    }
+
+    /**
+     * The answer to a lookup that found no graph: 404, or 503 with the reason while the registry is not
+     * complete - the caller may retry, where a 404 says the graph does not exist. An id a manifest owns is
+     * found and never reaches this.
+     *
+     * @param message the 404's message
+     * @return the exception to throw
+     */
+    public static AppException notFound(String message) {
+        var pending = PENDING.get();
+        var reason = pending == null? null : pending.get();
+        return reason == null? new AppException(404, message) : new AppException(503, reason);
     }
 
     private static void update(UnaryOperator<Snapshot> change) {
