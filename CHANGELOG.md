@@ -333,6 +333,16 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    in the comparison of the two modes; in the configuration reference under `graph.hot.store` and
    `location.graph.deploy`; in the first-graph guide; in the extension's README and the extensions' index; and
    in the starter scripts' README. The default stays `folder`, and no behaviour changes.
+ 7. **One Test Reports page in place of the reports' navigation entries.** The left panel of the site's
+    Reference tab listed the test reports one by one, nineteen entries, and grew with every drive. It now has
+    one entry, Test Reports: a page that lists the 21 reports in five groups - interoperability between the
+    runtimes, hot deployment of graph sets, AI agents, observability and the application log, codecs and
+    parsers - each under a heading of its own with its date, what it covers and a link, so the page's table of
+    contents is the list of reports. Two reports that the navigation never listed are on it. A report's own
+    page keeps the Reference tab and the left panel, with Test Reports highlighted and a link back to the
+    list, through a build hook (`scripts/site_navigation.py`) and one rule in the site's stylesheet.
+    `scripts/check-doc-canon.py` fails when a report has no entry on the page, and the documentation
+    conventions say where a new report is listed. No report's address changes.
 
 ---
 ## Version 4.12.33, 12/10/2026

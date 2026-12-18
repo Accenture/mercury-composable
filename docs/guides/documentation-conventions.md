@@ -90,6 +90,11 @@ Voice: product narrative, present tense, why before how. Avoid analyst/whitepape
 - **`llms.txt`** is the machine-readable site map, organized by layer, and is kept current — every
   guide page and DSL catalog carries an entry, enforced in CI (a page with no entry is unreachable by
   an agent following the map, which sends it into engine source instead).
+- **Test reports** (`docs/test-reports/`) are no entries of the site's navigation. One page, Test Reports
+  (`docs/test-reports.md`), lists every report under a heading of its own, so that page's table of
+  contents is the list of reports. A new report gets its entry there - in the group it belongs to, with
+  its date, what it covers and a link - enforced in CI (a report with no entry cannot be reached on the
+  site).
 - **The three DSLs** (MiniGraph, Event Script, REST automation) each ship a deterministic spec kit:
   a grammar reference, a machine-readable catalog, an AI-agent guide, and a CI drift test. A claim that
   an agent can generate correct artifacts "from this page alone" belongs **only** to those agent guides,
@@ -98,8 +103,8 @@ Voice: product narrative, present tense, why before how. Avoid analyst/whitepape
 ## Enforcement
 
 The mechanical rules are checked in CI by `scripts/check-doc-canon.py` — slugs, frontmatter,
-At-a-glance, no UTF-8 BOM, retired terminology, and `llms.txt` coverage — alongside the three DSL
-grammar drift checks.
+At-a-glance, no UTF-8 BOM, retired terminology, `llms.txt` coverage, and an entry on the Test Reports
+page for every report — alongside the three DSL grammar drift checks.
 
 ## See also
 

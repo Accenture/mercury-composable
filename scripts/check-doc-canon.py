@@ -19,7 +19,10 @@ Checks (deterministic, stdlib only), over docs/:
                        sentence present on one of its pages AND its engine-test pin resolvable
                        (module::Class#method exists). The AI grammar coverage study found all
                        doc drift in ungated prose - this gate extends drift testing from shape
-                       to behavior (ADR-0023).
+                       to behavior (ADR-0023);
+  9. test reports    - every docs/test-reports/*.md is linked from the Test Reports page
+                       (docs/test-reports.md). The reports are no navigation entries of
+                       their own, so that page is the one way to a report on the site.
 
 Exit 0 = clean; exit 1 = drift (with details). Run from anywhere:
     python3 scripts/check-doc-canon.py [--root PATH]
@@ -159,6 +162,22 @@ def main() -> int:
                         errors.append(f"[claims] {cid}: test method '{method}' not defined "
                                       f"in {clazz}.java")
 
+    # 9. test-report coverage - the reports are no navigation entries of their own: the Test
+    #    Reports page lists them, and a report that the page does not link to cannot be
+    #    reached on the site.
+    reports_page = docs / "test-reports.md"
+    reports_dir = docs / "test-reports"
+    if reports_page.exists() and reports_dir.is_dir():
+        linked = set(re.findall(r"\]\(test-reports/([^)#\s]+\.md)\)",
+                                reports_page.read_text(encoding="utf-8")))
+        present = {p.name for p in reports_dir.glob("*.md")}
+        for name in sorted(present - linked):
+            errors.append(f"[reports] not linked from docs/test-reports.md: "
+                          f"docs/test-reports/{name}")
+        for name in sorted(linked - present):
+            errors.append(f"[reports] docs/test-reports.md links a report that does not "
+                          f"exist: docs/test-reports/{name}")
+
     if errors:
         print("Documentation canon drift detected:\n")
         for e in errors:
@@ -166,7 +185,7 @@ def main() -> int:
         print(f"\n{len(errors)} issue(s). See docs/guides/documentation-conventions.md.")
         return 1
     print("Documentation canon: OK (slugs, frontmatter, at-a-glance, no BOM, no retired terms, "
-          "llms.txt coverage, claims fixtures).")
+          "llms.txt coverage, claims fixtures, test reports).")
     return 0
 
 
