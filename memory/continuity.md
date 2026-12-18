@@ -722,7 +722,8 @@
   throttle key (#743, deployed to Rust as mercury #463) - the lock file had moved to Vite 8.4.4 by a Dependabot merge (#740) that changed no bundle
   file, and the npm cache did not hold it, so the release was built with the installed 8.3.5 after a control
   build of the page as committed reproduced the committed bundle byte for byte; the rebuild from the lock file
-  was raised the same day (#746, mercury #464; [[bundle-rebuild-vite-8-4-4]]) - two bundles are compared in a
+  was done the same day (#746, squash `3425349d3`, and mercury #464, merge `d6252db2`, both MERGED 2026-12-18;
+  [[bundle-rebuild-vite-8-4-4]]) - two bundles are compared in a
   browser by a digest of the page at each step (masked text, elements, class names, computed styles, node
   positions), each jar built from its tree and run from a copy, and `npm audit` is read after an install, since
   it names advisories that the repository's alerts do not list. A Dependabot merge of the bundler is read for bundle files before a
