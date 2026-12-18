@@ -112,8 +112,11 @@
     recommendation - the folder for local development and tests, the store for production - in the ADR, the
     guides, the two READMEs and the scripts' README. Raised as #755, open. The decision's fact is
     [[deployment-store-commit-then-follow]].
-  - **Left:** the merge of #755, after which this thread closes; on his word, the Rust twin of the
-    recommendation's texts. **For a ruling, the report's follow-up 4:** a record removed in the store by hand
+  - **The Rust twin of the recommendation's texts, on his word ("Do the Rust twin"), 2026-12-18:** the Rust
+    guides, its crate's README, its root README and getting-started guide, and its copy of the scripts'
+    README, taken from the commit of #755. Raised as mercury #467, open.
+  - **Left:** the merge of #755 and of mercury #467, then one comparison of the scripts' README in the two
+    repositories; after it this thread closes. **For a ruling, the report's follow-up 4:** a record removed in the store by hand
     leaves the set's package and ownership entries there and a sync does not clear them - declare it in the
     guide, or have the sync entry clear them. Not driven: a Cluster with replicas and a failover, both engines
     on a Cluster, a Redis with a credential or TLS, a long outage, packages of a realistic size.
