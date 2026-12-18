@@ -27,7 +27,7 @@
     
     
       
-        <title>Test Report — Hot deployment with a deployment store, live on the Java engine - Composable for Java</title>
+        <title>Test Report — Hot deployment with a deployment store, live drive - Composable for Java</title>
       
     
     
@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#test-report-hot-deployment-with-a-deployment-store-live-on-the-java-engine" class="md-skip">
+        <a href="#test-report-hot-deployment-with-a-deployment-store-live-drive" class="md-skip">
           Skip to content
         </a>
       
@@ -114,7 +114,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Test Report — Hot deployment with a deployment store, live on the Java engine
+              Test Report — Hot deployment with a deployment store, live drive
             
           </span>
         </div>
@@ -3029,7 +3029,7 @@
   <span class="md-ellipsis">
     
   
-    Test Report — Hot deployment with a deployment store, live on the Java engine
+    Test Report — Hot deployment with a deployment store, live drive
   
 
     
@@ -3047,7 +3047,7 @@
   <span class="md-ellipsis">
     
   
-    Test Report — Hot deployment with a deployment store, live on the Java engine
+    Test Report — Hot deployment with a deployment store, live drive
   
 
     
@@ -3166,6 +3166,45 @@
     <span class="md-ellipsis">
       
         A Redis Cluster of three masters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#both-engines-on-one-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both engines on one store
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Both engines on one store">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setup-of-this-row" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup of this row
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scenarios-of-this-row" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenarios of this row
       
     </span>
   </a>
@@ -3688,6 +3727,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#both-engines-on-one-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both engines on one store
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Both engines on one store">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#setup-of-this-row" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup of this row
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scenarios-of-this-row" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenarios of this row
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#findings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3762,14 +3840,15 @@
   
 
 
-<h1 id="test-report-hot-deployment-with-a-deployment-store-live-on-the-java-engine">Test Report — Hot deployment with a deployment store, live on the Java engine<a class="headerlink" href="#test-report-hot-deployment-with-a-deployment-store-live-on-the-java-engine" title="Permanent link">&para;</a></h1>
+<h1 id="test-report-hot-deployment-with-a-deployment-store-live-drive">Test Report — Hot deployment with a deployment store, live drive<a class="headerlink" href="#test-report-hot-deployment-with-a-deployment-store-live-drive" title="Permanent link">&para;</a></h1>
 <p><em>The live drive of RFC-0021 (<code>draft-design-specs/hot-deploy-undeploy-graph-sets.md</code>, section 9, work package WP6),
 conducted 2026-12-18 (UTC): the Java engine's Playground example with the <code>minigraph-deploy-redis</code> extension, built
 from <code>main</code> at <code>d74af61ec</code>, against Redis 7.4.12. Until this drive the store had been proven in the engine's tests over a
 store double, in the extension's tests on an embedded Redis 6.2 and on a single Redis 7.4 node, and its clients - the
-scripts and the Deploy view - on two instances over a standalone Redis. This record covers the rows of the plan that
-need the Java engine alone. <strong>The row with the Java and the Rust engine on one store is not here: it follows the Rust
-twin.</strong></em></p>
+scripts and the Deploy view - on two instances over a standalone Redis. The sections up to "A Redis Cluster of three
+masters" are the rows of the plan that need the Java engine alone. <strong>The row with the Java and the Rust engine on one
+store was driven the same day, after the Rust twin merged (mercury #465 and #466), and is the section "Both engines
+on one store".</strong></em></p>
 <h2 id="result-in-brief">Result in brief<a class="headerlink" href="#result-in-brief" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Every scenario held</strong>, on a standalone Redis and on a Redis Cluster of three masters: 38 steps, each with its
@@ -3791,6 +3870,11 @@ twin.</strong></em></p>
 <li><strong>On the Cluster the events crossed nodes.</strong> The three keys were in one slot on one master, the two instances'
   subscriptions were on the other two masters, and every announcement the scripts published reached them. That is
   the run the design left open for a cluster of several nodes.</li>
+<li><strong>A Java and a Rust instance are one application to the store.</strong> Each served, replaced and removed what the other
+  deployed, within 1 to 24 ms, and each started from an empty folder with the sets the other had committed. A
+  refusal, a set's record, the health function's report of a difference and an announcement read the same from
+  both. Where they differ is the cause of an outage, which each engine words as its Redis client does (findings 7
+  to 11).</li>
 </ul>
 <h2 id="what-was-tested">What was tested<a class="headerlink" href="#what-was-tested" title="Permanent link">&para;</a></h2>
 <p>Sets of one graph each, so that a run's answer names the version: a root and an end node whose data mapper answers a
@@ -4116,6 +4200,191 @@ fixed text (<code>alpha-one</code>, <code>alpha-two</code>, ...). They were pack
 </tr>
 </tbody>
 </table>
+<h2 id="both-engines-on-one-store">Both engines on one store<a class="headerlink" href="#both-engines-on-one-store" title="Permanent link">&para;</a></h2>
+<p><em>The plan's last row, conducted 2026-12-18 (UTC) after the Rust twin merged: one Java and one Rust instance, a
+folder each, on one standalone Redis 7.4.12. The Java instance is the engine under test of the rows above, built
+again from <code>main</code> at <code>5cbb76b86</code>, which holds the fix of follow-up 1. The Rust instance is built from the Rust
+repository's <code>main</code> at <code>a8524dd5</code>, the merge of mercury #466.</em></p>
+<h3 id="setup-of-this-row">Setup of this row<a class="headerlink" href="#setup-of-this-row" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java instance (J)</td>
+<td><code>examples/minigraph-playground</code> with the dependency <code>minigraph-deploy-redis</code> added, a copy of the jar outside <code>target/</code>, on 8193, with the options of the rows above. Its namespace is the application's name: <code>graphset:{minigraph-playground}</code></td>
+</tr>
+<tr>
+<td>Rust instance (R)</td>
+<td>the Rust repository's <code>templates/starter-graph</code> with the crate <code>mercury-minigraph-deploy-redis</code> linked - a dependency, and one line of <code>main.rs</code> that names the crate - a copy of the binary, on 8191: <code>-Dgraph.hot.deploy=true -Dgraph.hot.store=redis -Dgraph.hot.namespace=minigraph-playground -Dgraph.hot.redis.host=127.0.0.1 -Dgraph.hot.redis.port=16390 -Dgraph.hot.redis.timeout.ms=2000 -Doptional.health.dependencies=graph.deployment.health</code>, and a <code>location.graph.deploy</code> of its own. Its application is named <code>starter-graph</code>, so the namespace is set</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>Redis 7.4.12 in a container (<code>redis:7-alpine</code>, <code>--appendonly yes</code>) on 16390, both instances connected to it directly</td>
+</tr>
+<tr>
+<td>A third subscriber</td>
+<td>a script subscribed to <code>graphset:{minigraph-playground}:events</code> that records every announcement as it arrives</td>
+</tr>
+<tr>
+<td>Clients and driver</td>
+<td>as above: the starter scripts, which are the same files in the two repositories, and plain HTTP from the driver, one phase per run</td>
+</tr>
+<tr>
+<td>Host</td>
+<td>macOS, OpenJDK 27.0.1.1, rustc 1.98.1, Node.js 26.15.1</td>
+</tr>
+</tbody>
+</table>
+<p>The packages are those of the rows above, and four more. <code>golf.pack</code> is one set packed through the Rust
+instance's pack entry. <code>owner-a</code>, <code>owner-b</code> and <code>owner-c</code> were packed again as sets of two graphs in which the
+main graph calls the other through <code>graph.extension</code> and answers what it answers: <code>owner-a</code> and <code>owner-b</code> both
+hold the graph id <code>shared</code>, <code>owner-c</code> holds <code>lonely</code>. A set's name is its main graph's id, and its other graphs
+are private - 404 at the endpoint - so a run of the main graph is what shows that the subgraph is there and whose
+it is.</p>
+<h3 id="scenarios-of-this-row">Scenarios of this row<a class="headerlink" href="#scenarios-of-this-row" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N0</td>
+<td>The control: J, and a Rust instance with <code>graph.hot.namespace=elsewhere</code>, on the one Redis</td>
+<td>each <code>subscribed and reconciled</code>, J naming <code>redis graphset:{minigraph-playground}</code> and the Rust instance <code>redis graphset:{elsewhere}</code></td>
+</tr>
+<tr>
+<td>N1</td>
+<td>A set deployed through J</td>
+<td>J served it; one second later the Rust instance answered 404 and listed nothing; the three keys were of the playground namespace alone</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>The set undeployed</td>
+<td>no key left; the Rust instance was then started on the shared namespace</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>One set packed by each engine's pack entry</td>
+<td>345 bytes from each, the same digest</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>The three sets of two graphs, packed by each engine</td>
+<td>778 bytes each, each pair the same bytes</td>
+</tr>
+<tr>
+<td>X0</td>
+<td>J and R on the empty store</td>
+<td>both <code>subscribed and reconciled</code>; both lists name <code>redis graphset:{minigraph-playground}</code>; the two health entries carry the same message</td>
+</tr>
+<tr>
+<td>X1</td>
+<td><code>--folder</code> over four packages through J</td>
+<td><code>3 of 4 deployed ... 1 refused</code>, <code>refused (400) broken.pack</code>, exit 1; R listed the three 20 ms later, and each graph answered the same from both</td>
+</tr>
+<tr>
+<td>X2</td>
+<td>A replacement of <code>alpha</code> through R with <code>X-Graph-Set-SHA256</code></td>
+<td>the answer names the replaced version 1 with its digest; J answered the previous version at once and the new one 9 ms later; both list <code>2 deployed</code></td>
+</tr>
+<tr>
+<td>X3</td>
+<td>The same bytes again, through J</td>
+<td>200 with <code>changed: false</code>, and no announcement</td>
+</tr>
+<tr>
+<td>X4a</td>
+<td><code>owner-a</code> through J, then <code>owner-b</code> through R and through J</td>
+<td>R served <code>owner-a</code> 24 ms after its deploy; both engines refused <code>owner-b</code> with 409 and one text, <code>graph id shared is owned by set owner-a in redis graphset:{minigraph-playground}</code>; nothing of <code>owner-b</code> in the store or in either folder; <code>owner-a</code> still answered <code>from-a</code> through its subgraph on both, and <code>shared</code> answered 404 at the endpoint on both</td>
+</tr>
+<tr>
+<td>X4b</td>
+<td>An owner of <code>lonely</code> written into the store by hand, <code>owner-c</code> through R and through J, then the entry removed</td>
+<td>both refused with 409 and one text, <code>graph id lonely is owned by set elsewhere in redis graphset:{minigraph-playground}</code>; as the control the same package then deployed through R, and J served it 22 ms later</td>
+</tr>
+<tr>
+<td>X5</td>
+<td>An undeploy through the other engine, both ways</td>
+<td><code>bravo</code>, which J deployed, undeployed through R: J answered 404 after 1 ms; <code>echo</code> deployed through R: J ran it after 12 ms; undeployed through J: R answered 404 after 1 ms</td>
+</tr>
+<tr>
+<td>X6</td>
+<td>A package of each engine through the other</td>
+<td><code>golf</code>, packed by Rust, through J: R ran it after 10 ms; <code>foxtrot</code>, packed by Java, through R: J ran it after 9 ms</td>
+</tr>
+<tr>
+<td>X7</td>
+<td>The store and the two folders</td>
+<td>six records, three committed through each engine, each the same text in form - the comment line, <code>set</code>, <code>version</code>, <code>sha256</code>, <code>deployed_at</code>, <code>graphs</code>, <code>files</code>; an ownership entry for each of the eight graph ids; no key expires; the two folders hold the same twenty file names</td>
+</tr>
+<tr>
+<td>X8a</td>
+<td>The record of <code>charlie</code> removed by hand; Redis restarted; a sync through R</td>
+<td>both listed the set <code>deployed on this instance only - the store holds no record of it</code>; neither health entry changed until a reconcile (finding 9); 0.9 s after the restart both reported, in one text, <code>this instance differs from redis graphset:{minigraph-playground} - refused [], running without a record in the store [charlie]; read GET /api/graph-set/deployed, then POST /api/graph-set/sync</code>; the sync answered <code>removed: ["charlie"]</code>, J answered 404 after 3 ms, both healthy again</td>
+</tr>
+<tr>
+<td>X8b</td>
+<td>The record of <code>foxtrot</code> removed by hand; a sync through J</td>
+<td><code>removed: ["foxtrot"]</code>; R answered 404 after 2 ms; the two lists equal, four sets</td>
+</tr>
+<tr>
+<td>X9</td>
+<td>What the third subscriber read</td>
+<td>the 13 announcements of X1 to X8, each with the origin of the instance that issued it: adds and deletes from both engines, the update from R, a sync from each. An operation has one set of keys whichever engine issued it: <code>op</code>, <code>origin</code>, <code>set</code>, <code>sha256</code> for an add or an update; <code>op</code>, <code>origin</code>, <code>set</code> for a delete; <code>op</code>, <code>origin</code> for a sync</td>
+</tr>
+<tr>
+<td>X10</td>
+<td>R stopped and started with an empty folder</td>
+<td>its first answers were 200: <code>alpha</code> at version 2, which R had committed, <code>golf</code>, which J had committed, and the two main graphs through their subgraphs. Its log counts seven compiled graphs - the template's one and the six of the four sets - before the application reports that it runs, and the reconcile of its subscription then loads none. Its list was J's</td>
+</tr>
+<tr>
+<td>X11</td>
+<td>J stopped and started with an empty folder</td>
+<td>the same four first answers, 200 each; its list was R's</td>
+</tr>
+<tr>
+<td>X12</td>
+<td>Redis stopped while both run</td>
+<td>both health entries 503 within 15 ms, both <code>/health</code> 200; both kept serving; a deploy and the list answered 503 on both, each <code>the deployment store cannot be reached - Redis at 127.0.0.1:16390 -</code> and then its cause (finding 8); an unknown graph id 404 on both</td>
+</tr>
+<tr>
+<td>X13</td>
+<td>Redis started</td>
+<td>both <code>subscribed and reconciled</code> 5.7 s later; a deploy through J reached R in 14 ms, one through R reached J in 12 ms; the lists equal, six sets</td>
+</tr>
+<tr>
+<td>X14</td>
+<td>The starter scripts against R</td>
+<td><code>--list</code> named the store and the six sets; <code>undeploy-graph-set.mjs --graph echo</code> succeeded and J answered 404 after 8 ms; <code>--sync</code> succeeded with nothing to remove</td>
+</tr>
+<tr>
+<td>X15</td>
+<td>Every set undeployed, through the two engines in turn</td>
+<td>200 each; both lists and both folders empty. The store still held the package and the ownership entry of <code>charlie</code>, whose record X8a had removed by hand (finding 10)</td>
+</tr>
+<tr>
+<td>X16a</td>
+<td>That leftover on its own: a set deployed, its record removed by hand, a sync, then another set that holds the same graph id</td>
+<td>the sync removed the set on both instances; the store held no record and still the package and the ownership entry; both engines refused the other set with 409 and one text, <code>graph id charlie is owned by set charlie in redis graphset:{minigraph-playground}</code></td>
+</tr>
+<tr>
+<td>X16b</td>
+<td>The set deployed again and undeployed</td>
+<td>it deployed as an add and J ran it after 12 ms; its undeploy left no key; the other set then deployed through J and R ran it after 10 ms; at the end the store and both folders were empty</td>
+</tr>
+</tbody>
+</table>
+<p>Twenty-five steps with 111 checks. One check of these runs was wrong, and five of a first run of X0 to X9; all six
+were the drive's own (finding 11).</p>
 <h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>The window after a deploy is there, and it is as the guide declares it.</strong> Asked in the moment the deploy
@@ -4145,19 +4414,60 @@ fixed text (<code>alpha-one</code>, <code>alpha-two</code>, ...). They were pack
    take that long; an outage of that length was not driven.</li>
 <li><strong>The new scripts serve the released engine too.</strong> <code>--folder</code> deployed to 4.12.33 as it does to the store, and
    <code>--sync</code> reported that the entry is not served.</li>
+<li><strong>To the store, a Java and a Rust instance are instances of one application.</strong> The same namespace gave the
+   same three keys and the same channel. Each engine's pack entry produced the same bytes for the same set. A
+   record reads the same whichever engine committed it, and so does an announcement. Each engine loaded, replaced
+   and removed the other's sets on the announcement, 1 to 24 ms after the answer, and at a start from an empty
+   folder. With another namespace the Rust instance saw nothing of the Java instance's sets (N0 to N2), so the
+   namespace is what joins them.</li>
+<li><strong>One text for what the engines decide, the client's words for an outage.</strong> An ownership refusal, the list's
+   <code>deployed on this instance only</code>, and the health function's report of a difference were the same text from
+   both engines, character for character. A reason for a store that cannot be reached opens with the same words
+   and the configured address on both and ends with the cause as each engine's Redis client gives it: <code>Connection
+   reset</code> and <code>the connection dropped</code> from the Java instance, <code>Redis request timed out after 2000 ms</code> and
+   <code>Connection refused (os error 61)</code> from the Rust instance. No credential appears in any of them; none was
+   configured.</li>
+<li><strong>The health function reports what the last reconcile found, on both engines.</strong> A record removed in the store by
+   hand showed in the list at once, since the list reads the store, and in neither health entry until the
+   instance reconciled again - here after Redis was restarted. That is what the guide says of the function: it
+   answers from state the instance holds and makes no call to Redis. An operator who suspects a difference reads
+   the list.</li>
+<li><strong>A record removed by hand leaves the set's package and its ownership entries in the store, and a sync does not
+    clear them.</strong> A sync makes every instance equal to the records; it changes nothing in the store. After X8a
+    the store held no record of <code>charlie</code> and still its package and the entry that <code>charlie</code> owns the graph id
+    <code>charlie</code>, and another set that holds this graph id was refused, by both engines, with the name of a set the
+    store has no record of (X16a). Deploying the set again and undeploying it cleared all three (X16b). The two
+    scripts always change the three hashes together, so this state came from the drive's own edit and not from a
+    deployment - see the follow-ups.</li>
+<li><strong>Six of the drive's checks in this row were wrong, and none was an engine's fault.</strong> A first run of X0 to X9
+    failed five steps. It read <code>replaced</code> in a deploy's answer as a flag, where it is the replaced version and its
+    digest (X2). It ran a set's subgraph at the endpoint, which answers 404 by design on both engines (X4a, X4b).
+    It expected the health entry to change without a reconcile (X8a). It expected two shapes of an announcement,
+    where a delete has a third (X9). The checks were corrected, the ownership steps were made to call the
+    subgraph through its main graph, the store was emptied and the twelve steps were run again: all held. The
+    sixth is in X15, which expected an empty store after the hand edit of X8a.</li>
 </ol>
 <h2 id="follow-ups-declared-here-not-changed">Follow-ups (declared here, not changed)<a class="headerlink" href="#follow-ups-declared-here-not-changed" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>The wording of the instance's own ownership refusal with a store</strong> (finding 3). It names the instance's working
    folder where the store's names the store. Naming the store in both would give one refusal one text. It is a
-   message and no behaviour, and it is best settled before the Rust twin copies it.</li>
-<li><strong>Both engines on one store.</strong> The plan's row; it needs the Rust twin of the store.</li>
+   message and no behaviour, and it is best settled before the Rust twin copies it. <strong>Closed</strong> by #753: with a
+   store the refusal names the store wherever it is decided, and the Rust twin was written with that text. X4a and
+   X4b show one text from both engines.</li>
+<li><strong>Both engines on one store.</strong> The plan's row; it needs the Rust twin of the store. <strong>Closed</strong> by the section
+   <em>Both engines on one store</em>.</li>
 <li><strong>A Redis Cluster with replicas, through a failover.</strong> The engine leaves topology changes to the Redis client;
    this drive ran masters only.</li>
+<li><strong>What a record removed by hand leaves behind</strong> (finding 10). Either the guide declares it - the store is
+   changed through the deployment entries alone, and a set whose record was removed by hand is cleared by
+   deploying and undeploying it - or the sync entry also clears a package and ownership entries that have no
+   record. Nothing was changed.</li>
 </ol>
 <h2 id="not-covered">Not covered<a class="headerlink" href="#not-covered" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The Rust engine, and therefore two engines on one store.</li>
+<li>Both engines on a Redis Cluster: the row with the Rust engine ran on a standalone Redis. The Rust engine by
+  itself - two Rust instances on one Redis - is in the Rust repository's record of its Increment 249.</li>
+<li>The Playground's Deploy view against the Rust instance.</li>
 <li>A Redis that asks for a credential or for TLS: the connection settings are <code>redis-connection</code>'s and were left at
   an open, local Redis.</li>
 <li>An outage long enough for the subscriber's delay to reach its ceiling; a partition that cuts an instance from some
@@ -4187,13 +4497,24 @@ fixed text (<code>alpha-one</code>, <code>alpha-two</code>, ...). They were pack
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="c1"># an outage</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>docker<span class="w"> </span>stop<span class="w"> </span>deploy-redis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:8193/health<span class="w">            </span><span class="c1"># 200, graph.deployment 503</span>
 <a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>docker<span class="w"> </span>start<span class="w"> </span>deploy-redis
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># a Rust instance of the same application on the same store: the Rust repository's starter-graph template with the</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="c1"># crate mercury-minigraph-deploy-redis linked, and the Java application's name as its namespace</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>&lt;the<span class="w"> </span>Rust<span class="w"> </span>application&gt;<span class="w"> </span>-Dgraph.hot.deploy<span class="o">=</span><span class="nb">true</span><span class="w"> </span>-Dgraph.hot.store<span class="o">=</span>redis<span class="w"> </span>-Dgraph.hot.namespace<span class="o">=</span>minigraph-playground<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">     </span>-Dgraph.hot.redis.port<span class="o">=</span><span class="m">16390</span><span class="w"> </span>-Doptional.health.dependencies<span class="o">=</span>graph.deployment.health<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">     </span>-Dlocation.graph.deploy<span class="o">=</span>file:/tmp/hot-r<span class="w"> </span>-Drest.server.port<span class="o">=</span><span class="m">8191</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>node<span class="w"> </span>scripts/deploy-graph-set.mjs<span class="w"> </span>--engine<span class="w"> </span>http://127.0.0.1:8191<span class="w"> </span>--list<span class="w">     </span><span class="c1"># the sets the Java instance deployed</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span>http://127.0.0.1:8191/api/graph/alpha
 </code></pre></div>
 <h2 id="what-this-record-settles-for-the-rfc">What this record settles for the RFC<a class="headerlink" href="#what-this-record-settles-for-the-rfc" title="Permanent link">&para;</a></h2>
 <p>The Java rows of the plan's live drive held: a start from an empty folder, a start without Redis, an outage and its
 recovery, a delete missed and a sync, an emptied store and a sync, and the script on a Redis Cluster of several
 masters. The declarations of the design's section 9.11 were each met as written - the window, the instance that
-missed a <code>delete</code>, the lost store - and none needed engineering. What stands between this record and the RFC's
-promotion is the Rust twin with the row for both engines on one store, and the wording of follow-up 1.</p>
+missed a <code>delete</code>, the lost store - and none needed engineering. The row for both engines on one store held too:
+the store contract - the keys, the record, the announcement and its four operations - is one contract for the two
+engines, as the RFC's proposal commits the project to. Follow-up 1 is closed by #753. With that the plan's live drive
+is complete, and what stands between this record and the RFC's promotion is the maintainer's acceptance. Follow-ups
+3 and 4 are declared and open.</p>
 
 
 
