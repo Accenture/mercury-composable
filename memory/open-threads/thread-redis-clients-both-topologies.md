@@ -5,7 +5,7 @@
     more (#758, squash `db8e76900`, MERGED the same day).
   - **Open:** #759 - a script that a read-only replica refuses is followed on a server older than Redis 7
     too, which wraps the refusal in the script's error; found while the Rust twin was built.
-  - **Next, in this order:** (2) the Rust twin, in work on the Rust branch `feat/state-store-redis-cluster`:
+  - **Next, in this order:** (2) the Rust twin, raised as mercury #469 (Increment 252), open:
     its state store through the shared backend, its sync-over-async store, which built a standalone backend
     on purpose and runs on a cluster once it may choose (400 of 400 steps, against 288 failures as the
     control), and the `READONLY` rule with its 503, which there also reads a discarded `MULTI`/`EXEC`
