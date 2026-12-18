@@ -60,8 +60,14 @@
   - **The order, ruled 2026-12-18:** "please complete the Java implementation to validate correctness of the
     features before doing the Rust twin" - the Java build and its live drive first, so that loose ends are
     found and resolved before the Rust implementation.
-  - **Left, in this order:** the extension, the sync entry and the health function (WP2), for which a real
-    Redis through colima is available on his word; the scripts and the Deploy view (WP3), where a 503 is read
+  - **WP2, on his word ("Redis extension"), 2026-12-18:** `extensions/minigraph-deploy-redis` - the store over
+    two hashes, a third for ownership and one channel, a script for a commit and one for a removal, the
+    subscriber with its retry and a reconcile at every subscription, `graph.deployment.health`; in the engine
+    the sync function and its entry, the 409 for an id another instance's set owns, and what an instance
+    tells of its differences. Run on an embedded Redis 6.2 and, through colima, on Redis 7.4 standalone and
+    as a Cluster node that holds every slot; a cluster of several nodes not run. Raised as #749, open. When
+    it merges, `memory/instructions.md` names the module among the extensions.
+  - **Left, in this order:** the scripts and the Deploy view (WP3), where a 503 is read
     as hot deployment being off and with a store is also a store that cannot be reached; the documentation
     (WP4); the live drive with its controls first (WP6), which includes the one thing not verified here, the
     commit script with its `PUBLISH` on a Redis Cluster; the Rust twin of everything, which carries the Rust
@@ -69,4 +75,4 @@
     says that `minigraph-deploy-redis`, which the engine's ERROR and the guides name, is not in it.**
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 4 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 5 | tier: working | origin: 2026-12-17-235844 -->
