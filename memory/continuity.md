@@ -728,7 +728,7 @@
   positions), each jar built from its tree and run from a copy, and `npm audit` is read after an install, since
   it names advisories that the repository's alerts do not list. A Dependabot merge of the bundler is read for bundle files before a
   help edit: `git show --stat` of the merge, and the lock's version against `node_modules/.package-lock.json`.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-18 | uses: 58 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-18 | uses: 59 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,

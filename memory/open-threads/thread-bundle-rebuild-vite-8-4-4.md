@@ -5,4 +5,4 @@
   a side-by-side drive in a browser. Lesson: a bundler update that rebuilds no bundle leaves the shipped bundle
   behind its lock, so its merge is read for bundle files. origin: 2026-12-18-012805.
   → serves: vision-mercury-composable
-  <!-- id: bundle-rebuild-vite-8-4-4 | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-002537 -->
+  <!-- id: bundle-rebuild-vite-8-4-4 | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: archive-candidate | origin: 2026-12-18-002537 -->
