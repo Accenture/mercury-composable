@@ -9010,6 +9010,9 @@ so point the key at a folder under the home directory when a deployment should o
 its set's record and reconciles the set when the record changed or is gone, and a lookup for an unknown id checks whether
 a record of that name exists — a set is registered, replaced or removed as a unit, in one swap, so a run never sees half of it. Real time is the volume's: a network
 volume with attribute caching shows a change after its cache window.</p>
+<p>A folder that every instance mounts is the folder mode, which suits local development and tests. For production the
+recommendation is a deployment store (<code>graph.hot.store=redis</code>, below): this folder is then an instance's own working
+copy, and no volume is mounted for it.</p>
 <h3 id="graphhotdeploy"><code>graph.hot.deploy</code><a class="headerlink" href="#graphhotdeploy" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -9103,6 +9106,11 @@ change to the instances; the folder then is each instance's own working copy. Th
 installed by an extension, <code>minigraph-deploy-redis</code> for this value. With <code>redis</code> and no such extension on the
 classpath, or with any other value, the engine turns hot deployment off for the run with an ERROR that says which,
 and a deploy, an undeploy and the list answer 503 with the same reason. The value is read without regard to case.</p>
+<p><strong>Which value to use.</strong> <code>folder</code> is for local development and for tests: one engine and one folder, with nothing
+else to run, which is why it is the default. <strong><code>redis</code> is the recommendation for production.</strong> It follows the
+cloud-native principle that a pod's local storage is ephemeral: the folder of <code>location.graph.deploy</code> is then an
+instance's own working copy, which it may lose, and the installation needs no network file system and no shared
+persistent volume.</p>
 <p><strong>With <code>redis</code></strong> (the <code>minigraph-deploy-redis</code> extension, which builds on <code>redis-connection</code>):</p>
 <ul>
 <li>The store is two Redis hashes that never expire and a third for ownership, in one hash slot of a Redis Cluster:
