@@ -1242,6 +1242,16 @@ and left as it is: the health function reports a difference as of the instance's
 so a set removed from the store behind the instances - by hand, with no event - shows in the list at once,
 `deployed on this instance only`, and in the health function after the next subscription or sync.
 
+**WP4 (2026-12-18): the guides.** The AI agent guide has the section *Hot deployment without a shared volume -
+the deployment store*, which carries the declarations of 9.11 as its design rules, and its hot deployment
+section says what the entries answer with the switch off and with hot deployment off for the run. The actuator
+guide has `graph.deployment.health` as a check that reports from state it already holds, and says that its
+report of a difference is as of the instance's last pass over the store. The configuration reference was
+written with the first three work packages and gains the pointers to the two sections; the upgrade note of
+9.8 is in the CHANGELOG since the second part of WP1. Ten claims are registered, each pinned by a test of the
+engine or of the extension; for the claim that the three entries answer 503 with one reason the configuration
+test asserts the deploy and the list beside the undeploy.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`

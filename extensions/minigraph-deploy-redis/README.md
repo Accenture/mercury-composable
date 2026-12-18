@@ -52,5 +52,7 @@ hash tag, so the three hashes are in one slot of a Redis Cluster.
 This Redis is the system of record for the deployments: it must persist, and it must not evict a key that has
 no expiry.
 
-The keys are in the [configuration reference](../../docs/guides/configuration-reference.md); the design is
-section 9 of `draft-design-specs/hot-deploy-undeploy-graph-sets.md`.
+The keys are in the [configuration reference](../../docs/guides/configuration-reference.md); the guide, with the
+design rules that are declared rather than enforced, is the
+[AI agent guide's deployment store section](../../docs/guides/knowledge-graph/ai-agent-guide.md#deployment-store);
+the design is section 9 of `draft-design-specs/hot-deploy-undeploy-graph-sets.md`.

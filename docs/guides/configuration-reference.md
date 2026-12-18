@@ -555,7 +555,10 @@ and a deploy, an undeploy and the list answer 503 with the same reason. The valu
   differs from the store.
 
 This Redis is the system of record for the deployments: it must persist, and it must not evict a key that has no
-expiry (an `allkeys-*` eviction policy does).
+expiry (an `allkeys-*` eviction policy does). The procedures, what happens when Redis is not there, and the design
+rules that are declared rather than enforced are in the
+[AI agent guide](knowledge-graph/ai-agent-guide.md#deployment-store); the health function's answers are in the
+[actuator guide](actuators-and-http-client.md#graph-deployment-health).
 
 ### `graph.hot.namespace`
 

@@ -276,5 +276,12 @@ class HotDeploymentConfigTest {
         assertTrue(refused.getMessage().startsWith("hot deployment is off on this engine ("
                 + HotDeployment.DEPLOY_KEY + ") - " + HotDeployment.LOCATION_KEY + " must be a file:/ folder"),
                 refused.getMessage());
+        // the deploy and the list answer as the undeploy does: one status and one reason for the three
+        var deploy = assertThrows(Refused.class, () -> HotDeployment.deploy(new byte[]{1}, null));
+        assertEquals(503, deploy.getStatus());
+        assertEquals(refused.getMessage(), deploy.getMessage());
+        var list = assertThrows(Refused.class, HotDeployment::list);
+        assertEquals(503, list.getStatus());
+        assertEquals(refused.getMessage(), list.getMessage());
     }
 }
