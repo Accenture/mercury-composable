@@ -51,9 +51,19 @@
     `69b5a8960`, MERGED 2026-12-18.
     WP1 is built in two parts: the one switch and the `graph.hot.store` key follow with their documentation,
     help page and bundle. A set is loaded from the store through the folder mode's reconcile.
-  - **Left:** the second part of WP1; the rest of the build in both engines
-    (WP1 to WP5); the live drive with its controls first (WP6), which includes the one thing not verified here, the
-    commit script with its `PUBLISH` on a Redis Cluster; then promotion.
+  - **The second part of WP1, on his word ("Build it"), 2026-12-18:** `graph.hot.deploy` is the one switch for
+    the deploy, the undeploy and the list function; `graph.hot.undeploy` is retired with a WARN that says what
+    the run does; the engine reads `graph.hot.store` (`folder` or `redis`) and turns hot deployment off, with
+    the module named, for `redis` without an installed store; a deploy's or an undeploy's 503 gives the reason;
+    the guides, the shipped properties, the help page, the starter scripts and the Deploy view's hint name one
+    key, and the bundle is released for the Java engine alone. Raised as #748, open.
+  - **Left:** the Rust twin of the two parts, which carries the Rust copy of the bundle - the two engines'
+    bundles differ until then; the extension, the sync entry and the health function (WP2), for which a real
+    Redis through colima is available on his word; the scripts and the Deploy view (WP3), where a 503 is read
+    as hot deployment being off and with a store is also a store that cannot be reached; the documentation
+    (WP4); the live drive with its controls first (WP6), which includes the one thing not verified here, the
+    commit script with its `PUBLISH` on a Redis Cluster; then promotion. **A release cut before the extension
+    says that `minigraph-deploy-redis`, which the engine's ERROR and the guides name, is not in it.**
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 3 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 4 | tier: working | origin: 2026-12-17-235844 -->
