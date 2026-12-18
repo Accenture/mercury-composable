@@ -1208,6 +1208,40 @@ instance pass over the store twice, once for the call and once for its own event
 entry waits for the command timeout before it answers 503; and the Redis client writes a WARN of its own,
 with a stack trace, when a Cluster topology refresh fails.
 
+**WP3 (2026-12-18): the scripts and the Deploy view.** Built as 9.10 has them, with these points settled in
+the build:
+
+- **`--folder`.** Every `.pack` of the folder in name order, by code unit, so the order is the same on every
+  machine. A refused package and one that cannot be read or sent count alike, the rest are still tried, the
+  line on stderr names the file and the last line counts. `--sha256` and `--digest` are one package's and are
+  refused with `--folder`; a folder without a `.pack` is a refusal, not a success. Run over the hot folder of
+  an engine in the folder mode it uploads that engine's packages, which is the migration of 9.10 without a
+  copy step: the folder holds each `<set>.pack` beside its record and its graph files.
+- **`--sync`** posts the entry and prints the instance's answer. It reads no list first and asks nothing, as
+  every script here: the administrator runs `--list` before it.
+- **A 503 has two meanings, told apart by the engine's words.** `hot deployment is off on this engine` is the
+  switch on and hot deployment off for the run; anything else is a store that cannot be reached, where
+  nothing changed and the call can be repeated. The scripts hint accordingly, and the view turns to its "off"
+  state for the first alone and shows the reason the answer gives. A 404 is "not served" only when it is not
+  the engine's own 404 for a set (`set <name> is not deployed in ...`).
+- **The list entry answers 503 when hot deployment is off for the run** - beyond this row of the plan, and a
+  change to a released answer: it was 200 with no sets while a deploy and an undeploy answered 503, so the
+  view opened as if hot deployment worked and `--list` showed an engine with nothing deployed.
+- **The view knows the mode from the list.** The list's answer carries `store` when a store is the durable
+  copy, so the view needs no entry or setting of its own: with it the view names the store and offers the
+  sync; without it nothing changes. The confirmation is shown over a list read again and cannot be confirmed
+  over a list that was not read; it separates the sets the store holds from the sets this instance removes,
+  and says so when the store holds none. A set that only this instance runs is offered no undeploy, since
+  the entry answers 404 for it.
+- **The bundle** is released for the Java engine alone, as in the second part of WP1; the Rust copy and the
+  mirror of the help page follow with the twin.
+
+Driven with the built bundle and the scripts on two instances over a Redis 7.4 in a container, beside an
+engine in the folder mode and, for the list's answer, the previous build as the control. Seen in the drive
+and left as it is: the health function reports a difference as of the instance's last pass over the store,
+so a set removed from the store behind the instances - by hand, with no event - shows in the list at once,
+`deployed on this instance only`, and in the health function after the next subscription or sync.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`

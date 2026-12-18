@@ -398,7 +398,7 @@ class HotDeploymentTest {
         HotDeployment.undeploy("unit-hot-switch");
         assertFalse(CompiledGraphs.graphExists("unit-hot-switch"));
         // the switch off, as at a restart with the set in the folder: the folder is not read, so the set is not
-        // served, and nothing is deployed, removed or listed - both calls answer 503 and name the switch
+        // served, and nothing is deployed, removed or listed - the three calls answer 503 and name the switch
         deploy(bytes, "unit-hot-switch");
         CompiledGraphs.removeGraph("unit-hot-switch");
         HotDeployment.configure(false, hotLocation, 0);
@@ -411,7 +411,9 @@ class HotDeploymentTest {
         var undeployOff = assertThrows(Refused.class, () -> HotDeployment.undeploy("unit-hot-switch"));
         assertEquals(503, undeployOff.getStatus());
         assertEquals(deployOff.getMessage(), undeployOff.getMessage());
-        assertTrue(HotDeployment.list().isEmpty());
+        var listOff = assertThrows(Refused.class, HotDeployment::list);
+        assertEquals(503, listOff.getStatus());
+        assertEquals(deployOff.getMessage(), listOff.getMessage());
         // the control: the same folder with the switch on again serves the set it records
         HotDeployment.configure(true, hotLocation, 0);
         HotDeployment.reconcileAll();

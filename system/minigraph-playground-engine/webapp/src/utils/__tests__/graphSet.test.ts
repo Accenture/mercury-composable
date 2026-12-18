@@ -5,9 +5,14 @@ import {
   entryIssues,
   isPackFile,
   manifestRowIssues,
+  isOnlyHere,
   manifestRowsOf,
+  offReasonOf,
   packFileName,
+  parseDeployedList,
+  parseSyncAnswer,
   parseUnpackAnswer,
+  refusalKind,
   validateSetName,
   type GraphSetEntry,
   type ManifestRow,
@@ -146,5 +151,58 @@ describe('manifestRowsOf', () => {
     let next = 10;
     const rows = manifestRowsOf({ format: 'x', version: '1', set: 'demo', format_version: '1', author: 'me' }, () => next++);
     expect(rows).toEqual([{ key: 10, name: 'version', value: '1' }, { key: 11, name: 'author', value: 'me' }]);
+  });
+});
+
+describe('the deployment entries (RFC-0017, RFC-0021)', () => {
+  const OFF = 'hot deployment is off on this engine (graph.hot.deploy)';
+
+  it('reads the store a list names, and none for an engine whose sets are held in the folder', () => {
+    const row = { set: 'a', version: '1', sha256: 'ab', deployed_at: 't', graphs: ['a'], status: 'deployed' };
+    expect(parseDeployedList({ location: 'file:/tmp/deploy', sets: [row] }).store).toBeNull();
+    const stored = parseDeployedList({ location: 'file:/tmp/deploy', store: 'redis graphset:{demo}', sets: [row] });
+    expect(stored.store).toBe('redis graphset:{demo}');
+    expect(stored.sets).toEqual([{ set: 'a', version: '1', sha256: 'ab', deployedAt: 't', graphs: ['a'], status: 'deployed' }]);
+    expect(() => parseDeployedList({ location: 'x' })).toThrow("expected 'sets'");
+  });
+
+  it('knows a set that only this instance runs by the status the engine gives it', () => {
+    const row = { set: 'a', version: '1', sha256: 'ab', deployedAt: 't', graphs: ['a'] };
+    expect(isOnlyHere({ ...row, status: 'deployed on this instance only - the store holds no record of it' })).toBe(true);
+    expect(isOnlyHere({ ...row, status: 'deployed' })).toBe(false);
+    expect(isOnlyHere({ ...row, status: 'not deployed - not registered on this instance' })).toBe(false);
+  });
+
+  it("reads a sync's answer, the refused sets with their reasons", () => {
+    expect(parseSyncAnswer({ store: 'redis graphset:{demo}', loaded: ['a'], replaced: ['b'], removed: [],
+                             refused: { c: 'graph id x is owned by classpath:/graph' } })).toEqual({
+      store: 'redis graphset:{demo}', loaded: ['a'], replaced: ['b'], removed: [],
+      refused: [{ set: 'c', reason: 'graph id x is owned by classpath:/graph' }],
+    });
+    expect(parseSyncAnswer({ loaded: [], removed: [] })).toEqual({ store: '', loaded: [], replaced: [], removed: [], refused: [] });
+    expect(() => parseSyncAnswer({ sets: [] })).toThrow("expected 'loaded' and 'removed'");
+  });
+
+  it('tells an entry that is not served, hot deployment off for the run, and every other refusal apart', () => {
+    // the switch off, an older application, or the sync entry of a folder engine: 404 like any unknown path
+    expect(refusalKind(404, 'Resource not found')).toBe('not-served');
+    // a set that has left is the engine's own 404, and no statement about the switch
+    expect(refusalKind(404, 'set settlement is not deployed in file:/tmp/deploy')).toBe('refused');
+    expect(refusalKind(404, 'set settlement is not deployed in redis graphset:{demo}')).toBe('refused');
+    // 503 in the engine's words: the switch is on and hot deployment is off for this run
+    expect(refusalKind(503, OFF)).toBe('off');
+    expect(refusalKind(503, `${OFF} - graph.hot.store is folder or redis, not s3`)).toBe('off');
+    // 503 of another cause: a store that cannot be reached, where nothing changed
+    expect(refusalKind(503, 'the deployment store cannot be reached - Redis at 127.0.0.1:6379 - Connection refused')).toBe('refused');
+    expect(refusalKind(409, 'graph id x is owned by set y in redis graphset:{demo}')).toBe('refused');
+    expect(refusalKind(400, OFF)).toBe('refused');
+  });
+
+  it("takes the reason from the engine's off message", () => {
+    expect(offReasonOf(OFF)).toBeNull();
+    expect(offReasonOf(`${OFF} - graph.hot.store is folder or redis, not s3`)).toBe('graph.hot.store is folder or redis, not s3');
+    expect(offReasonOf(`${OFF} - Unable to write the hot deployment folder - /mnt/deploy`))
+      .toBe('Unable to write the hot deployment folder - /mnt/deploy');
+    expect(offReasonOf('Resource not found')).toBeNull();
   });
 });

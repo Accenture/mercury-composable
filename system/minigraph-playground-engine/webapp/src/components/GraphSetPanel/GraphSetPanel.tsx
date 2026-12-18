@@ -3,7 +3,7 @@ import styles from './GraphSetPanel.module.css';
 import CloseIcon from '../../icons/CloseIcon.svg?react';
 import type { UseGraphSetPanelReturn } from '../../hooks/useGraphSetPanel';
 import {
-  GRAPH_ID_FIELD, HOT_DEPLOY_KEY, PACK_EXTENSION, isDeployed, packFileName, shortDigest,
+  GRAPH_ID_FIELD, HOT_DEPLOY_KEY, PACK_EXTENSION, isDeployed, isOnlyHere, packFileName, shortDigest,
 } from '../../utils/graphSet';
 
 interface GraphSetPanelProps {
@@ -19,12 +19,19 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+/** Set names for one line of a result, or a dash when there is none. */
+function names(sets: readonly string[]): string {
+  return sets.length === 0 ? '—' : sets.join(', ');
+}
+
 /**
  * The graph-set panel in the left panel slot (the console's space), the in-place pattern of
  * NodeEditPanel and MockUploadPanel: Esc / Cancel closes it and the slot returns to whatever it
- * held. Two modes: assembling a set (graph files and the current graph as entries, a manifest, Pack
- * and download) and inspecting one read back from a dropped `.pack` (its manifest and graphs, each
- * importable as the draft). The state and the transport are `useGraphSetPanel`'s.
+ * held. Three views: assembling a set (graph files and the current graph as entries, a manifest, Pack
+ * and download), inspecting one read back from a dropped `.pack` (its manifest and graphs, each
+ * importable as the draft), and deploying to this engine (RFC-0017) - with the administrator's sync
+ * behind a confirmation that shows the list when the engine's sets are held in a deployment store
+ * (RFC-0021). The state and the transport are `useGraphSetPanel`'s.
  */
 export default function GraphSetPanel({ controller, supportsFolderPicker }: GraphSetPanelProps) {
   const {
@@ -33,10 +40,11 @@ export default function GraphSetPanel({ controller, supportsFolderPicker }: Grap
     setName, setSetName, setNameError, rows, rowIssues, updateRow, addRow, removeRow,
     canPack, pack, isPacking, packError,
     inspected, isReading, importInspectedGraph, editInspectedSet,
-    openDeploy, leaveDeploy, deployed, isListing, listError, hotDeployOff, refreshDeployed,
+    openDeploy, leaveDeploy, deployed, isListing, listError, hotDeployOff, offReason, refreshDeployed,
     expectedDigest, setExpectedDigest, deployInspected, packAndDeploy, canPackAndDeploy,
     isDeploying, deployError, lastDeployment, lastDigest,
     pendingUndeploy, requestUndeploy, cancelUndeploy, confirmUndeploy, isUndeploying,
+    pendingSync, requestSync, cancelSync, confirmSync, isSyncing, lastSync,
   } = controller;
   const [isDragOver, setIsDragOver] = useState(false);
   const [setNameTouched, setSetNameTouched] = useState(false);
@@ -234,13 +242,17 @@ export default function GraphSetPanel({ controller, supportsFolderPicker }: Grap
 
   if (mode === 'deploy') {
     const sets = deployed?.sets ?? [];
+    // with a deployment store the list is the store's, the same on every instance, and it is what a sync enforces
+    const store = deployed?.store ?? null;
+    const recorded = sets.filter(row => !isOnlyHere(row));
+    const onlyHere = sets.filter(isOnlyHere);
     return (
       <div className={styles.root}>
         <section className={styles.card} aria-label={DEPLOY_TITLE}>
           <header className={styles.ribbon}>
             <div className={styles.titleGroup}>
               <span className={styles.title}>{DEPLOY_TITLE}</span>
-              <span className={styles.subtitle}>{deployed?.location ?? 'hot deployment'}</span>
+              <span className={styles.subtitle}>{store ?? deployed?.location ?? 'hot deployment'}</span>
             </div>
             <button
               type="button"
@@ -260,8 +272,17 @@ export default function GraphSetPanel({ controller, supportsFolderPicker }: Grap
             </p>
             {hotDeployOff ? (
               <div className={styles.warning} role="status">
-                Hot deployment is off on this engine. Turn on <code>{HOT_DEPLOY_KEY}</code>, the one switch for
-                deploy and undeploy, then open this view again.
+                {offReason ? (
+                  <>
+                    Hot deployment is off on this engine for this run. <code>{HOT_DEPLOY_KEY}</code> is on, and the
+                    engine turned hot deployment off at startup: {offReason}. Its log says the same.
+                  </>
+                ) : (
+                  <>
+                    Hot deployment is off on this engine. Turn on <code>{HOT_DEPLOY_KEY}</code>, the one switch for
+                    deploy and undeploy, then open this view again.
+                  </>
+                )}
               </div>
             ) : (
               <>
@@ -358,22 +379,118 @@ export default function GraphSetPanel({ controller, supportsFolderPicker }: Grap
                 )}
               </div>
             )}
+            {lastSync && (
+              <div className={styles.resultCard} role="status" aria-label="Last sync">
+                <div className={styles.kv}>
+                  <span className={styles.kvKey}>synced with</span>
+                  <code>{lastSync.store}</code>
+                  <span className={styles.kvKey}>loaded</span>
+                  <span>{names(lastSync.loaded)}</span>
+                  <span className={styles.kvKey}>replaced</span>
+                  <span>{names(lastSync.replaced)}</span>
+                  <span className={styles.kvKey}>removed</span>
+                  <span>{names(lastSync.removed)}</span>
+                  <span className={styles.kvKey}>refused</span>
+                  <span>
+                    {lastSync.refused.length === 0
+                      ? '—'
+                      : lastSync.refused.map(row => `${row.set} - ${row.reason}`).join('; ')}
+                  </span>
+                </div>
+                <p className={styles.hint}>
+                  What this instance did. The sync is announced to every other instance of the application, and each
+                  does the same.
+                </p>
+              </div>
+            )}
             {!hotDeployOff && (
               <>
                 <div className={styles.sectionHeader}>
                   <h3 className={styles.sectionTitle}>Deployed sets ({sets.length})</h3>
-                  <button
-                    type="button"
-                    className={styles.linkButton}
-                    onClick={() => { void refreshDeployed(); }}
-                    disabled={isListing || busy}
-                  >
-                    {isListing ? 'Reading…' : 'Refresh'}
-                  </button>
+                  <span className={styles.confirmRow}>
+                    {store && (
+                      <button
+                        type="button"
+                        className={styles.linkButton}
+                        onClick={requestSync}
+                        disabled={isListing || busy || pendingSync}
+                        title={`Makes every instance equal to ${store}: each loads what it lacks and removes what the store holds no record of`}
+                      >
+                        Sync…
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.linkButton}
+                      onClick={() => { void refreshDeployed(); }}
+                      disabled={isListing || busy}
+                    >
+                      {isListing ? 'Reading…' : 'Refresh'}
+                    </button>
+                  </span>
                 </div>
                 {listError && <div className={styles.errorBanner} role="alert">❌ {listError}</div>}
+                {pendingSync && store && (
+                  <div className={styles.warning} role="group" aria-label="Sync every instance with the store?">
+                    <p className={styles.confirmText}>
+                      A sync makes every instance of this application equal to <code>{store}</code>: each instance loads
+                      the sets it lacks, and removes every hot-deployed set the store holds no record of.
+                    </p>
+                    {isListing ? (
+                      <p className={styles.confirmText}>Reading the list…</p>
+                    ) : listError ? (
+                      <p className={styles.confirmText}>The list was not read, so there is nothing to confirm.</p>
+                    ) : (
+                      <>
+                        <p className={styles.confirmText}>
+                          {recorded.length === 0
+                            ? 'The store holds no set: a sync removes every hot-deployed set from every instance.'
+                            : `The store holds ${plural(recorded.length, 'set')}, which every instance keeps or loads:`}
+                        </p>
+                        {recorded.length > 0 && (
+                          <ul className={styles.confirmList} aria-label="Sets the store holds">
+                            {recorded.map(row => (
+                              <li key={row.set}>
+                                <code>{row.set}</code> {row.version || '—'} · {shortDigest(row.sha256)}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {onlyHere.length > 0 && (
+                          <>
+                            <p className={styles.confirmText}>
+                              This instance removes {plural(onlyHere.length, 'set')} the store holds no record of:
+                            </p>
+                            <ul className={styles.confirmList} aria-label="Sets this instance removes">
+                              {onlyHere.map(row => (
+                                <li key={row.set}>
+                                  <code>{row.set}</code> {row.version || '—'} · {plural(row.graphs.length, 'graph')}
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
+                      </>
+                    )}
+                    <span className={styles.confirmRow}>
+                      <button
+                        type="button"
+                        className={styles.entryAction}
+                        onClick={() => { void confirmSync(); }}
+                        disabled={isSyncing || isListing || listError !== null}
+                      >
+                        {isSyncing ? 'Syncing…' : 'Yes, sync'}
+                      </button>
+                      <button type="button" className={styles.linkButton} onClick={cancelSync} disabled={isSyncing}>
+                        Keep as it is
+                      </button>
+                    </span>
+                  </div>
+                )}
                 {sets.length === 0 ? (
-                  <p className={styles.empty}>No set is deployed in the hot folder of this engine.</p>
+                  <p className={styles.empty}>
+                    {store ? 'The store holds no set, and this instance runs none.' : 'No set is deployed in the hot folder of this engine.'}
+                  </p>
                 ) : (
                   <table className={styles.table} aria-label="Deployed sets">
                     <thead>
@@ -405,13 +522,18 @@ export default function GraphSetPanel({ controller, supportsFolderPicker }: Grap
                                   Keep
                                 </button>
                               </span>
+                            ) : isOnlyHere(row) ? (
+                              // the store holds no record to remove, so an undeploy answers 404: a sync removes the set
+                              <span className={styles.entryCounts}>a sync removes it</span>
                             ) : (
                               <button
                                 type="button"
                                 className={styles.entryAction}
                                 onClick={() => requestUndeploy(row.set)}
                                 disabled={busy}
-                                title={`Removes ${row.set} and its ${plural(row.graphs.length, 'graph')} from this engine's hot folder`}
+                                title={store
+                                  ? `Removes ${row.set} and its ${plural(row.graphs.length, 'graph')} from ${store}, and from every instance`
+                                  : `Removes ${row.set} and its ${plural(row.graphs.length, 'graph')} from this engine's hot folder`}
                               >
                                 Undeploy
                               </button>

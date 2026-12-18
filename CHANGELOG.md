@@ -91,6 +91,41 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    **Upgrade note:** none; the store is elective. An installation that selects it gives the store a Redis that
    persists and that does not evict a key without an expiry: it is the system of record for the deployments.
 
+4. **The starter scripts seed a deployment store and post the sync, and the Playground's Deploy view has a
+   Sync action - the third work package of RFC-0021.** The clients of the deployment entries, for an engine
+   whose hot-deployed sets are held in a store (`graph.hot.store=redis`, item 3).
+   - `deploy-graph-set.mjs --folder <dir>` deploys every `.pack` of a folder, in name order. It prints one
+     answer per set, tries every package and exits 1 when any was refused; the line for a refused package names
+     its file (`refused (409) pricing.pack: ...`) and the last line counts (`3 of 4 deployed from ./certified,
+     1 refused`). It is how a store is seeded from the certified packages: one upload through the gateway
+     writes the store, and the store announces it to every instance. Run over the hot folder of an engine in
+     the folder mode, it moves that engine's sets into the store.
+   - `deploy-graph-set.mjs --sync` posts `POST /api/graph-set/sync` and prints what the instance that took the
+     call did. On an engine whose sets are held in a folder the entry is not served, and the script says so.
+   - Both scripts read a 503 by the engine's words. `hot deployment is off on this engine` keeps its hint; a
+     deployment store that cannot be reached gets one of its own - nothing changed, and the call can be
+     repeated. A flag a script does not know is a usage error, exit 2, where it was a failure, exit 1.
+   - The Deploy view names the store in place of the folder, and beside "Refresh" it has "Sync…", which asks
+     first over a list read again, because the list is what a sync enforces: the sets the store holds, the
+     sets this instance removes, and a warning when the store holds none - a sync then removes every
+     hot-deployed set from every instance. A sync cannot be confirmed over a list that was not read. The
+     answer is shown as the engine gives it: loaded, replaced, removed, refused. A set that only this instance
+     runs has no record to undeploy, so its row says that a sync removes it.
+   - The view read every 503, and every 404, as hot deployment being off. It now reads the engine's words:
+     with the switch on and hot deployment off for the run it shows the reason; a store that cannot be reached
+     is an error in place and the view stays as it is; and so is the 404 of an undeploy for a set that has
+     left since the list was read, after which the list is read again.
+
+   The help page `help deploy` describes the store, the Sync action and the two flags, so the Playground
+   bundle is regenerated for the Java engine: the application chunk, its source map, the stylesheet and the
+   entry page change, and every other file is byte for byte the previous build. The Rust engine's copy follows
+   with its twin. Fifteen webapp tests are new, 523 in all; eleven of the view's rules were broken in turn and
+   each failed a test. Driven live with the built bundle and the scripts on two instances over a Redis 7.4 in
+   a container, beside an engine in the folder mode: a folder seeded through one instance and served by the
+   other, a set removed from the store behind the instances and then a sync from the view and one from the
+   script, Redis stopped and started, and the folder engine's own hot folder uploaded into the store.
+   **Upgrade note:** none for an installation. A pipeline that tested for exit 1 after a mistyped flag gets 2.
+
 ### Changed
 
 1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired
@@ -122,6 +157,17 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    a frozen release with a way to remove a set turns `graph.hot.deploy` on and refuses the deploy path at its
    gateway. With both `true` or both `false` nothing changes. A caller that matched the text of the 503 reads
    the new text.
+
+2. **`GET /api/graph-set/deployed` answers 503 with the reason when the switch is on and hot deployment is off
+   for the run.** With a hot folder that is refused, or with `graph.hot.store` naming a store that is not
+   installed, a deploy and an undeploy answered 503 with the reason while the list answered 200 with no sets
+   and the default folder as its location - an answer that read as an engine with nothing deployed. The list
+   now answers as the other entries do: `hot deployment is off on this engine (graph.hot.deploy) - <reason>`.
+   The Deploy view and the scripts' `--list` therefore say why at once, where the view opened as if hot
+   deployment worked. Seen live against the previous build as the control; `HotDeploymentTest` pins it, and
+   the test fails with the empty list restored.
+   **Upgrade note - READ:** a caller that reads the list of an engine in that state gets 503 where it got an
+   empty list. An engine whose hot deployment works, and one whose switch is off (404), answer as before.
 
 ### Fixed
 

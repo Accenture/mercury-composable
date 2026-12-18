@@ -3,9 +3,11 @@ import { GRAPH_ID_RULE, isValidGraphId, validateGraphModel } from './graphFile';
 /** The dev-mode endpoints of ADR-0027 WP4: the engine packs and reads a graph set. */
 export const PACK_PATH = '/api/graph-set/pack';
 export const UNPACK_PATH = '/api/graph-set/unpack';
-/** Hot deployment (RFC-0017): production entries behind the engine's two switches, which the panel calls like any client. */
+/** Hot deployment (RFC-0017): production entries behind the engine's one switch, which the panel calls like any client. */
 export const DEPLOY_PATH = '/api/graph-set/deploy';
 export const DEPLOYED_PATH = '/api/graph-set/deployed';
+/** The administrator's command of an engine whose sets are held in a deployment store (RFC-0021). */
+export const SYNC_PATH = '/api/graph-set/sync';
 export function undeployPath(setName: string): string {
   return `/api/graph-set/undeploy/${encodeURIComponent(setName)}`;
 }
@@ -259,7 +261,23 @@ export interface DeployedSetRow {
 
 export interface DeployedList {
   location: string;
+  /**
+   * The deployment store that holds the sets (RFC-0021), as the engine describes it, or null when the folder
+   * at `location` is the durable copy. With a store the rows are the store's records, the same on every
+   * instance, and the folder is this instance's working copy.
+   */
+  store: string | null;
   sets: DeployedSetRow[];
+}
+
+/** What `POST /api/graph-set/sync` answered: what the pass did on the instance that took the call. */
+export interface SyncAnswer {
+  store: string;
+  loaded: string[];
+  replaced: string[];
+  removed: string[];
+  /** The sets this instance refused, each with the reason. */
+  refused: { set: string; reason: string }[];
 }
 
 function text(value: unknown): string {
@@ -316,7 +334,25 @@ export function parseDeployedList(value: unknown): DeployedList {
     graphs: strings(row.graphs),
     status: text(row.status),
   }));
-  return { location: text(value.location), sets };
+  const store = typeof value.store === 'string' && value.store !== '' ? value.store : null;
+  return { location: text(value.location), store, sets };
+}
+
+/** Read the sync endpoint's answer, `{store, loaded, replaced, removed, refused: {set: reason}}`. */
+export function parseSyncAnswer(value: unknown): SyncAnswer {
+  if (!isRecord(value) || !Array.isArray(value.loaded) || !Array.isArray(value.removed)) {
+    throw new Error("The answer is not a sync result: expected 'loaded' and 'removed'.");
+  }
+  const refused = isRecord(value.refused)
+    ? Object.entries(value.refused).map(([set, reason]) => ({ set, reason: text(reason) }))
+    : [];
+  return {
+    store: text(value.store),
+    loaded: strings(value.loaded),
+    replaced: strings(value.replaced),
+    removed: strings(value.removed),
+    refused,
+  };
 }
 
 /** Whether a row's set is registered on the instance that answered. */
@@ -325,13 +361,41 @@ export function isDeployed(row: DeployedSetRow): boolean {
 }
 
 /**
- * The engine's answer when hot deployment is off: with the switch off the function never registers and REST
- * automation skips the entry at startup, so the URL answers 404 like any unknown path (as does an application
- * older than the entries); 503 is the switch on with hot deployment turned off for this run - the hot folder
- * refused, or the durable copy the engine is told to use not there (the live drive, 2026-11-25).
+ * Whether a row is a set this instance runs and the store holds no record of - an undeploy it missed, or a
+ * store that lost the set. The engine keeps it until a sync, which removes it; an undeploy answers 404.
  */
-export function isHotDeployOff(status: number): boolean {
-  return status === 503 || status === 404;
+export function isOnlyHere(row: DeployedSetRow): boolean {
+  return row.status.startsWith('deployed on this instance only');
+}
+
+/**
+ * What a refused call to a deployment entry means for the view:
+ * - `not-served`: the URL answers 404 like any unknown path. With the switch off the function never registers
+ *   and REST automation skips the entry at startup; an application older than the entry answers the same, and
+ *   so does the sync entry of an engine whose sets are held in a folder.
+ * - `off`: 503 and the engine's words - the switch is on and the engine turned hot deployment off for this
+ *   run (its folder refused, or the store it is told to use not installed); the message gives the reason.
+ * - `refused`: everything else, shown in place as the engine words it. That includes a 503 of another cause,
+ *   a deployment store that cannot be reached: nothing changed and the call can be repeated, so the view
+ *   stays as it is (RFC-0021 - a 503 had one meaning before).
+ */
+export type RefusalKind = 'not-served' | 'off' | 'refused';
+
+const OFF_MARKER = 'hot deployment is off on this engine';
+
+export function refusalKind(status: number, message: string): RefusalKind {
+  if (status === 404 && !/\bis not deployed\b/.test(message)) return 'not-served';
+  if (status === 503 && message.includes(OFF_MARKER)) return 'off';
+  return 'refused';
+}
+
+/** The reason the engine gives after its off message, or null when it gives none: `... (graph.hot.deploy) - <reason>`. */
+export function offReasonOf(message: string): string | null {
+  const at = message.indexOf(OFF_MARKER);
+  if (at < 0) return null;
+  const dash = message.indexOf(' - ', at + OFF_MARKER.length);
+  const reason = dash < 0 ? '' : message.slice(dash + 3).trim();
+  return reason === '' ? null : reason;
 }
 
 /** The SHA-256 of a package as hex, computed in the browser so the digest can go to the ledger from the same screen. */

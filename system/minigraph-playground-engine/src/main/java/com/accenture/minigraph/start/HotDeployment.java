@@ -877,13 +877,14 @@ public final class HotDeployment {
      * {@code sync} enforces - each with its status here, and after them the sets this instance alone runs.
      *
      * @return the rows, by set name
-     * @throws Refused 503 when the deployment store cannot be reached
+     * @throws Refused 503 when hot deployment is off, with the reason a deployment gets, or when the deployment
+     *         store cannot be reached - an empty list would read as an engine that has nothing deployed
      */
     public static List<SetStatus> list() throws Refused {
         var settings = CONFIG.get();
         List<SetStatus> result = new ArrayList<>();
         if (!settings.enabled()) {
-            return result;
+            throw new Refused(503, settings.offReason());
         }
         if (settings.stored()) {
             return listFromStore(settings);
