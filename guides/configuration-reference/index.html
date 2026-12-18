@@ -9097,7 +9097,10 @@ and a deploy, an undeploy and the list answer 503 with the same reason. The valu
   differs from the store.</li>
 </ul>
 <p>This Redis is the system of record for the deployments: it must persist, and it must not evict a key that has no
-expiry (an <code>allkeys-*</code> eviction policy does).</p>
+expiry (an <code>allkeys-*</code> eviction policy does). The procedures, what happens when Redis is not there, and the design
+rules that are declared rather than enforced are in the
+<a href="../knowledge-graph/ai-agent-guide/#deployment-store">AI agent guide</a>; the health function's answers are in the
+<a href="../actuators-and-http-client/#graph-deployment-health">actuator guide</a>.</p>
 <h3 id="graphhotnamespace"><code>graph.hot.namespace</code><a class="headerlink" href="#graphhotnamespace" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
