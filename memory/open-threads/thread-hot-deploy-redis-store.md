@@ -94,7 +94,7 @@
     of the Java build. The engine's half - the store trait, one switch, `graph.hot.store`, the sync entry,
     the list's 503, 503 for an unknown id until the store is read, the one wording - with the starter
     scripts and the Rust copy of the bundle, so the two engines' bundles are the same again once it merges:
-    mercury #465, OPEN. The port found no loose end in the Java engine's answers. Until the Rust store
+    mercury #465, merge `b43901f2`, MERGED 2026-12-18. The port found no loose end in the Java engine's answers. Until the Rust store
     crate exists, `graph.hot.store=redis` turns hot deployment off there and says why.
   - **Left, in this order:** the Rust store crate (`mercury-minigraph-deploy-redis`, the keys and channel
     of this extension) with the guide's section, the health function and the claims, after #465 merges; the
