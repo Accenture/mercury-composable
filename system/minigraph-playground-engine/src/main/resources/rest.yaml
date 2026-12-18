@@ -126,6 +126,13 @@ rest:
     timeout: 30s
     tracing: true
 
+  # Served when graph.hot.store names a deployment store (RFC-0021): every instance makes itself equal to it.
+  - service: 'sync.graph.sets'
+    methods: ['POST']
+    url: '/api/graph-set/sync'
+    timeout: 60s
+    tracing: true
+
   - service: 'inspect.state.machine'
     methods: ['GET']
     url: '/api/inspect/{id}/{key}'

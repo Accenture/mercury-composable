@@ -18,7 +18,9 @@
 
 package com.accenture.minigraph.start;
 
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The durable copy of the hot-deployed graph sets, when it is not the hot folder (RFC-0021).
@@ -65,16 +67,24 @@ public interface DeploymentStore {
      * The commit of a deployment, in one step: unless the store's record of the set names this digest already,
      * write the package and the record and announce the change - {@code add} for a set the store did not hold,
      * {@code update} for one it did. A reader never finds a record without its package.
+     * <p>
+     * The commit is also where one hot-deployed set owns a graph id on every instance: an instance checks
+     * ownership against its own registry, which may be an announcement behind, so two sets that hold the same
+     * id could be uploaded to two instances at one moment. The store keeps the owner of each graph id and
+     * refuses a set that holds an id another set owns.
      *
      * @param set the set name
      * @param sha256 the package's digest
      * @param recordText the set's record
      * @param pack the package's bytes
+     * @param graphs the graph ids the set holds
      * @return the record the store held before, or null when it held none; a record of the same digest means
      *         that nothing was written and nothing announced
      * @throws Unavailable when the store cannot be reached - nothing was written
+     * @throws Conflict when another set in the store owns one of the graph ids - nothing was written
      */
-    String commit(String set, String sha256, String recordText, byte[] pack) throws Unavailable;
+    String commit(String set, String sha256, String recordText, byte[] pack, List<String> graphs)
+            throws Unavailable, Conflict;
 
     /**
      * Remove a set, in one step: the record and the package go and {@code delete} is announced. No marker of
@@ -99,6 +109,28 @@ public interface DeploymentStore {
     final class Unavailable extends Exception {
         public Unavailable(String reason) {
             super(reason);
+        }
+    }
+
+    /**
+     * Graph ids of the set are owned by other sets in the store.
+     */
+    final class Conflict extends Exception {
+        private final transient Map<String, String> owners;
+
+        /**
+         * @param owners the owning set, by graph id
+         */
+        public Conflict(Map<String, String> owners) {
+            super("graph ids owned by another set - " + new TreeMap<>(owners));
+            this.owners = Map.copyOf(owners);
+        }
+
+        /**
+         * @return the owning set, by graph id
+         */
+        public Map<String, String> owners() {
+            return owners;
         }
     }
 }

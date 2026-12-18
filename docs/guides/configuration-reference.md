@@ -486,6 +486,9 @@ registers three entries and makes the engine read the hot folder at startup and 
   rebuild;
 - `GET /api/graph-set/deployed` — the deployed sets, with a status per set.
 
+With a deployment store (`graph.hot.store`, below) a fourth entry is served, `POST /api/graph-set/sync`, which
+makes every instance of the application equal to the store.
+
 Off, the functions do not register, REST automation skips their entries at startup
 (`Skip [POST] /api/graph-set/deploy - Service deploy.graph.set not available` in the log) and the URLs answer 404 as
 any unknown path does, and the engine behaves exactly as before. 503 is the answer of a deploy or an undeploy when
@@ -525,6 +528,53 @@ change to the instances; the folder then is each instance's own working copy. Th
 installed by an extension, `minigraph-deploy-redis` for this value. With `redis` and no such extension on the
 classpath, or with any other value, the engine turns hot deployment off for the run with an ERROR that says which,
 and a deploy or an undeploy answers 503 with the same reason. The value is read without regard to case.
+
+**With `redis`** (the `minigraph-deploy-redis` extension, which builds on `redis-connection`):
+
+- The store is two Redis hashes that never expire and a third for ownership, in one hash slot of a Redis Cluster:
+  `graphset:{<namespace>}:records` (set name to the set's record), `graphset:{<namespace>}:packs` (set name to the
+  package's bytes) and `graphset:{<namespace>}:owners` (graph id to the set that owns it). A deployment or an
+  undeployment is one script: it writes or removes the package and the record and publishes the event, so no
+  change is left unannounced.
+- Every change is published on the channel `graphset:{<namespace>}:events` with its operation - `add`, `update`,
+  `delete` or `sync` - and each instance confirms the operation against the store before it acts. An instance
+  subscribes until it is subscribed, and reconciles whenever its subscription is established: it loads what it
+  lacks or runs at another version, and it never removes. `delete` and `sync` are the two removals.
+- A request for a graph reads nothing from the store. Until an instance has read the store for the first time,
+  an unknown graph id answers 503 and not 404; a bundled graph is served throughout.
+- When Redis cannot be reached, a deploy, an undeploy, the list and a sync answer 503 with the reason, and the
+  instance keeps serving what it has.
+- `POST /api/graph-set/sync` is the administrator's command: every instance loads as its own reconcile does and
+  removes every hot-deployed set the store holds no record of. Read `GET /api/graph-set/deployed` first, since
+  the list is what a sync enforces.
+- The extension registers the health function `graph.deployment.health`. Name it in
+  `optional.health.dependencies`, so that a Redis outage is reported and does not fail `/health`: it reports an
+  instance that is not subscribed, one that has not finished the reconcile after its subscription, and one that
+  differs from the store.
+
+This Redis is the system of record for the deployments: it must persist, and it must not evict a key that has no
+expiry (an `allkeys-*` eviction policy does).
+
+### `graph.hot.namespace`
+
+| Type | Default |
+|------|---------|
+| `String` | the application's name (`application.name`, or `spring.application.name`) |
+
+The scope of the store's keys and channel, read with `graph.hot.store=redis`: the `<namespace>` of
+`graphset:{<namespace>}:records`. The instances of one application share one namespace, and two graph applications
+on one Redis do not deploy each other's sets. A name without a brace or a blank; with any other value no store is
+installed, with an ERROR.
+
+### `graph.hot.redis.*`
+
+The connection of the deployment store, read with `graph.hot.store=redis`: `graph.hot.redis.host`,
+`graph.hot.redis.port`, `graph.hot.redis.username`, `graph.hot.redis.password`, `graph.hot.redis.ssl`,
+`graph.hot.redis.database`, `graph.hot.redis.timeout.ms`, `graph.hot.redis.cluster.detect`,
+`graph.hot.redis.cluster.mode` and `graph.hot.redis.cluster.nodes` - the same keys, types and defaults as
+[`soa.redis.*`](#sync-over-async). Each key falls back to its un-prefixed `redis.*` form when it is absent, so an
+application that already configures Redis configures nothing more. The settings are read when a connection is
+opened, not when the application starts, so a credential that the application publishes after its start is used.
 
 ### `graph.hot.throttle`
 

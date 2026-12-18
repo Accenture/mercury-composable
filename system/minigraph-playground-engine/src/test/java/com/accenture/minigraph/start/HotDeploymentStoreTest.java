@@ -77,6 +77,7 @@ class HotDeploymentStoreTest {
     static final class MemoryStore implements DeploymentStore {
         private final Map<String, String> records = new TreeMap<>();
         private final Map<String, byte[]> packs = new HashMap<>();
+        private final Map<String, String> owners = new HashMap<>();
         private final List<String> announced = new ArrayList<>();
         private final Map<String, Boolean> servedAtCommit = new HashMap<>();
         private boolean down;
@@ -111,13 +112,26 @@ class HotDeploymentStoreTest {
         }
 
         @Override
-        public String commit(String set, String sha256, String recordText, byte[] pack) throws Unavailable {
+        public String commit(String set, String sha256, String recordText, byte[] pack, List<String> graphs)
+                throws Unavailable, Conflict {
             reach();
+            Map<String, String> taken = new TreeMap<>();
+            for (var id : graphs) {
+                var owner = owners.get(id);
+                if (owner != null && !owner.equals(set)) {
+                    taken.put(id, owner);
+                }
+            }
+            if (!taken.isEmpty()) {
+                throw new Conflict(taken);
+            }
             servedAtCommit.put(set, CompiledGraphs.graphExists(set));
             var before = records.get(set);
             if (before != null && before.contains(sha256)) {
                 return before;
             }
+            owners.values().removeIf(set::equals);
+            graphs.forEach(id -> owners.put(id, set));
             packs.put(set, pack);
             records.put(set, recordText);
             announced.add((before == null? "add " : "update ") + set);
@@ -130,6 +144,7 @@ class HotDeploymentStoreTest {
             var before = records.remove(set);
             if (before != null) {
                 packs.remove(set);
+                owners.values().removeIf(set::equals);
                 announced.add("delete " + set);
             }
             return before;
@@ -145,12 +160,19 @@ class HotDeploymentStoreTest {
         private void lose(String set) {
             records.remove(set);
             packs.remove(set);
+            owners.values().removeIf(set::equals);
         }
 
         /** Another instance's deployment arrives in this store, and this instance has not heard of it. */
         private void take(MemoryStore other, String set) {
             records.put(set, other.records.get(set));
             packs.put(set, other.packs.get(set));
+            owners.values().removeIf(set::equals);
+            other.owners.forEach((id, owner) -> {
+                if (owner.equals(set)) {
+                    owners.put(id, set);
+                }
+            });
         }
     }
 
@@ -218,6 +240,14 @@ class HotDeploymentStoreTest {
         Map<String, Map<String, Object>> graphs = new LinkedHashMap<>();
         graphs.put(setName, graph(setName, answer));
         return GraphSet.pack(setName, Map.of("version", version), graphs);
+    }
+
+    /** A set that holds its main graph and one subgraph. */
+    private static byte[] packWith(String setName, String subgraph) {
+        Map<String, Map<String, Object>> graphs = new LinkedHashMap<>();
+        graphs.put(setName, graph(setName, "main"));
+        graphs.put(subgraph, graph(subgraph, "sub"));
+        return GraphSet.pack(setName, Map.of("version", "1"), graphs);
     }
 
     private HotDeployment.Deployment deploy(byte[] bytes, String id) throws Refused {
@@ -444,6 +474,60 @@ class HotDeploymentStoreTest {
         HotDeployment.onEvent("delete", id);
         assertEquals(404, run(id).getStatus());
         assertEquals(List.of(), filesIn(folder()));
+    }
+
+    @Test
+    void aGraphIdAnotherSetOwnsInTheStoreIsRefusedByTheStore() throws Exception {
+        var first = "unit-store-own-a";
+        var second = "unit-store-own-b";
+        var shared = "unit-store-own-shared";
+        registered.add(shared);
+        deploy(packWith(first, shared), first);
+        // an instance that has not read the store yet: its registry does not hold the first set, so its own
+        // ownership check passes - as when two sets are uploaded to two instances at one moment
+        store.down = true;
+        becomeAnotherInstance(store, "late", first, shared);
+        store.down = false;
+        assertFalse(CompiledGraphs.graphExists(shared));
+        var announcedBefore = List.copyOf(store.announced);
+        var bytes = packWith(second, shared);
+        var refused = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
+        assertEquals(409, refused.getStatus());
+        assertEquals("graph id " + shared + " is owned by set " + first + " in memory:unit-test",
+                refused.getMessage());
+        // nothing changed: no record, no announcement, no registration, no file in the working copy
+        assertNull(store.records.get(second));
+        assertEquals(announcedBefore, store.announced);
+        assertFalse(CompiledGraphs.graphExists(second));
+        assertEquals(List.of(), filesIn(folder()));
+        // the owner's own ids are free to it, and a removed set frees them for another
+        HotDeployment.undeploy(first);
+        deploy(bytes, second);
+        assertEquals("main", run(second).getBody());
+    }
+
+    @Test
+    void theInstanceTellsWhatDiffersFromTheStore() throws Exception {
+        var kept = "unit-store-diff-kept";
+        var onlyHere = "unit-store-diff-here";
+        var onlyInStore = "unit-store-diff-store";
+        divergeFromTheStore(kept, onlyHere, onlyInStore);
+        // the store holds the record of the kept set's version 2 and has lost its package
+        var lost = store.packs.remove(kept);
+        assertEquals(List.of(), HotDeployment.onlyHere(), "not known before the store is read");
+        HotDeployment.reconcileWithStore();
+        assertEquals(List.of(onlyHere), HotDeployment.onlyHere());
+        assertEquals(Map.of(kept, "the store holds the set's record and not its package"),
+                HotDeployment.refusals());
+        // the package arrives and is announced: the refusal is over
+        store.packs.put(kept, lost);
+        HotDeployment.onEvent("update", kept);
+        assertEquals(Map.of(), HotDeployment.refusals());
+        assertEquals("v2", run(kept).getBody());
+        // a sync removes the set the store does not hold, so nothing is left that differs
+        HotDeployment.sync();
+        assertEquals(List.of(), HotDeployment.onlyHere());
+        assertEquals(404, run(onlyHere).getStatus());
     }
 
     @Test
