@@ -61,9 +61,9 @@ import java.util.stream.Stream;
  * {@code <id>.pack}, one unpacked {@code <graph-id>.json} per graph, and one engine-written record
  * {@code <id>.deployed.yaml} - the set's deployment record and its revision marker in one. A hot-deployable
  * set has exactly one main graph and is named after it, so the set name is the main graph's id and one string
- * is the handle everywhere. Two switches, both off by default, govern the folder: {@code graph.hot.deploy}
- * (a set may be deployed) and {@code graph.hot.undeploy} (a set may be removed); either on makes the engine
- * read the folder at startup and on demand.
+ * is the handle everywhere. One switch, off by default, governs it: {@code graph.hot.deploy} lets a set be
+ * deployed and removed, and makes the engine read the folder at startup and on demand. Through 4.12.33 a
+ * second switch, {@code graph.hot.undeploy}, governed the removal; it is retired and decides nothing.
  * <ul>
  * <li>a configured manifest owns its ids: a set that holds a bundled id is refused rather than shadowing it;
  *     one hot set owns an id; a re-upload of the same set name replaces the set all or none;</li>
@@ -79,13 +79,20 @@ import java.util.stream.Stream;
  * A {@link DeploymentStore} may take the folder's place as the durable copy (RFC-0021). The folder then is this
  * instance's own working copy: the store's record decides what is deployed, a deployment is committed to the
  * store between the gate and the swap, another instance learns of a change from the store's announcement, and
- * no lookup reads a record. The engine ships no store; without one, everything above holds as written.
+ * no lookup reads a record. {@code graph.hot.store} selects the durable copy: {@code folder}, the default, or
+ * {@code redis}, the store an extension installs. The engine ships no store; without one, everything above
+ * holds as written.
  */
 public final class HotDeployment {
     private static final Logger log = LoggerFactory.getLogger(HotDeployment.class);
     private static final Utility util = Utility.getInstance();
     public static final String DEPLOY_KEY = "graph.hot.deploy";
-    public static final String UNDEPLOY_KEY = "graph.hot.undeploy";
+    // the second switch through 4.12.33 - the one switch above governs deploy, undeploy and the list
+    static final String RETIRED_UNDEPLOY_KEY = "graph.hot.undeploy";
+    public static final String STORE_KEY = "graph.hot.store";
+    static final String FOLDER_STORE = "folder";
+    public static final String REDIS_STORE = "redis";
+    private static final String REDIS_EXTENSION = "minigraph-deploy-redis";
     static final String LOCATION_KEY = "location.graph.deploy";
     static final String THROTTLE_KEY = "graph.hot.throttle";
     // the throttle's name through 4.12.33 - it lay under the deploy switch, and in a configuration file it
@@ -100,6 +107,10 @@ public final class HotDeployment {
     private static final String DEFAULT_TEMP_DIR = "/tmp/graph";
     private static final String NOT_DEPLOYED = "not deployed - ";
     private static final String OFF_FOR_THIS_RUN = "Hot deployment is OFF for this run - ";
+    private static final String OFF_ON_THIS_ENGINE = "hot deployment is off on this engine (" + DEPLOY_KEY + ")";
+    private static final String RETIRED_SWITCH = RETIRED_UNDEPLOY_KEY + " is retired - " + DEPLOY_KEY
+            + " is the one switch for deploy and undeploy";
+    private static final String PLEASE_REMOVE = "; please remove the key";
     private static final String CANNOT_WRITE = "Unable to write the hot deployment folder - ";
     private static final String STORE_UNREACHABLE = "the deployment store cannot be reached - ";
     private static final String ONLY_HERE = "deployed on this instance only - the store holds no record of it";
@@ -130,21 +141,27 @@ public final class HotDeployment {
     }
 
     /**
-     * The folder's configuration for this run
+     * The configuration of hot deployment for this run
      *
-     * @param deploy the graph.hot.deploy switch
-     * @param undeploy the graph.hot.undeploy switch
      * @param location the folder as configured (file:/...)
-     * @param folder the folder as a path, or null when both switches are off
+     * @param folder the folder as a path, or null when hot deployment is off
      * @param throttleMs the least time between two record reads for one set, 0 for every lookup
      * @param store the deployment store, or null when the folder is the durable copy
+     * @param problem why the engine turned hot deployment off for this run though the switch is on, or null
      */
-    record Settings(boolean deploy, boolean undeploy, String location, Path folder, long throttleMs,
-                    DeploymentStore store) {
-        static final Settings OFF = new Settings(false, false, DEFAULT_LOCATION, null, 0, null);
+    record Settings(String location, Path folder, long throttleMs, DeploymentStore store, String problem) {
+        static final Settings OFF = new Settings(DEFAULT_LOCATION, null, 0, null, null);
+
+        static Settings off(String problem) {
+            return new Settings(DEFAULT_LOCATION, null, 0, null, problem);
+        }
 
         boolean enabled() {
             return folder != null;
+        }
+
+        String offReason() {
+            return problem == null? OFF_ON_THIS_ENGINE : OFF_ON_THIS_ENGINE + " - " + problem;
         }
 
         boolean stored() {
@@ -272,9 +289,10 @@ public final class HotDeployment {
     }
 
     /**
-     * Configure from the application's properties: the two switches, the folder and the throttle. Either switch
-     * on makes the folder live: it must be a writable file:/ folder outside the Playground's temporary folder.
-     * A folder that cannot be used turns hot deployment off for this run, with an error.
+     * Configure from the application's properties: the switch, the durable copy, the folder and the throttle.
+     * The switch on makes the folder live: it must be a writable file:/ folder outside the Playground's temporary
+     * folder. A folder that cannot be used, or a durable copy that is not there, turns hot deployment off for
+     * this run, with an error.
      */
     static void configure() {
         configure(AppConfigReader.getInstance());
@@ -283,13 +301,72 @@ public final class HotDeployment {
     /**
      * Configure from a configuration - the application's own, or a test's that sets the keys in a file.
      *
-     * @param config the configuration to read the switches, the folder and the throttle from
+     * @param config the configuration to read the switch, the durable copy, the folder and the throttle from
      */
     static void configure(ConfigBase config) {
-        var deploy = switchOn(config, DEPLOY_KEY);
-        var undeploy = switchOn(config, UNDEPLOY_KEY);
+        var on = switchOn(config, DEPLOY_KEY);
+        var retired = retiredSwitch(config, on);
+        if (retired != null) {
+            log.warn("{}", retired);
+        }
         var location = config.getProperty(LOCATION_KEY, DEFAULT_LOCATION).trim();
-        configure(deploy, undeploy, location, throttleOf(config));
+        var installed = STORE.get();
+        var mode = storeMode(config);
+        if (on && installed != null && FOLDER_STORE.equalsIgnoreCase(mode)) {
+            log.warn("A deployment store is installed ({}) and {} is {} - the folder is the durable copy",
+                    installed.describe(), STORE_KEY, FOLDER_STORE);
+        }
+        var store = REDIS_STORE.equalsIgnoreCase(mode)? installed : null;
+        apply(on, location, throttleOf(config), store, on? storeProblem(config) : null);
+    }
+
+    /**
+     * {@code graph.hot.undeploy} was the second switch through 4.12.33. The one switch governs deploy, undeploy
+     * and the list, so the retired key decides nothing; a configuration that still sets it is told so, with
+     * what that changes for this run.
+     *
+     * @param config the configuration
+     * @param on the one switch as read
+     * @return the line for the log, or null when the retired key is not set
+     */
+    static String retiredSwitch(ConfigBase config, boolean on) {
+        var value = config.getProperty(RETIRED_UNDEPLOY_KEY);
+        if (value == null) {
+            return null;
+        }
+        var undeploy = "true".equalsIgnoreCase(value.trim());
+        if (on && !undeploy) {
+            return RETIRED_SWITCH + ", so the undeploy entry is served" + PLEASE_REMOVE;
+        }
+        if (!on && undeploy) {
+            return RETIRED_SWITCH + ", and it is off: no hot-deployed set is served and none can be removed"
+                    + PLEASE_REMOVE;
+        }
+        return RETIRED_SWITCH + PLEASE_REMOVE;
+    }
+
+    private static String storeMode(ConfigBase config) {
+        var mode = config.getProperty(STORE_KEY, FOLDER_STORE).trim();
+        return mode.isEmpty()? FOLDER_STORE : mode;
+    }
+
+    /**
+     * The durable copy is the folder, or the store an extension installs. The engine ships no store, so the
+     * store's name without its extension is a configuration that cannot run.
+     *
+     * @param config the configuration
+     * @return why the durable copy that {@code graph.hot.store} names cannot be used, or null when it can
+     */
+    static String storeProblem(ConfigBase config) {
+        var mode = storeMode(config);
+        if (FOLDER_STORE.equalsIgnoreCase(mode)) {
+            return null;
+        }
+        if (!REDIS_STORE.equalsIgnoreCase(mode)) {
+            return STORE_KEY + " is " + FOLDER_STORE + " or " + REDIS_STORE + ", not " + mode;
+        }
+        return STORE.get() == null? STORE_KEY + "=" + REDIS_STORE + " needs the " + REDIS_EXTENSION
+                + " extension on the classpath, which installs the deployment store" : null;
     }
 
     private static boolean switchOn(ConfigBase config, String key) {
@@ -340,15 +417,19 @@ public final class HotDeployment {
     }
 
     /**
-     * Configure explicitly (the test seam of {@link #configure()}); a new configuration forgets every set this
-     * instance had registered from the previous folder.
+     * Configure explicitly (the test seam of {@link #configure()}), with the installed store, if any, as the
+     * durable copy; a new configuration forgets every set this instance had registered from the previous folder.
      *
-     * @param deploy the graph.hot.deploy switch
-     * @param undeploy the graph.hot.undeploy switch
+     * @param on the graph.hot.deploy switch
      * @param location the folder as configured (file:/...)
      * @param throttleMs the least time between two record reads for one set
      */
-    static void configure(boolean deploy, boolean undeploy, String location, long throttleMs) {
+    static void configure(boolean on, String location, long throttleMs) {
+        apply(on, location, throttleMs, STORE.get(), null);
+    }
+
+    private static void apply(boolean on, String location, long throttleMs, DeploymentStore store,
+                              String noStore) {
         LOCK.lock();
         try {
             BY_SET.clear();
@@ -356,32 +437,29 @@ public final class HotDeployment {
             LAST_CHECK.clear();
             SYNCED.set(false);
             CompiledGraphs.setPending(null);
-            if (!deploy && !undeploy) {
+            if (!on) {
                 CONFIG.set(Settings.OFF);
                 CompiledGraphs.setRefresh(null);
                 return;
             }
-            var problem = checkFolder(location);
+            var problem = noStore == null? checkFolder(location) : noStore;
             if (problem != null) {
                 log.error("{}{}", OFF_FOR_THIS_RUN, problem);
-                CONFIG.set(Settings.OFF);
+                CONFIG.set(Settings.off(problem));
                 CompiledGraphs.setRefresh(null);
                 return;
             }
             var folder = GraphSetLoader.folderOf(location);
-            var store = STORE.get();
-            CONFIG.set(new Settings(deploy, undeploy, location, folder, throttleMs, store));
+            CONFIG.set(new Settings(location, folder, throttleMs, store, null));
             if (store == null) {
                 CompiledGraphs.setRefresh(HotDeployment::check);
-                log.info("Hot deployment folder ({}) - {}, deploy={}, undeploy={}", LOCATION_KEY, location, deploy,
-                        undeploy);
+                log.info("Hot deployment folder ({}) - {}", LOCATION_KEY, location);
             } else {
                 // the store announces every change, so a lookup reads no record; until this instance has read
                 // the store, its registry is not complete and an unknown id is not yet a 404
                 CompiledGraphs.setRefresh(null);
                 CompiledGraphs.setPending(HotDeployment::pendingReason);
-                log.info("Hot deployment store {} - working copy ({}) {}, deploy={}, undeploy={}",
-                        store.describe(), LOCATION_KEY, location, deploy, undeploy);
+                log.info("Hot deployment store {} - working copy ({}) {}", store.describe(), LOCATION_KEY, location);
             }
         } finally {
             LOCK.unlock();
@@ -418,26 +496,11 @@ public final class HotDeployment {
     }
 
     /**
-     * @return true when either switch is on and the folder is usable
+     * @return true when the switch is on and the folder and the durable copy are usable: a set may be deployed
+     *         and undeployed through this instance
      */
     public static boolean isEnabled() {
         return CONFIG.get().enabled();
-    }
-
-    /**
-     * @return true when a set may be deployed through this instance
-     */
-    public static boolean canDeploy() {
-        var settings = CONFIG.get();
-        return settings.enabled() && settings.deploy();
-    }
-
-    /**
-     * @return true when a set may be undeployed through this instance
-     */
-    public static boolean canUndeploy() {
-        var settings = CONFIG.get();
-        return settings.enabled() && settings.undeploy();
     }
 
     /**
@@ -507,9 +570,10 @@ public final class HotDeployment {
             return;
         }
         if (GraphSetLoader.meetsUnpackFolder(settings.folder())) {
-            log.error("{}{} {} is a manifest's 'unpack' folder, inside one or above one", OFF_FOR_THIS_RUN,
-                    LOCATION_KEY, settings.location());
-            CONFIG.set(Settings.OFF);
+            var problem = LOCATION_KEY + " " + settings.location()
+                    + " is a manifest's 'unpack' folder, inside one or above one";
+            log.error("{}{}", OFF_FOR_THIS_RUN, problem);
+            CONFIG.set(Settings.off(problem));
             CompiledGraphs.setRefresh(null);
             return;
         }
@@ -698,8 +762,8 @@ public final class HotDeployment {
      */
     public static Deployment deploy(byte[] bytes, String expectedSha256) throws Refused {
         var settings = CONFIG.get();
-        if (!settings.enabled() || !settings.deploy()) {
-            throw new Refused(503, "hot deploy is off on this engine (" + DEPLOY_KEY + ")");
+        if (!settings.enabled()) {
+            throw new Refused(503, settings.offReason());
         }
         if (bytes == null || bytes.length == 0) {
             throw new Refused(400, "The request body is the graph set (.pack) to deploy, sent as"
@@ -753,8 +817,8 @@ public final class HotDeployment {
      */
     public static Deployment undeploy(String graphId) throws Refused {
         var settings = CONFIG.get();
-        if (!settings.enabled() || !settings.undeploy()) {
-            throw new Refused(503, "hot undeploy is off on this engine (" + UNDEPLOY_KEY + ")");
+        if (!settings.enabled()) {
+            throw new Refused(503, settings.offReason());
         }
         if (!GraphModelGate.isValidGraphId(graphId)) {
             throw new Refused(400, "a set name uses letters, digits, '_' and '-' only");

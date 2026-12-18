@@ -36,7 +36,7 @@ import java.util.Map;
  * files it named; every other instance over the same folder drops the set at its next lookup. A set the folder does
  * not hold answers 404 - a bundled graph or set name too, since the folder never holds a record for one.
  */
-@OptionalService(HotDeployment.UNDEPLOY_KEY)
+@OptionalService(HotDeployment.DEPLOY_KEY)
 @PreLoad(route = "undeploy.graph.set", instances = 10)
 public class UndeployGraphSet implements TypedLambdaFunction<AsyncHttpRequest, EventEnvelope> {
 

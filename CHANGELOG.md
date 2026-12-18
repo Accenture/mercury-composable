@@ -38,6 +38,48 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    503 - and each failed its test. Not in this change: the one switch for deploy and undeploy, the
    `graph.hot.store` key, the Redis extension with the sync entry and the health function, and the
    documentation. **Upgrade note:** none.
+2. **`graph.hot.store` names the durable copy of the hot-deployed graph sets - `folder`, the default, or
+   `redis`; the second part of RFC-0021's first work package.** The key is read when `graph.hot.deploy` is on.
+   `folder` is the hot folder of ADR-0038, as before. `redis` selects the deployment store that an extension
+   installs through the seam of item 1 - `minigraph-deploy-redis`, which is not in the repository yet - and the
+   hot folder then is the instance's own working copy. With `redis` and no store installed, or with any other
+   value, the engine turns hot deployment off for the run with an ERROR that names the key and the module, and a
+   deploy or an undeploy answers 503 with the same reason. A store that is installed while the key says
+   `folder` is not used, with a WARN. The key is a sibling of the switch and not a key under it (*Naming a key*
+   in the configuration reference), and `HotDeploymentConfigTest` sets the keys of the group together in one
+   file. **Upgrade note:** none; an installation that does not set the key keeps the folder.
+
+### Changed
+
+1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired
+   (RFC-0021).** Hot deployment had two switches: `graph.hot.deploy` registered the deploy entry,
+   `graph.hot.undeploy` the undeploy entry, and either of them registered the list entry and made the engine
+   read the hot folder. `graph.hot.deploy` now registers the three entries - `POST /api/graph-set/deploy`,
+   `POST /api/graph-set/undeploy/{graph-id}` and `GET /api/graph-set/deployed` - and makes the engine read the
+   folder at startup and on demand, in the folder mode and with a deployment store alike. `graph.hot.undeploy`
+   decides nothing: a configuration that sets it gets a WARN at startup that names the one switch and says what
+   the run does. With the switch on and hot deployment turned off for the run - a folder that is refused, a
+   durable copy that is not there - a deploy and an undeploy answer 503 as before, and the message now gives
+   the reason after the key: `hot deployment is off on this engine (graph.hot.deploy) - <reason>`, where it read
+   `hot deploy is off on this engine (graph.hot.deploy)` and `hot undeploy is off on this engine
+   (graph.hot.undeploy)`. The shipped `application.properties` of the engine, of the Playground example and of
+   the graph starter template no longer carry the retired key. The Playground's Deploy view and its help page
+   name one key, so the bundle is regenerated: the application chunk, its source map and the entry page change,
+   and every other file is byte for byte the previous build. The starter template's two scripts name one key in
+   their hint for a 404, and add their hint for a 503 only to an answer that says hot deployment is off.
+   `HotDeploymentConfigTest` sets each combination of the keys in a configuration file, in sixteen tests; eight
+   of the rules were broken in turn - the undeploy and the list function behind the retired switch, either
+   switch turning the folder on, the retired switch refusing an undeploy, the store's name not checked, the
+   installed store used whatever the key says, the answer without its reason, the retired switch not reported -
+   and each failed a test.
+   **Upgrade note - ACTION:** remove `graph.hot.undeploy` from the configuration. Two settings change what the
+   engine does. With `graph.hot.deploy=true` and `graph.hot.undeploy=false` the undeploy entry is now served:
+   an installation that wants deployments and no removals refuses the undeploy path at its gateway. With
+   `graph.hot.deploy=false` and `graph.hot.undeploy=true` hot deployment is now off: the hot folder is not read,
+   so the sets it holds are not served (404) and none can be removed. An installation that kept this setting as
+   a frozen release with a way to remove a set turns `graph.hot.deploy` on and refuses the deploy path at its
+   gateway. With both `true` or both `false` nothing changes. A caller that matched the text of the 503 reads
+   the new text.
 
 ### Fixed
 
@@ -49,10 +91,10 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    entry was not served, and no line said why. The shipped `application.properties` of the engine and of the
    Playground example carried the key under the switch, commented out, and the configuration reference recommended
    it for a network volume. In 4.12.31 to 4.12.33. The key is now `graph.hot.throttle`, beside the switch. A key
-   set under `graph.hot.deploy` or `graph.hot.undeploy` is reported at startup with an ERROR that names the switch
+   set under the switch is reported at startup with an ERROR that names the switch
    and the key, and the old name is still read where it never had the effect, as a system property, with a WARN.
    No test had set the key from a file; `HotDeploymentConfigTest` does, and with the old name back under the
-   switch two of its six tests fail. The configuration reference states the rule for every key (*Naming a key*),
+   switch two of its tests failed. The configuration reference states the rule for every key (*Naming a key*),
    and the Playground's help page names the new key.
    **Upgrade note - ACTION:** an installation that sets `graph.hot.deploy.throttle` renames it
    `graph.hot.throttle`. In a configuration file the old name turns hot deploy off, as before, and now with an

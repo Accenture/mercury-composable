@@ -72,7 +72,7 @@ class HotDeployEndpointTest {
         }
         HotDeployment.reset();
         HotDeployment.reconcileAll();
-        assertTrue(HotDeployment.canDeploy() && HotDeployment.canUndeploy(), "the test application turns both on");
+        assertTrue(HotDeployment.isEnabled(), "the test application turns the one switch on");
     }
 
     @AfterEach

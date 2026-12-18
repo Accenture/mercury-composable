@@ -399,7 +399,8 @@ and the panel's inspect mode — are in the [canonical package format](../canoni
 
 A graph set can be deployed to a **running** engine, and removed by name, with no restart and no rebuild (RFC-0017).
 It is the production step of the governance lifecycle — dry-run, certify, stage, approve, production — and it is off
-by default: an engine turns it on with two switches, and a field installation that has not adopted it sees no change.
+by default: an engine turns it on with one switch, `graph.hot.deploy`, and a field installation that has not adopted
+it sees no change.
 
 | Folder | Key | Who writes | Executable |
 |---|---|---|---|
@@ -416,7 +417,7 @@ a configured manifest owns its ids and one hot-deployed set owns an id — a set
 with 409 and the owner named. Reuse across sets is by reference to a set of its own, never by containment; a composable
 function, by contrast, is reused by every graph that names its route.
 
-**The entries** (behind `graph.hot.deploy` and `graph.hot.undeploy`; either on registers the list):
+**The entries** (behind `graph.hot.deploy`, the one switch for the three):
 
 | Entry | Does |
 |---|---|
@@ -437,7 +438,7 @@ broadcast. Mount the folder as a persistent volume; real time is the volume's.
 **Two surfaces, both clients of the same entries.** In dev mode the Playground's **Tools → Graph set deployment** opens
 the packaging panel's **Deploy** view (`help deploy`): pack and deploy the assembled set in one step or a dropped `.pack`, the package's SHA-256 computed in
 the browser so the digest can go to the ledger from the same screen, an expected digest sent as the header, the
-deployed sets listed with an undeploy behind a confirmation, and the two switches named when the engine has them off.
+deployed sets listed with an undeploy behind a confirmation, and the switch named when the engine has it off.
 For an engine without the Playground, the starter template's `scripts/deploy-graph-set.mjs` and
 `scripts/undeploy-graph-set.mjs` — zero dependencies, `--engine`, `--file`, `--sha256`, `--header` for a gateway's
 token, `--digest`, `--list`, `--graph`; the answer printed as the engine gives it; exit codes a pipeline can read.

@@ -152,8 +152,8 @@ function suggestedRows(nextKey: () => number): ManifestRow[] {
  * assembled set in one step (pack on the engine, then `POST /api/graph-set/deploy`) or a dropped `.pack`,
  * computes the package's SHA-256 in the browser so the digest can go to the field's ledger, sends an
  * expected digest as `X-Graph-Set-SHA256` when the user pastes one, lists the deployed sets
- * (`GET /api/graph-set/deployed`) and undeploys one behind a confirmation. When the engine's switches are
- * off, its entries answer 503 and the view says so, naming the two properties.
+ * (`GET /api/graph-set/deployed`) and undeploys one behind a confirmation. When the engine's switch is
+ * off, its entries are not served and the view says so, naming the property.
  */
 export function useGraphSetPanel({
   addToast,

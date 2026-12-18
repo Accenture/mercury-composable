@@ -11,8 +11,8 @@ export function undeployPath(setName: string): string {
 }
 /** The digest the caller expects, from the field's ledger; the engine refuses a body whose digest differs. */
 export const DIGEST_HEADER = 'X-Graph-Set-SHA256';
-/** The engine's two switches, named in the hint when hot deployment is off. */
-export const HOT_DEPLOY_KEYS = ['graph.hot.deploy', 'graph.hot.undeploy'] as const;
+/** The engine's one switch for deploy, undeploy and the list, named in the hint when hot deployment is off. */
+export const HOT_DEPLOY_KEY = 'graph.hot.deploy';
 
 /** A graph set's file is `<set>.pack`. */
 export const PACK_EXTENSION = '.pack';
@@ -327,7 +327,8 @@ export function isDeployed(row: DeployedSetRow): boolean {
 /**
  * The engine's answer when hot deployment is off: with the switch off the function never registers and REST
  * automation skips the entry at startup, so the URL answers 404 like any unknown path (as does an application
- * older than the entries); 503 is a switch on with the hot folder refused for this run (the live drive, 2026-11-25).
+ * older than the entries); 503 is the switch on with hot deployment turned off for this run - the hot folder
+ * refused, or the durable copy the engine is told to use not there (the live drive, 2026-11-25).
  */
 export function isHotDeployOff(status: number): boolean {
   return status === 503 || status === 404;

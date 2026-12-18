@@ -189,7 +189,8 @@ describe('GraphSetPanel - the deploy view (RFC-0017)', () => {
     const status = await screen.findByRole('status');
     expect(status.textContent).toContain('Hot deployment is off on this engine');
     expect(status.textContent).toContain('graph.hot.deploy');
-    expect(status.textContent).toContain('graph.hot.undeploy');
+    // one switch governs deploy and undeploy: the retired second switch is not named
+    expect(status.textContent).not.toContain('graph.hot.undeploy');
     expect(screen.queryByRole('table', { name: 'Deployed sets' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Pack and deploy/ })).toBeNull();
   });

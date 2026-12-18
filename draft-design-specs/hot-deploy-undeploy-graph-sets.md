@@ -1163,6 +1163,20 @@ a store is selected by installing it (`HotDeployment.setStore`), which is what t
 loaded from the store by writing its package and record into the pod's folder and running the folder's own
 reconcile, so the gate, the ownership rule and the swap are one code path for both modes.
 
+**The second part (2026-12-18).** `graph.hot.deploy` is the one switch: the deploy, the undeploy and the list
+function register on it, the engine reads no second switch, and a configuration that still sets
+`graph.hot.undeploy` gets the WARN of 9.8, which says what the run does for the second and the third row of its
+table. The engine reads `graph.hot.store`: `folder`, or `redis`, which takes the store an extension installed
+and, when none is installed, turns hot deployment off for the run with the ERROR that names
+`minigraph-deploy-redis`; any other value does the same, and a store that is installed while the key says
+`folder` is not used. Two things go beyond the letter of 9.8. A deploy's or an undeploy's 503 gives the reason
+after the key, because the store's name adds a second reason beside a refused folder and the caller of a
+gateway does not read the pod's log. And the Deploy view's hint names one key now, ahead of WP3, because the
+help page changed and the bundle is released for it. The Rust engine keeps its two switches until its twin,
+so the bundle is released for the Java engine alone and the two engines' bundles differ until then. Left for
+WP3: the Deploy view and the starter scripts were written when a 503 had one meaning; with a store, a 503 is
+also a store that cannot be reached, and the view still reads every 503 as hot deployment being off.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`
