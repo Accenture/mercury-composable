@@ -913,7 +913,8 @@
 
 - **A configuration key holds a value or other keys, never both - and a key the engine reads is tested from a
   configuration file, not only through a seam (the maintainer, 2026-12-17: "parameter name in configuration
-  management is hierarchical. graph.hot.deploy would be parent to graph.hot.deploy.throttle"; #743, open).**
+  management is hierarchical. graph.hot.deploy would be parent to graph.hot.deploy.throttle"; #743, squash
+  `8f600152b`, MERGED 2026-12-18).**
   `ConfigReader` builds one tree from every file: the dotted names of a `.properties` file are set into a
   `MultiLevelMap`, as the keys of a YAML file are, and `AppConfigReader` merges the files the same way. A key set
   under a key that holds a value replaces the value with a map. The released `graph.hot.deploy.throttle` lay
@@ -931,8 +932,9 @@
   switch has a name of its own inside the group (`rest.server.ssl-enabled` beside `rest.server.ssl.cert`). A key
   the engine reads gets one test that sets it in a configuration file. A system property is read by its whole
   name before the files and does not show the conflict. The configuration reference states the rule (*Naming a
-  key*). Open beside it: the Rust engine carries the same pair, and the client templates pass a client's own
-  names through the same reader ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
+  key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin fix is in work on
+  the maintainer's word; open, the client templates pass a client's own names through the same reader
+  ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
   <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-002537 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
