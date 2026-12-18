@@ -816,7 +816,7 @@
 - **A test report is no entry of the site's navigation: it is listed on the Test Reports page (the maintainer,
   2026-12-18: "putting a "Test Reports" selection in the left navigation panel instead of all the individual
   reports. Selecting the "Test Reports" section, the "Table of contents" can see individual report names"; #756,
-  open; the Rust twin is mercury #468).** `docs/test-reports.md` lists every report under a heading of its own,
+  squash `1163c2d6d`, MERGED the same day; the Rust twin is mercury #468, merge `813abc9d`).** `docs/test-reports.md` lists every report under a heading of its own,
   in a group, with its date, what it covers and a link, so the page's table of contents is the list.
   `mkdocs.yml` has one entry for it under Reference and names the reports under `not_in_nav`. MkDocs builds a
   page that is outside the navigation with no active tab and an empty left panel: the hook
