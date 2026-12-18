@@ -85,7 +85,9 @@ Notes for callers:
   and the connection stays open on the old primary, now a read-only replica, every write on it is refused
   with `READONLY` and nothing times out. The module resets the connection on that reply and sends the
   refused command once more on a new connection, which the endpoint leads to the new primary; the server
-  refused the command before running it, so it is never applied twice. Until the endpoint has moved, a
+  refused the command before running it, so it is never applied twice. A script - the list push is one - is
+  refused at its first write and is followed the same way, also on a server older than Redis 7, which
+  wraps the refusal in the script's error. Until the endpoint has moved, a
   write replies **503** `Redis unavailable - READONLY …` and the connection is opened again at most once a
   second (a new connection resolves the endpoint's name through the JVM's address cache,
   `networkaddress.cache.ttl`). A refused `MPUT` replies the same 503, and the next call reaches the new

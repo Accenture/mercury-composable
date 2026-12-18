@@ -254,6 +254,21 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    with the rule off; `RedisCacheTest` pins the 503. **Upgrade note - READ:** a write that a read-only
    replica refuses replies 503 where it replied 500 with the server's text, and is sent again once: an
    application that pointed a writing client at a replica on purpose gets the 503 and one reconnect a second.
+4. **A script that a read-only replica refuses is followed on a server older than Redis 7 too.** The
+   `READONLY` rule of item 3 read the refusal from the start of the server's reply. A server from Redis 7 on
+   answers a script that way. An older one refuses the script at its first write and wraps the refusal in the
+   script's error - `ERR Error running script (...): ... -READONLY You can't write against a read only
+   replica.` - so on such a server a script was not followed across a role swap: the connection was not
+   reset, and the script was refused for as long as no plain write on that connection reset it. The scripts
+   on the shared connection are the cache's `LIST_PUSH`, the append of sync-over-async, the commit and the
+   removal of the deployment store, and the state store's consume-once fallback. `RedisFailure` now reads the
+   refusal in both forms: the connection is reset and the script is sent once more - it was refused at its
+   first write, so it wrote nothing - and until the endpoint has moved the reply is 503 `Redis unavailable -
+   READONLY You can't write against a read only replica.`, the text of a refused plain command. Found while
+   the Rust twin of item 3 was built, by asking a Redis 6.2.11 and a Redis 7.4.12 what a read-only replica
+   answers to a script. `ReadOnlyFailoverTest` pins the rule for a script on the embedded server, which is
+   6.2, and `RedisCacheTest` pins the 503 of a list push; both fail with the wrapped form not read.
+   **Upgrade note:** none beyond item 3's. On a server from Redis 7 on nothing changes.
 
 ### Security
 

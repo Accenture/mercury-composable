@@ -21,6 +21,7 @@ package org.platformlambda.redis;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisCommandExecutionException;
 import io.lettuce.core.RedisFuture;
+import io.lettuce.core.ScriptOutputType;
 import io.lettuce.core.api.StatefulRedisConnection;
 import io.lettuce.core.cluster.api.sync.RedisClusterCommands;
 import io.lettuce.core.codec.StringCodec;
@@ -36,6 +37,7 @@ import redis.embedded.RedisServer;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -195,6 +197,34 @@ class ReadOnlyFailoverTest extends RedisTestBase {
         assertEquals(1, backend.resets(), "the refusal reset the connection");
         assertEquals("OK", backend.commands().set("failover-test", "after"));
         assertEquals("after", second.sync().get("failover-test"));
+    }
+
+    @Test
+    void aScriptRefusedAtItsFirstWriteIsFollowedAsACommandIs() {
+        // a server older than Redis 7 - the embedded one is 6.2 - wraps the refusal in the script's error:
+        // ERR Error running script (...): ... -READONLY You can't write against a read only replica.
+        RedisClusterCommands<String, String> commands = backend.commands();
+        String push = "return redis.call('RPUSH', KEYS[1], ARGV[1])";
+        String[] keys = {"failover-list"};
+        swapRoles();
+        // the endpoint has not moved yet: the refusal is the server's, and it is the READONLY one
+        RedisCommandExecutionException refused = assertThrows(RedisCommandExecutionException.class,
+                () -> commands.eval(push, ScriptOutputType.INTEGER, keys, "refused"));
+        assertTrue(RedisFailure.isReadOnly(refused), refused.getMessage());
+        assertEquals(1, backend.resets(), "the refusal reset the connection");
+        AppException classified = RedisFailure.classify(refused);
+        assertNotNull(classified, "a script's READONLY refusal is classified");
+        assertEquals(503, classified.getStatus());
+        assertEquals("Redis unavailable - READONLY You can't write against a read only replica.",
+                classified.getMessage());
+        // the endpoint moves: the script that the old primary refuses is sent once more, and runs once
+        endpointMoved.set(true);
+        Utility.getInstance().sleep(ResettableRedisBackend.READ_ONLY_RESET_HOLD_MS + 100);
+        assertEquals(1L, (Long) commands.eval(push, ScriptOutputType.INTEGER, keys, "one"));
+        assertEquals(2, backend.resets());
+        assertEquals(List.of("one"), second.sync().lrange("failover-list", 0, -1),
+                "the script ran once, on the new primary");
+        second.sync().del("failover-list");
     }
 
     @Test
