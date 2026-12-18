@@ -47,7 +47,8 @@
     the spec say so since #745 (squash `023439261`).
   - **The build begun 2026-12-18, on his word ("begin implementation of RFC-0021"):** the store seam in the
     Java engine, the first part of WP1 - `DeploymentStore`, deploy, undeploy, list, reconcile, `sync` and the
-    event handler over it, the 503 before a first read, ten tests over a store double - raised as #747, open.
+    event handler over it, the 503 before a first read, ten tests over a store double - #747, squash
+    `69b5a8960`, MERGED 2026-12-18.
     WP1 is built in two parts: the one switch and the `graph.hot.store` key follow with their documentation,
     help page and bundle. A set is loaded from the store through the folder mode's reconcile.
   - **Left:** the second part of WP1; the rest of the build in both engines
