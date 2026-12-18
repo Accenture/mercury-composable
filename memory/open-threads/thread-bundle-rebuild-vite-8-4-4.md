@@ -8,5 +8,8 @@
     hold), `npm run release:all`, a comparison of the two bundles in a browser, and the same files in the Rust
     repository. The help page of #743 is in the bundle already and would be carried along.
   - Nothing is broken meanwhile: the bundle that ships is a consistent 8.3.5 build.
+  - **Raised 2026-12-18, on his word ("please rebuild bundle for Vite 8.4.4"):** #746 here and mercury #464,
+    both open. Every chunk, the application's stylesheet and the entry page changed; the two bundles gave the
+    same page at every step of a side-by-side drive in a browser. Left: the two merges.
   → serves: vision-mercury-composable
-  <!-- id: bundle-rebuild-vite-8-4-4 | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-002537 -->
+  <!-- id: bundle-rebuild-vite-8-4-4 | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: working | origin: 2026-12-18-002537 -->
