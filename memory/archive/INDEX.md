@@ -334,3 +334,10 @@
 - release-4-12-32 — Release v4.12.32 - RELEASED 2026-12-02, in lock-step with Rust 4.12.32; the language packs… — completed thread, swept — 2026-Q4.md
 - math-text-value-one-value — A value rendered into a `graph.math` expression is one value where it lands, never more ex… — faded — 2026-Q4.md
 - agent-tools-built-or-bound — Essential tools for agent loops: built into the packs with published rows and sandboxes in… (ADR-0036) — faded — 2026-Q4.md
+- fan-out-first-failure-decides — A synchronous fan-out fails as one node: the first failing element in list order decides (… — faded — 2026-Q4.md
+- ask-person-engine-waits-pack-delivers — Ask a person: the engine waits and the language pack delivers and collects - one message e… — faded — 2026-Q4.md
+- conv-yaml-1-2-2 — A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engi… — faded — 2026-Q4.md
+- agent-loop-llm-run — The agent loop: `llm.run` in the engines, model turns and MCP bindings in the packs (RFC-0… — faded — 2026-Q4.md
+- ask-a-person-channel — Ask a person: an agent's question or approval carried to a person and the decision brought… — faded — 2026-Q4.md
+- close-stalled-threads-20261206 — Close stalled threads (due) — CLOSED 2026-12-06: agent-loop-llm-run (48 sessions), ask-a-p… — faded — 2026-Q4.md
+- log-credential-hardening — Credentials and personal data in the application log - the sprint of RFC-0019: CLOSED 2026… — faded — 2026-Q4.md

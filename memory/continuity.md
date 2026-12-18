@@ -109,22 +109,22 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-11 | through 2026-12-11-033207.md (cadence and the maintainer's word: 11 sessions since
-  2026-12-06-051334, the end of the RFC-0019 sprint and the bulk-publishing sprint. 8 faded facts archived, none
-  a declaration gap: `transcript-audit-published-contract` and `agent-tools-built-or-bound`, whose decisions are
-  ADR-0035 and ADR-0036, `math-text-value-one-value`, `node-version-statements-and-ci-runtime`,
-  `conv-upgrade-check-java-baseline`, `snyk-retired-manifest-placeholders`, `ci-maven-cache-key-per-job` and
-  `snyk-code-medium-findings-answered`; 5 completed threads swept; the stalled-thread gate raised,
-  [[close-stalled-threads-20261211]], for [[llm-chat-attachments]] (47 sessions),
-  [[llm-chat-single-call-audit]] (47) and [[rest-automation-packs]] (42), and closed the same day on the
-  maintainer's word - the last closed, the two others re-affirmed; invariants not due (38 of 40, so the next
-  review finds them due); no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling;
-  `memory/instructions.md` names `log-masking` by ADR-0040. Live facts 63 -> 51; continuity 1,085 -> 934 lines.
+- **last_review:** 2026-12-18 | through 2026-12-18-012805.md (the maintainer's word, "run memory reviews", and
+  cadence: 14 sessions since 2026-12-11-033207. 3 faded facts archived after the commit and log checks found no
+  undeclared use: `fan-out-first-failure-decides`, `conv-yaml-1-2-2` and
+  `ask-person-engine-waits-pack-delivers`, whose decision is ADR-0039; 1 kept after a declaration gap,
+  [[conv-artifacts-state-their-own-license]], which the bundle rebuild of the same day relied on; 4 completed
+  threads swept; invariants due - 52 sessions against a cadence of 40 - and the gate
+  [[reverify-invariants-20261218]] raised; the stalled-thread gate raised,
+  [[close-stalled-threads-20261218]], for [[docs-tracks-converging]] (52 sessions); no new contradiction,
+  [[lab-poms-scanned-by-snyk]] still waits for a ruling. Live facts 62 -> 57; continuity 1,024 -> 959 lines.
   Smoke test not run.)
-  Prior: 2026-12-06 | through 2026-12-06-051334.md (1 faded fact archived, 1 kept as a declaration gap,
-  [[fan-out-first-failure-decides]], 5 completed threads swept, the stalled-thread gate raised and closed the
-  same day; lines 963 -> 943).
-  Earlier reviews, each summarized in its own session log: 2026-12-02-184959 (on command: five facts condensed,
+  Prior: 2026-12-11 | through 2026-12-11-033207.md (8 faded facts archived, none a declaration gap, 5 completed
+  threads swept, the stalled-thread gate raised and closed the same day - one thread closed, two re-affirmed;
+  lines 1,085 -> 934).
+  Earlier reviews, each summarized in its own session log: 2026-12-06-051334 (1 faded fact archived, 1 kept as
+  a declaration gap, the stalled-thread gate raised and closed the same day), 2026-12-02-184959 (on command:
+  five facts condensed,
   the contradiction [[lab-poms-scanned-by-snyk]] raised), 2026-12-01-023831 (1 faded fact archived on the
   maintainer's ruling), 2026-11-30-203747, 2026-11-25-053648 (the invariant gate
   raised and walked the same day), 2026-11-20-104438, 2026-11-18-094338, 2026-11-17-055029, 2026-11-14-074819 (the
@@ -142,7 +142,11 @@
   next invariant re-verify must check the 2026-09-17 text, not the 2026-06-20 one.** [[bp-agent-orchestration]] is Track 2's
   Blueprint gap; Track 1 and the collaboration foundation are delivered. **Track 2's foundation delivered too (Eric,
   2026-11-25, at the invariant walk): what remains is growth, and the two tracks are converging.**
-- **last_invariant_check:** 2026-11-25 | 2026-11-25-054937.md (COMPLETE — Eric walked the 20 `core` facts and the Vision (the
+- **last_invariant_check:** 2026-12-18 | 2026-12-18-013346.md (GATE RAISED, THE WALK PENDING - the review of this day found the
+  re-verify due, 52 sessions after the walk of 2026-11-25 against a cadence of 40, and raised
+  [[reverify-invariants-20261218]]: the maintainer walks the 20 `core` facts and the Vision, and the review
+  invalidates nothing itself. Cadence 40.)
+  Prior: 2026-11-25 | 2026-11-25-054937.md (COMPLETE — Eric walked the 20 `core` facts and the Vision (the
   2026-09-17 two-track text) against live-tree evidence at `4a64278fa`, the gate [[reverify-invariants-20261125]] raised by
   the same day's review; ALL CONFIRMED as written - Java 21 stays the toolchain with the Java 25 lift still pending
   ([[java25-baseline]]); the Vision's Track 2 state REFRAMED by Eric from design phase to foundation delivered, growth the
@@ -349,52 +353,6 @@
   parties), and deliberate hop-through is an explicit relay function (demo:
   `hello.remote.relay`). Recorded in the progressive-rendering interop report.
   <!-- id: event-api-local-routes-only | created: 2026-08-30 | last_used: 2026-08-30 | uses: 1 | tier: core | origin: 2026-08-30-050040 -->
-
-- **A synchronous fan-out fails as one node: the first failing element in list order decides (the maintainer's
-  ruling, 2026-11-26, on a field report).** The three `for_each` skills (`graph.extension`, `graph.task`,
-  `graph.api.fetcher`) wrote `{node}.status` from every response while `{node}.error` stayed, and the platform's
-  fork-join (`FutureMultiInbox`) returns a batch's replies in the order of a hash map keyed by random reply ids and
-  leaves out one that timed out. So a success masked a failure (HTTP 200 with the error as the body, or a handler
-  entered with `error.code` 200), an element without an answer vanished, and the result was in list order only between
-  batches. The rule: the elements run in list order, `concurrency` at a time; an element that fails, or does not answer
-  within the node's deadline (a 408), fails the node with its own status, error, stack and target; its batch runs to
-  the end (the calls are parallel, none is cancelled) and no further batch starts; the output mappings are skipped;
-  `{node}.result` holds the elements that succeeded, in list order. A fetcher's `dictionary[]` items, called one after
-  the other, stop at the first that fails. Best effort is design, not an engine option: an element whose failure should
-  not fail the list handles it in its own subgraph and answers with its outcome. **Accepted in full the same day, on the
-  pull request (#682, squash `1adb6fc5a`, MERGED 2026-11-26):** the dictionary items' rule with `{node}.target` naming the item that failed, a fetcher's output
-  mappings skipped on failure also for a single call (they ran before and cleared a `model.` target mapped from a
-  missing result), the result keeping the elements that succeeded, and a warning that names the failing element's
-  position and how many did not start. **How to apply:** a batch request in
-  the engine goes through `GraphLambdaFunction.requestInOrder` (each response matched to its request by correlation id,
-  a 408 for a missing one), never through `po.request(list)` read by position; a node's status is written until the
-  first failure and never after; a new fan-out skill reuses `stageFanOutResponses`. `ForEachFailureTest` holds the
-  contract (eight tests that failed before the fix) and four sentences of the command reference are pinned to it in the
-  claims registry. The Rust twin is mercury #426 (merge `f8ac53f7`, MERGED 2026-11-27, its Increments 216 and 217).
-  <!-- id: fan-out-first-failure-decides | created: 2026-11-26 | last_used: 2026-12-06 | uses: 3 | tier: archive-candidate | origin: 2026-11-26-223447 -->
-
-- **Ask a person: the engine waits and the language pack delivers and collects - one message event to the
-  installation's channels, one reply path through a signed resume link, and the main flow records (ADR-0039,
-  accepted 2026-12-06 on the maintainer's word: "You can promote ask-a-person as ADR"; raised as RFC-0014; #722,
-  squash `8d6ba83a0`, MERGED the same day).** An
-  agent loop's wait - a marked write, or the ask row - is the graph's suspension, and the engines' loop changed
-  nothing for it. `person.ask`, a function of the packs' `extensions/ask-person`, is called by the hold path
-  before the suspend: it issues a signed, opaque, stateless ticket and sends one message (`approval`, `question`
-  or `advice`) to the routes of `ask.channels`, knowing no channel. The link opens the wait and a GET never
-  resumes; only a submit resumes, through the allowlist `ask.graphs`; a reply never starts a fresh run, since the
-  resume node's gate answers a decision that finds nothing waiting with a 410. The main flow records every
-  question, advice and answer in the `question` table and the channels only deliver; identity is `none` or
-  `oauth2`, with no mode that trusts a gateway's header; the agent-question app with its React UI is one channel
-  among equals. Declared as no part of the decision: the chat, mail and topic examples, which are not built; the
-  live drive of the reply page's own sign-in, which is built; the loop carrying a decision into the turn's
-  facts; the record's first expiry across a re-suspend; `llm.transcript.audit.instances`. Records:
-  `docs/guides/ask-a-person.md` and the two live-drive reports under `docs/test-reports/`.
-  **How to apply:** a new channel is a route that accepts the message event and buffers in its own medium,
-  never a store or a reply path of its own in the main flow; a graph that waits for a person wires notify,
-  checkpoint and suspend with a handler for a pack that is down, and gates its resume node; what the record must
-  know is written at `person.ask` or at the reply endpoint, never by a channel; an engine gains no code for a
-  channel. (ADR-0039)
-  <!-- id: ask-person-engine-waits-pack-delivers | created: 2026-12-06 | last_used: 2026-12-06 | uses: 1 | tier: archive-candidate | origin: 2026-12-06-055953 -->
 
 - **Credentials and personal data in the application log: a runtime masks what its own lines write by one set of
   rules, as a best effort, declares what it does not mask, and ships an elective filter for its logger (ADR-0040,
@@ -713,7 +671,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-11 | uses: 56 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-11 | uses: 56 | tier: archive-candidate | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -811,29 +769,6 @@
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
   <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-11 | uses: 18 | tier: archive-candidate | origin: 2026-10-12-221919 -->
 
-- **A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engine's reader stays on
-  SnakeYAML for the moment (the maintainer, 2026-11-29; #690, squash `5723c1aca`; mercury #432 and #433, merged).**
-  Four rulings in one sitting. (1) The Rust engine follows this engine where the behaviour is the engine's own:
-  `tracing: "true"` is on, as `RoutingEntry` reads a flag's text. (2) `yes`/`no` as a boolean need no support in
-  Rust, Python or Node, "because yes/no as boolean is not documented as supported. It is just the Java YAML reader
-  being more relaxed". (3) After reading both specifications: "In YAML 1.2, it drops some 1.1 quirks to make it
-  compatible with JSON. Therefore, it makes sense to adhere to newer specs v1.2.2". (4) The recommendation is
-  documented "so that developers and their AI assistants do not try to use the YAML 1.1 additional syntax. No need
-  to change Java SnakeYAML library dependency for the moment." Measured through `ConfigReader` with SnakeYAML 2.7:
-  `yes` and `on` are `true`, `010` is 8, `16_000` is 16000, `1:30` is 90, `0b101` is 5, `0o10` is text, an unquoted
-  date is a `Date` whose text depends on the JVM's time zone. The Rust engine and the Node pack's library read
-  YAML 1.2; the Python pack's PyYAML reads YAML 1.1 until its reader follows the core schema. **How to apply:** a
-  guide, an example, a fixture or a template writes `true`/`false`, plain decimal numbers without a leading zero,
-  and quotes around text that could be read as a boolean, a number, a date or null - never `yes`/`on`, `010`,
-  `0o10`, `16_000`, `1:30`, `0b`, an unquoted date or the merge key; *Writing a YAML file: YAML 1.2.2* in the
-  Configuration Reference is the page to point to, and the AI guides' checklists carry the item. "The Java engine
-  does it" binds a port only where a guide or a shipped file states the behaviour: a port follows the engine's
-  code, never its library's leniency. When a ruling hinges on a standard, lay out which version each runtime's
-  library implements before asking: the answer to "keep the YAML 1.1 number spellings in the packs?" was "Keep
-  them", reversed within the hour once that table was on the page. Moving this reader to a YAML 1.2 library would
-  change how existing installations' files are read; it is a decision of its own, not taken.
-  <!-- id: conv-yaml-1-2-2 | created: 2026-11-30 | last_used: 2026-12-06 | uses: 3 | tier: archive-candidate | origin: 2026-11-30-072305 -->
-
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
   #697 `b65675f4e`; the Rust twin mercury #434; the packs' mercury-nodejs #154 and mercury-python #93; all MERGED
@@ -863,7 +798,7 @@
   technology arm."** A copyright line names Accenture Technology, in the family's five repositories; the
   organization - a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. Publishing
   to Maven Central stays not planned. Closed: [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-06 | uses: 7 | tier: archive-candidate | origin: 2026-11-30-195734 -->
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-18 | uses: 8 | tier: active | origin: 2026-11-30-195734 -->
 
 - **Release version sweeps must include the starter templates (2026-09-11).** The Java
   sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
