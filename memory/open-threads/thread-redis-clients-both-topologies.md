@@ -1,9 +1,12 @@
 - [ ] **Every Redis client on a regular Redis with replicas and on a Redis Cluster - the rollout across the
   four repositories (the maintainer's rule of 2026-12-18, [[redis-clients-regular-and-cluster]]).**
-  - **Done:** the survey; the Java graph state store through `redis-connection` (#757, open); the shared
-    connection reset on a `READONLY` reply, with the refused command sent once more (#758, open).
-  - **Next, in this order:** (2) the Rust state store's twin, the four failover probes on the Rust clients,
-    and the Rust twin of the `READONLY` rule and of its 503; (3) the Python pack's transcript store (`redis.asyncio.Redis` to a client for both
+  - **Done:** the survey; the Java graph state store through `redis-connection` (#757, squash `b9d674c59`,
+    MERGED 2026-12-18); the shared connection reset on a `READONLY` reply, with the refused command sent once
+    more (#758, squash `db8e76900`, MERGED the same day).
+  - **Next, in this order:** (2) the Rust twin, in work on the Rust branch `feat/state-store-redis-cluster`:
+    its state store through the shared backend, its sync-over-async store, which built a standalone backend
+    on purpose and runs on a cluster once it may choose (400 of 400 steps, against 288 failures as the
+    control), and the `READONLY` rule with its 503; (3) the Python pack's transcript store (`redis.asyncio.Redis` to a client for both
     topologies; its scan of the keys and its sign-in by token are the parts to look at); (4) the Node.js
     pack's transcript store (`createClient`, the same). Each on a cluster and on a pair with a failover, in
     colima.

@@ -415,7 +415,9 @@
   replicas for failover and Redis cluster for sharding").** In this repository the shared
   `extensions/redis-connection` module is the one place that opens a Redis client: `RedisBackendFactory`
   chooses a regular or a cluster client from `redis.cluster.detect` and `redis.cluster.mode`, and the cache,
-  sync-over-async, the deployment store and - since #757 - the graph state store connect through it. The
+  sync-over-async, the deployment store and - since #757, squash `b9d674c59` - the graph state store connect
+  through it. The shared connection follows a failover that swaps the roles under an open connection: a
+  `READONLY` reply resets it and the refused command is sent once more (#758, squash `db8e76900`). The
   survey of 2026-12-18 found four modules outside the rule: the state store here and in the Rust port, and
   the transcript store of each language pack's LLM helper.
   **How to apply:** a module that needs Redis depends on `redis-connection` and builds its backend from a
