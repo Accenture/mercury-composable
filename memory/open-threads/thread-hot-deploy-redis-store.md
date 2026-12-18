@@ -65,14 +65,16 @@
     subscriber with its retry and a reconcile at every subscription, `graph.deployment.health`; in the engine
     the sync function and its entry, the 409 for an id another instance's set owns, and what an instance
     tells of its differences. Run on an embedded Redis 6.2 and, through colima, on Redis 7.4 standalone and
-    as a Cluster node that holds every slot; a cluster of several nodes not run. Raised as #749, open. When
-    it merges, `memory/instructions.md` names the module among the extensions.
+    as a Cluster node that holds every slot; a cluster of several nodes not run. #749, squash `46389680f`,
+    MERGED 2026-12-18; its 17 tests passed in CI, and `memory/instructions.md` names the module among the
+    extensions.
   - **Left, in this order:** the scripts and the Deploy view (WP3), where a 503 is read
     as hot deployment being off and with a store is also a store that cannot be reached; the documentation
-    (WP4); the live drive with its controls first (WP6), which includes the one thing not verified here, the
-    commit script with its `PUBLISH` on a Redis Cluster; the Rust twin of everything, which carries the Rust
-    copy of the bundle - the two engines' bundles differ until then; then promotion. **A release cut before the extension
-    says that `minigraph-deploy-redis`, which the engine's ERROR and the guides name, is not in it.**
+    (WP4); the live drive with its controls first (WP6), which includes what has not been run, a Redis
+    Cluster of several nodes; the Rust twin of everything, which carries the Rust copy of the bundle - the
+    two engines' bundles differ until then; then promotion. **A release cut before WP3 and WP4 carries the
+    store without the scripts' `--folder` and `--sync`, the Deploy view's Sync action and the guide's
+    section, and the Rust engine has no part of the store.**
   → proposal: RFC-0021
   → serves: vision-mercury-composable
   <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 5 | tier: working | origin: 2026-12-17-235844 -->

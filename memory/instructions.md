@@ -52,7 +52,8 @@ system/
 extensions/                ← optional add-ons: reactive-postgres (R2DBC), opentelemetry-forwarder,
                              dynatrace-oneagent (live invocation observers, ADR-0032), redis-connection,
                              distributed-cache, sync-over-async, minigraph-state-redis (graph suspend/resume
-                             store), agent-loop (`llm.run`, ADR-0033), log-masking (the elective log filter,
+                             store), minigraph-deploy-redis (the hot-deployed graph sets held in Redis,
+                             RFC-0021), agent-loop (`llm.run`, ADR-0033), log-masking (the elective log filter,
                              ADR-0040); api-playground is a standalone app outside the reactor
 connectors/                ← Kafka pub/sub adapters + presence/service monitoring
   core/{cloud-connector, service-monitor}
