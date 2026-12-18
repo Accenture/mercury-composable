@@ -4052,12 +4052,14 @@ that says why; given as a system property it is not affected. The entry's first 
 <code>graph.hot.deploy.store</code>, with the same effect, and now names it <code>graph.hot.store</code>. The existing code was then checked
 three ways, on the maintainer's word that the conflict may exist there: the 193 keys the main sources read, each
 resolved through its constant; the 154 shipped configuration files, each as a hierarchy of its own; and the documented
-keys. Each finds this pair and no other. The Rust engine carries the same two keys and a reader that follows the Java
-one - read, not run. <strong>Answered 2026-12-17, the thirteen questions:</strong> the maintainer accepted the proposal's answer to
-each ("Q1 to Q13 - accepted your recommendation"), so the answers above are rulings. The first to be built is question
-13, the fix of the released key, as a change of its own (this engine: #743, open). Nothing else is built. Not
-verified: the commit script with its <code>PUBLISH</code> on a Redis Cluster. Next: the build in both engines, the live drive
-with its controls (the spec's WP6), then promotion.</p>
+keys. Each finds this pair and no other. The Rust engine carried the same two keys and a reader that follows the Java
+one: read at first, then shown by a run of its new tests with the old name. <strong>Answered 2026-12-17, the thirteen
+questions:</strong> the maintainer accepted the proposal's answer to each ("Q1 to Q13 - accepted your recommendation"), so
+the answers above are rulings. <strong>Built 2026-12-18, question 13:</strong> the fix of the released key, as a change of its own
+in both engines - #743 here and mercury #463 in the Rust engine, both merged. The key is <code>graph.hot.throttle</code>, a
+switch that reads as a map is an ERROR at start-up, and the Configuration Reference states the rule for every key
+(<em>Naming a key</em>). Nothing else is built. Not verified: the commit script with its <code>PUBLISH</code> on a Redis Cluster.
+Next: the build in both engines, the live drive with its controls (the spec's WP6), then promotion.</p>
 <hr />
 <h2 id="rfc-0020-the-llm-helpers-stores-sign-in-with-the-workloads-identity-a-short-lived-token-from-a-token-source-in-place-of-a-stored-password-aws-first">RFC-0020 — The LLM helper's stores sign in with the workload's identity: a short-lived token from a token source in place of a stored password, AWS first<a class="headerlink" href="#rfc-0020-the-llm-helpers-stores-sign-in-with-the-workloads-identity-a-short-lived-token-from-a-token-source-in-place-of-a-stored-password-aws-first" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-12-16 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>llm-store-token-sign-in</code></p>
