@@ -79,10 +79,18 @@
   - **WP4, 2026-12-18:** the AI agent guide's section on the deployment store, with the declarations of the
     spec's 9.11 as design rules; the actuator guide's `graph.deployment.health`; ten claims in the registry,
     each pinned by a test; no behaviour change. #751, squash `d74af61ec`, MERGED 2026-12-18.
-  - **Left, in this order:** the live drive with its controls first (WP6), which includes what has not been
-    run, a Redis Cluster of several nodes; the Rust twin of everything - the list's 503 and the claims with
-    it - which carries the Rust copy of the bundle, the two engines' bundles differing until then; then
-    promotion. **The Rust engine has no part of the store.**
+  - **WP6, the Java rows, 2026-12-18:** driven on the Java engine with the released 4.12.33 on a shared
+    folder as the control, on a standalone Redis 7.4 and on a Redis Cluster of three masters, where the
+    instances' subscriptions were on masters that do not hold the keys; every scenario held in 38 steps. The
+    record is `docs/test-reports/hot-deploy-store-live-drive.md`. Raised as #752, open.
+  - **A follow-up the drive declared, not changed, and best settled before the Rust twin:** an instance that
+    has heard of an owner refuses a second owner from its own registry and names its working folder, where
+    the store's refusal names the store - one refusal, two wordings.
+  - **Left, in this order:** the Rust twin of everything - the list's 503 and the claims with it - which
+    carries the Rust copy of the bundle, the two engines' bundles differing until then; the drive's row with
+    both engines on one store; then promotion, which links the record from the ledger and packages it.
+    **The Rust engine has no part of the store.** Not driven: replicas and a failover, a Redis with a
+    credential or TLS, a long outage, packages of a realistic size.
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 7 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 8 | tier: working | origin: 2026-12-17-235844 -->
