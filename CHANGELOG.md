@@ -266,6 +266,23 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    three places that enumerate the snapshot's files outside `docs/guides/**`: the `ai-contract-provider` pom
    include set, `skill/files.list` and `SkillSnapshotTest`'s fixed extras. It is also in the site navigation and
    in `llms.txt`. The snapshot holds one more file. No decision text changed, and no behaviour changed.
+2. **The guides describe hot deployment with a deployment store - the fourth work package of RFC-0021; no
+   behaviour change.** The AI agent guide gains *Hot deployment without a shared volume — the deployment
+   store*: the folder and the store side by side, the order of a change (committed to the store, then served),
+   how an instance follows the store, the sync entry and the list it enforces, what happens when Redis is not
+   there, the health function, and the move from the folder to a store. It ends with the six design rules that
+   are declared rather than enforced: an instance that missed a `delete`, a lost store, the window after a
+   deploy, what this Redis must be, a change published as a connection broke, and the earlier rules for a
+   suspended run and an asynchronous extension. The guide's hot deployment section says what the three entries
+   answer with the switch off (404) and with hot deployment off for the run (503 with the reason). The actuator
+   guide gains `graph.deployment.health` as a check that reports from state it already holds, with each of its
+   answers and the reason it is named among the optional dependencies. The configuration reference, the
+   first-graph tutorial and the extension's README point to the two sections. Ten claims are registered, each
+   pinned by its test: the one switch; the three entries' 503 with one reason; the commit before the set is
+   served; a store that cannot be reached; a reconcile that never removes; a sync; an event confirmed against
+   the store; the 503 until the store is read; one owner of a graph id on every instance; and the health
+   function. For the second of them `HotDeploymentConfigTest` now asserts the deploy and the list beside the
+   undeploy.
 
 ---
 ## Version 4.12.33, 12/10/2026
