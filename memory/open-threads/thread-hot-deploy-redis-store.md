@@ -82,13 +82,14 @@
   - **WP6, the Java rows, 2026-12-18:** driven on the Java engine with the released 4.12.33 on a shared
     folder as the control, on a standalone Redis 7.4 and on a Redis Cluster of three masters, where the
     instances' subscriptions were on masters that do not hold the keys; every scenario held in 38 steps. The
-    record is `docs/test-reports/hot-deploy-store-live-drive.md`. Raised as #752, open.
+    record is `docs/test-reports/hot-deploy-store-live-drive.md`. #752, squash `46d625597`, MERGED
+    2026-12-18.
   - **The follow-up the drive declared, on his word ("Fix the wording"), 2026-12-18:** an instance that
     has heard of an owner refused a second owner from its own registry and named its working folder, where
     the store's refusal names the store - one refusal, two wordings. With a store the registry's refusal
     now reads as the store's, and a set that the instance's last reconcile found without a record is
-    named as this instance only. Raised as #753, open. The record in #752 still lists the follow-up; it
-    is marked closed when the record is next extended.
+    named as this instance only. #753, squash `5cbb76b86`, MERGED 2026-12-18. The drive's record still
+    lists the follow-up; it is marked closed when the record is next extended.
   - **Left, in this order:** the Rust twin of everything - the list's 503, the one wording and the claims
     with it - which
     carries the Rust copy of the bundle, the two engines' bundles differing until then; the drive's row with
