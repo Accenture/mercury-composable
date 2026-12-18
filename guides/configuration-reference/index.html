@@ -2511,6 +2511,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#key-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming a key: a value or other keys, never both
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#yaml-1-2-2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2987,10 +2998,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphhotdeploythrottle" class="md-nav__link">
+  <a href="#graphhotthrottle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        graph.hot.deploy.throttle
+        graph.hot.throttle
       
     </span>
   </a>
@@ -5758,6 +5769,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#key-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming a key: a value or other keys, never both
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#yaml-1-2-2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6234,10 +6256,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphhotdeploythrottle" class="md-nav__link">
+  <a href="#graphhotthrottle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        graph.hot.deploy.throttle
+        graph.hot.throttle
       
     </span>
   </a>
@@ -8173,6 +8195,33 @@ For example, <code>rest.server.port=8100</code> becomes:
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8100</span>
 </code></pre></div></p>
 </blockquote>
+<h2 id="key-names">Naming a key: a value or other keys, never both<a class="headerlink" href="#key-names" title="Permanent link">&para;</a></h2>
+<p>Configuration names are hierarchical. The reader builds one tree from every file - the dotted names of a
+<code>.properties</code> file are set into the same nested structure as the keys of a YAML file - so a key holds a value or
+it holds other keys, never both. A key that is set <em>under</em> a key that holds a value replaces that value:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">In a configuration file</th>
+<th style="text-align: left;">What the application reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>feature.x=true</code></td>
+<td style="text-align: left;"><code>feature.x</code> is <code>true</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>feature.x=true</code> and <code>feature.x.limit=5</code></td>
+<td style="text-align: left;"><code>feature.x</code> is the group that holds <code>limit</code>; the value <code>true</code> is gone</td>
+</tr>
+</tbody>
+</table>
+<p>Name the second key beside the first and not under it - <code>feature.x</code> and <code>feature.limit</code> - or give the first a
+name of its own inside the group, as <code>rest.server.ssl-enabled</code> stands beside <code>rest.server.ssl.cert</code> and
+<code>rest.server.ssl.key</code>. This holds for the keys of this page and for the keys an application adds. A JVM system
+property is read by its whole name before the files, so <code>-Dfeature.x.limit=5</code> does not replace a <code>feature.x</code> that
+a file sets; do not rely on that for a key a configuration file may also set.</p>
 <h2 id="yaml-1-2-2">Writing a YAML file: YAML 1.2.2<a class="headerlink" href="#yaml-1-2-2" title="Permanent link">&para;</a></h2>
 <p>Write every YAML file of an application - <code>application.yml</code>, <code>rest.yaml</code>, <code>flows.yaml</code>, a flow, and any
 other file a <code>yaml.*</code> key names - to the <a href="https://yaml.org/spec/1.2.2/">YAML 1.2.2 specification</a>, and
@@ -8909,7 +8958,7 @@ template's <code>scripts/deploy-graph-set.mjs</code> and <code>undeploy-graph-se
 its record is deleted first and then its files — and <code>GET /api/graph-set/deployed</code>. The two switches are two questions,
 may add and may remove: deploy off and undeploy on is a frozen release with an emergency exit. A bundled graph is never
 undeployed this way (404): removing one is a rebuild.</p>
-<h3 id="graphhotdeploythrottle"><code>graph.hot.deploy.throttle</code><a class="headerlink" href="#graphhotdeploythrottle" title="Permanent link">&para;</a></h3>
+<h3 id="graphhotthrottle"><code>graph.hot.throttle</code><a class="headerlink" href="#graphhotthrottle" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -8928,6 +8977,11 @@ undeployed this way (404): removing one is a rebuild.</p>
 lookup for a hot-deployed or unknown id (one small read; a manifest's graph pays nothing); on a volume where a metadata
 read is a network round trip and a hot-deployed graph is busy, a few hundred milliseconds bounds the cost, at the price
 of seeing another instance's change that much later.</p>
+<p>Named <code>graph.hot.deploy.throttle</code> through 4.12.33. That name lay under the <code>graph.hot.deploy</code> switch, so in a
+configuration file it replaced the switch's value and turned hot deploy off, with no line that said why
+(<a href="#key-names"><em>Naming a key</em></a>). A key set under either switch is now reported at startup with an ERROR that names the
+switch and the key. The old name is still read where it never had that effect, as a system property
+(<code>-Dgraph.hot.deploy.throttle=...</code>), with a WARN.</p>
 <h3 id="graphtraversallog"><code>graph.traversal.log</code><a class="headerlink" href="#graphtraversallog" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
