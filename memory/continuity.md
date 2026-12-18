@@ -263,7 +263,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-18 | uses: 64 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-18 | uses: 65 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -404,10 +404,13 @@
   in the guide's design rules and not engineered ([[clean-knowledge-design-over-engine-coverage]]); a page
   that describes the two modes says which one is for production; a drive of a set runs its main graph, since
   a set's other graphs are private and answer 404; the health function reports what the last reconcile found,
-  and the list reads the store. Not ruled: a record removed in the store by hand leaves the set's package and
+  and the list reads the store; what the subscription knows is one value that the health function reads once,
+  and it counts the subscriptions, so that a reconcile that ends after its subscription was lost changes
+  nothing - held in three fields, a 503 could come without its reason (#760, squash `352067150`; mercury
+  #470, merge `f5e55398`; both MERGED 2026-12-18). Not ruled: a record removed in the store by hand leaves the set's package and
   ownership entries there, and a sync does not clear them ([[deployment-store-record-removed-by-hand]]).
   (ADR-0042)
-  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-180029 -->
+  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-18 | uses: 3 | tier: active | origin: 2026-12-18-180029 -->
 
 - **Every Redis client of the family supports a regular Redis with replicas for failover and a Redis Cluster
   for sharding (the maintainer, 2026-12-18: "for consistency and deployment to different cloud operators, all
@@ -436,7 +439,7 @@
   each case nothing was written, which is why the refused operation may be sent once more. The rollout is
   complete: the four modules are on `main` since 2026-12-18 - #757 here, mercury #469, mercury-python #119
   and mercury-nodejs #173 - and the closed thread is [[redis-clients-both-topologies]].
-  <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-190740 -->
+  <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-18 | uses: 3 | tier: active | origin: 2026-12-18-190740 -->
 
 ## Conventions
 
@@ -464,7 +467,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 186 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 187 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -491,7 +494,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-18 | uses: 125 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-18 | uses: 126 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -637,7 +640,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-18 | uses: 62 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-18 | uses: 63 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
