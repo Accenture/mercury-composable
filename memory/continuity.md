@@ -761,7 +761,7 @@
   open alerts when it starts and again before it opens a pull request; 2026-12-01, three help pages for the
   request-header log (#703, mercury #438) with `release:all`, twice - the pages' rendering was checked with the
   webapp's own Markdown renderer run in Node, in place of a browser; 2026-12-18, one help page for the renamed
-  throttle key (#743) - the lock file had moved to Vite 8.4.4 by a Dependabot merge (#740) that changed no bundle
+  throttle key (#743, deployed to Rust as mercury #463) - the lock file had moved to Vite 8.4.4 by a Dependabot merge (#740) that changed no bundle
   file, and the npm cache did not hold it, so the release was built with the installed 8.3.5 after a control
   build of the page as committed reproduced the committed bundle byte for byte; the rebuild from the lock file
   is open ([[bundle-rebuild-vite-8-4-4]]). A Dependabot merge of the bundler is read for bundle files before a
@@ -932,8 +932,8 @@
   switch has a name of its own inside the group (`rest.server.ssl-enabled` beside `rest.server.ssl.cert`). A key
   the engine reads gets one test that sets it in a configuration file. A system property is read by its whole
   name before the files and does not show the conflict. The configuration reference states the rule (*Naming a
-  key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin fix is in work on
-  the maintainer's word; open, the client templates pass a client's own names through the same reader
+  key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin is mercury #463
+  (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
   <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-002537 -->
 

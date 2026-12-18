@@ -42,9 +42,9 @@
     `graph.hot.throttle`, with an ERROR at start-up for a switch that reads as a map, fixed ahead of the build
     as a change of its own, in both engines.
   - **Done ahead of the build:** the fix of the released throttle key in the Java engine, on his word ("Fix it
-    now"): #743, squash `8f600152b`, MERGED 2026-12-18.
-  - **Left:** the Rust twin of that fix, begun on his word ("the parameter name fix also applies to the Rust
-    twin"); the build in both engines
+    now"): #743, squash `8f600152b`, MERGED 2026-12-18. Its Rust twin, on his word ("the parameter name fix
+    also applies to the Rust twin"): mercury #463, merge `c61cffa2`, MERGED 2026-12-18.
+  - **Left:** the build in both engines
     (WP1 to WP5); the live drive with its controls first (WP6), which includes the one thing not verified here, the
     commit script with its `PUBLISH` on a Redis Cluster; then promotion.
   → proposal: RFC-0021
