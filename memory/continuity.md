@@ -379,7 +379,33 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-18 | uses: 5 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-18 | uses: 5 | tier: archive-candidate | origin: 2026-12-06-171610 -->
+
+- **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
+  change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
+  2026-12-18 on the maintainer's word: "Please promote RFC-0021 as ADR", after the build in both engines and
+  the live drive; raised as RFC-0021; the promotion is #755, open).** `graph.hot.store` names the durable copy:
+  `folder`, the default, is ADR-0038's hot folder; `redis` is a store that the elective extension
+  `minigraph-deploy-redis` installs, the Rust crate `mercury-minigraph-deploy-redis` its twin. **The
+  recommendation (the maintainer, 2026-12-18): the folder for local development and tests, the deployment
+  store for production**, since it follows the cloud-native principle that a pod's local storage is ephemeral
+  and needs no network file system and no shared persistent volume. The store is three hashes that never
+  expire and one channel, `graphset:{<namespace>}:records`, `:packs`, `:owners` and `:events`. A deployment
+  is staged and gated, then committed with its announcement by one script, then registered. An instance
+  confirms an announcement against the store, reconciles at its start and at every subscription, and never
+  removes a set by itself: `delete` and `sync` are the two removals. A store that cannot be reached refuses
+  the call with 503 and the reason, and the instances keep serving. One switch, `graph.hot.deploy`. The record
+  is `docs/test-reports/hot-deploy-store-live-drive.md`; the design is section 9 of
+  `draft-design-specs/hot-deploy-undeploy-graph-sets.md`.
+  **How to apply:** nothing reads the store on the request path; a change to a key, to the record, to the
+  announcement or to one of the two scripts is a change of the contract that the Java and the Rust engine
+  share, so it is made in both and the scripts' digests are pinned again; a limit of the design is declared
+  in the guide's design rules and not engineered ([[clean-knowledge-design-over-engine-coverage]]); a page
+  that describes the two modes says which one is for production; a drive of a set runs its main graph, since
+  a set's other graphs are private and answer 404; the health function reports what the last reconcile found,
+  and the list reads the store. Not ruled: a record removed in the store by hand leaves the set's package and
+  ownership entries there, and a sync does not clear them. (ADR-0042)
+  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-180029 -->
 
 ## Conventions
 
@@ -434,7 +460,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-18 | uses: 121 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-18 | uses: 122 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -637,7 +663,7 @@
   positions), each jar built from its tree and run from a copy, and `npm audit` is read after an install, since
   it names advisories that the repository's alerts do not list. A Dependabot merge of the bundler is read for bundle files before a
   help edit: `git show --stat` of the merge, and the lock's version against `node_modules/.package-lock.json`.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-18 | uses: 59 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-18 | uses: 60 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -677,7 +703,7 @@
   Maven decides by management is checked in the Gradle builds by a run, not by reading the pom.
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-18 | uses: 19 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-18 | uses: 19 | tier: archive-candidate | origin: 2026-10-12-221919 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
@@ -708,7 +734,7 @@
   technology arm."** A copyright line names Accenture Technology, in the family's five repositories; the
   organization - a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. Publishing
   to Maven Central stays not planned. Closed: [[license-notices-loose-ends-20261130]].
-  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-18 | uses: 9 | tier: active | origin: 2026-11-30-195734 -->
+  <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-18 | uses: 9 | tier: archive-candidate | origin: 2026-11-30-195734 -->
 
 - **Release version sweeps must include the starter templates (2026-09-11).** The Java
   sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
@@ -783,7 +809,7 @@
   key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin is mercury #463
   (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
-  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-18 | uses: 4 | tier: active | origin: 2026-12-18-002537 -->
+  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-18 | uses: 4 | tier: archive-candidate | origin: 2026-12-18-002537 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

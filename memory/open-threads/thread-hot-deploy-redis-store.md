@@ -106,12 +106,17 @@
     refusals and the health function's report of a difference are the same from both. Six of the drive's own
     checks were wrong. The report's follow-ups 1 and 2 are closed. #754, squash `34eb56bda`, MERGED
     2026-12-18.
-  - **Left:** promotion, on the maintainer's acceptance, which links the record from the ledger and packages
-    it, and rewrites the register entry's resolution. **For a ruling, the report's follow-up 4:** a record
-    removed in the store by hand leaves the set's package and ownership entries there and a sync does not
-    clear them - declare it in the guide, or have the sync entry clear them. Not driven: a Cluster with
-    replicas and a failover, both engines on a Cluster, a Redis with a credential or TLS, a long outage,
-    packages of a realistic size.
+  - **WP7, the promotion, on his word ("Please promote RFC-0021 as ADR"), 2026-12-18:** ADR-0042 in the
+    ledger, ADR-0038 marked amended and ADR-0011 marked with its one exception, the register entry promoted
+    with the record of the build and the drive, the report packaged with the contract snapshot. With it his
+    recommendation - the folder for local development and tests, the store for production - in the ADR, the
+    guides, the two READMEs and the scripts' README. Raised as #755, open. The decision's fact is
+    [[deployment-store-commit-then-follow]].
+  - **Left:** the merge of #755, after which this thread closes; on his word, the Rust twin of the
+    recommendation's texts. **For a ruling, the report's follow-up 4:** a record removed in the store by hand
+    leaves the set's package and ownership entries there and a sync does not clear them - declare it in the
+    guide, or have the sync entry clear them. Not driven: a Cluster with replicas and a failover, both engines
+    on a Cluster, a Redis with a credential or TLS, a long outage, packages of a realistic size.
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 12 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 13 | tier: working | origin: 2026-12-17-235844 -->
