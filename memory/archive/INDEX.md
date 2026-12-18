@@ -348,3 +348,8 @@
 - release-4-12-33 — Release v4.12.33 - RELEASED 2026-12-11 (UTC), in lock-step with Rust 4.12.33 and the langu… — faded — 2026-Q4.md
 - rest-automation-packs — REST automation in the language packs: `rest.yaml` as the router of a Python or Node appli… — faded — 2026-Q4.md
 - route-flow-control-and-bulk-publish — Bulk publishing through `simple.kafka.notification`, and flow control per route - CLOSED 2… — faded — 2026-Q4.md
+- conv-template-version-sweep — Release version sweeps must include the starter templates (2026-09-11). The Java — faded — 2026-Q4.md
+- conv-lab-outside-root-reactor — A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23). The field's st… — faded — 2026-Q4.md
+- finding-answered-for-every-input-of-its-line — A static-analysis finding is answered for every input of the line it names, and by a run w… — faded — 2026-Q4.md
+- adr-ledger-archive-move — Move the superseded ADRs to `docs/arch-decisions/ARCHIVE.md` — done 2026-12-17, on the mai… — completed thread past archive_window — 2026-Q4.md
+- rust-twin-openapi-file-name — The Rust engine's twin of #735: a draft's OpenAPI file name by the graph-id rule, and the… — completed thread past archive_window — 2026-Q4.md

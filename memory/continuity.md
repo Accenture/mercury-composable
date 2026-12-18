@@ -109,16 +109,21 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-18 | through 2026-12-18-165459.md (cadence: 10 sessions since
-  2026-12-18-012805, every one of them the work on RFC-0021. 3 faded facts archived after the commit and log
-  checks found no undeclared use: `flow-timeout-above-task-timeout`, `event-loop-never-waits-for-a-route`,
-  whose decision is ADR-0041, and `kafka-notification-answers-for-itself`; 4 completed threads swept; the
-  archive index now carries the ADR number of every archived fact that a ledger entry formalizes, 22 lines,
-  written by hand since the helper reads a link form this ledger does not use; invariants not due again, the
-  gate [[reverify-invariants-20261218]] still open; `pack-interceptor-answer-trace-context` (41 sessions)
-  added to the open gate [[close-stalled-threads-20261218]] beside [[docs-tracks-converging]] (62); no new
-  contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling. Live facts 57 -> 50; continuity
-  960 -> 869 lines. Smoke test not run.)
+- **last_review:** 2026-12-18 | through 2026-12-18-210824.md (on the maintainer's word, "run memory reviews in
+  the Java and Rust repos", 8 sessions after the last. 3 faded facts archived after the commit and log checks
+  found no undeclared use: `conv-template-version-sweep`, `conv-lab-outside-root-reactor` and
+  `finding-answered-for-every-input-of-its-line` - the first two are rules for a release and for a new
+  module, found through `memory/archive/INDEX.md` and back in the live layer when a session declares them;
+  2 completed threads swept; invariants not due again, the gate [[reverify-invariants-20261218]] still open;
+  `bp-agent-orchestration` (43 sessions) added to the open gate [[close-stalled-threads-20261218]] beside
+  [[docs-tracks-converging]] (71) and `pack-interceptor-answer-trace-context` (50); [[llm-store-token-sign-in]]
+  brought up to date; no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling, and the
+  fact it is about is one of the three archived. Live facts 55 -> 50; continuity 953 -> 909 lines. Smoke
+  test not run.)
+  Prior: 2026-12-18 | through 2026-12-18-165459.md (cadence: 3 faded facts archived, 4 completed threads
+  swept, the archive index given the ADR number of every archived fact that a ledger entry formalizes,
+  `pack-interceptor-answer-trace-context` added to the open stalled-thread gate; live facts 57 -> 50; lines
+  960 -> 869).
   Prior: 2026-12-18 | through 2026-12-18-012805.md (on the maintainer's word and cadence: 3 faded facts
   archived, 1 kept after a declaration gap, 4 completed threads swept, the invariant gate
   [[reverify-invariants-20261218]] and the stalled-thread gate [[close-stalled-threads-20261218]] raised;
@@ -773,55 +778,6 @@
   organization - a GitHub owner, a pom's `<organization>`, "published by Accenture" - stays Accenture. Publishing
   to Maven Central stays not planned. Closed: [[license-notices-loose-ends-20261130]].
   <!-- id: conv-artifacts-state-their-own-license | created: 2026-11-30 | last_used: 2026-12-18 | uses: 9 | tier: archive-candidate | origin: 2026-11-30-195734 -->
-
-- **Release version sweeps must include the starter templates (2026-09-11).** The Java
-  sweep's grep must cover `--include=build.gradle` alongside `--include=pom.xml`: each
-  `templates/*` module carries a standalone pom (literal engine versions, like the Snyk
-  placeholders) AND a Gradle build with a single `def mercuryVersion = '<version>'`
-  literal (and, since #732, a `netty-bom` literal that moves with `netty.version`, not with
-  the release). Mercury artifacts are NOT on Maven Central — the templates' Gradle builds
-  resolve engine artifacts from mavenLocal (the reactor `mvn install`), which is also why
-  ci.yml's templates-gradle job installs the engine modules first. Since v4.12.8 the sweep
-  is BUILD FILES ONLY (40 at that release): template READMEs and all guide prose use the
-  `x.y.z` placeholder with an explainer line (Eric's direction — prose never needs a
-  version bump again).
-  <!-- id: conv-template-version-sweep | created: 2026-09-11 | last_used: 2026-12-11 | uses: 46 | tier: archive-candidate | origin: 2026-09-11-005808 -->
-
-- **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
-  the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
-  becomes a long-term field scan target, and removing it later needs a placeholder pom, the reason the Spring Boot 3
-  placeholders stay ([[snyk-retired-manifest-placeholders]], archived). A module outside the root reactor is never
-  scanned and needs no placeholder.
-  **Seen 2026-12-02 - for Snyk that sentence does not hold:** the field's Snyk project list for 4.12.31 holds
-  `lab-edge` and `lab-worker`, two of the seven projects that failed, so Snyk imports the lab's poms and they take
-  every dependency fix the reactor's poms take (#708). Whether a retired lab module needs a placeholder is not ruled.
-  **How to apply:** a lab gets its own aggregator in its folder, as `lab/dynatrace-oneagent/pom.xml` does. It lists by
-  relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
-  version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
-  Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
-  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-11 | uses: 20 | tier: archive-candidate | origin: 2026-10-23-215957 -->
-
-- **A static-analysis finding is answered for every input of the line it names, and by a run with controls where
-  a run can decide (2026-12-11; #734, squash `0ccf296b7`, and #735, squash `0af19129e`, both MERGED the same day).**
-  The reading of 2026-12-02 answered the Snyk Code
-  finding on the Schema panel's download (CWE-79) for script execution only. That answer holds, and a browser run
-  showed it: an HTML `Blob` in a frame runs in the page's origin, the same text typed `application/yaml` does not,
-  the panel's save path with a hostile text and name runs nothing, and the same text through `innerHTML` runs. The
-  line's other input was the file name, taken from the response header as typed: the engine wrote a draft's root
-  `name` into `Content-Disposition`, and the panel saved under whatever the header held up to a `"` or `;`, so a
-  member of a session could choose the name and the extension of another member's file (#735: the graph-id rule
-  in `GetGraphOpenApi` and in the panel; the Rust twin is mercury #459, merge `cf0f70a2`, MERGED the same day). The nine other answers of 2026-12-02 stand as the archived fact states
-  them. **A second finding the same day:** "Use of Hardcoded Credentials" (CWE-798) on a test's sample e-mail
-  address. Of the module's sample addresses, that constant was the one stored under the key `user`; it is now
-  under `contact` (#734). That the key is what the rule matched is my reading, not a result: the scanner is not
-  on the development machine, and the field's rescan decides.
-  **How to apply:** list what reaches the flagged line - every argument, not only the sink the scanner names -
-  and answer each one; a name that a member of a session typed passes through the graph-id rule before it
-  becomes a file name, in the engine's header and in the webapp (`suggestGraphId`); a test stores a sample
-  identity under no credential-like key; an answer that was read and not run says so, and is run when the
-  finding is asked about again; what a field page shows of the field's own handling - a person, a ticket id, an
-  exemption - is never recorded (the maintainer, 2026-12-11; [[conv-compartment-downstream-secrets]]).
-  <!-- id: finding-answered-for-every-input-of-its-line | created: 2026-12-11 | last_used: 2026-12-11 | uses: 2 | tier: archive-candidate | supersedes: snyk-code-medium-findings-answered | origin: 2026-12-11-200620 -->
 
 - **A configuration key holds a value or other keys, never both - and a key the engine reads is tested from a
   configuration file, not only through a seam (the maintainer, 2026-12-17: "parameter name in configuration

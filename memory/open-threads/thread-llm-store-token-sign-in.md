@@ -20,7 +20,9 @@
   - **The build order is the maintainer's (2026-12-16):** "once python PR is merged, proceed to the node twin".
   - **Left:** the rulings on the entry's eight questions, three of them answered in effect by the merges; the sources of Google Cloud and Azure; whether the engines'
     own Redis and PostgreSQL connections follow; a live drive of the project's own (the Python pull request's
-    text reports a run in a deployment on Amazon EKS); where a pack's design spec lives.
+    text reports a run in a deployment on Amazon EKS) - which, since each pack's transcript store has a client
+    for a Redis Cluster (mercury-python #119, mercury-nodejs #173, 2026-12-18), includes a token sign-in on a
+    managed cluster, pinned on the client's settings and not driven; where a pack's design spec lives.
   → proposal: RFC-0020
   → serves: vision-mercury-composable
-  <!-- id: llm-store-token-sign-in | created: 2026-12-16 | last_used: 2026-12-16 | uses: 1 | tier: working | origin: 2026-12-16-003251 -->
+  <!-- id: llm-store-token-sign-in | created: 2026-12-16 | last_used: 2026-12-18 | uses: 2 | tier: working | origin: 2026-12-16-003251 -->
