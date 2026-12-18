@@ -439,6 +439,10 @@
   each case nothing was written, which is why the refused operation may be sent once more. The rollout is
   complete: the four modules are on `main` since 2026-12-18 - #757 here, mercury #469, mercury-python #119
   and mercury-nodejs #173 - and the closed thread is [[redis-clients-both-topologies]].
+  Each pack declares the client it is run with, on the maintainer's word of 2026-12-18 ("update these
+  dependencies and rerun live drives"; "Keep 8 and above"): redis-py 8 in the Python pack's `redis` extra
+  (mercury-python #120, run with 8.2.1) and version 6 of the `redis` package in the Node.js pack
+  (mercury-nodejs #174, run with 6.4.0).
   <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-18 | uses: 3 | tier: active | origin: 2026-12-18-190740 -->
 
 ## Conventions
