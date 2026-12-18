@@ -175,6 +175,29 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    **Upgrade note - READ:** a caller that reads the list of an engine in that state gets 503 where it got an
    empty list. An engine whose hot deployment works, and one whose switch is off (404), answer as before.
 
+3. **The graph state store runs on a Redis Cluster - `minigraph-state-redis` connects through
+   `redis-connection`.** The suspend and resume state store was the one Redis client of this repository with a
+   client of its own, for a regular Redis only: pointed at a node of a Redis Cluster it answered 500 for every
+   record whose key belongs to another node (9 of the module's 17 tests, with a standalone client forced onto
+   a cluster node). It now connects through the shared `redis-connection` module, as the distributed cache,
+   sync-over-async and the deployment store do: `redis.cluster.detect=auto`, the default, asks the server
+   which one it is, and otherwise `redis.cluster.mode` decides. Every operation of the store is one command on
+   one key, so on a cluster the client sends it to the node that owns the key's slot and the records of a graph
+   are spread over the shards. The record's key and its bytes are unchanged, so a mixed fleet and the records
+   written before the upgrade are unaffected. The consume-once fallback for a server older than Redis 6.2 is
+   one script that pairs `GET` with `DEL`, in place of a `MULTI/EXEC` transaction, which is tied to one
+   connection to one node and which a cluster client does not offer; the guarantee is the same. Run on Redis
+   7.4.12 in containers: the module's suite on the embedded server, on the primary of a pair with a replica
+   and on a cluster of three masters with a replica each; a failover of the pair with the open connections
+   dropped (no failed command, and a record suspended before it resumed after it); a manual failover of a
+   cluster shard (no failed command); a cluster master stopped (two commands timed out, every write accepted
+   after two command timeouts, and all forty records suspended before it resumed). **Upgrade note:** the store
+   now reads `redis.username` and the three `redis.cluster.*` keys, which it ignored: an application whose
+   `redis.*` keys name a cluster for its cache now has its state store on that cluster too, which is the
+   purpose. With `redis.cluster.detect=auto` the store sends one `INFO cluster` at its first connection. A
+   Redis ACL user of the store on a server older than 6.2 must be allowed `EVAL`, where it needed `MULTI` and
+   `EXEC`. An application that depends on `minigraph-state-redis` gets `redis-connection` with it.
+
 ### Fixed
 
 1. **A key set under `graph.hot.deploy` in a configuration file turned hot deploy off - the throttle is renamed

@@ -18,6 +18,7 @@
 
 package org.platformlambda.graph.redis;
 
+import io.lettuce.core.cluster.SlotHash;
 import org.junit.jupiter.api.Test;
 import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.system.Platform;
@@ -26,6 +27,7 @@ import org.platformlambda.core.util.MultiLevelMap;
 import org.platformlambda.core.util.Utility;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -60,7 +62,7 @@ class RedisStateStoreTest extends RedisStateTestBase {
         assertEquals(200, stored.getStatus());
         assertEquals(true, new MultiLevelMap((Map<String, Object>) stored.getBody()).getElement("stored"));
         // native expiry is set, under the graph-scoped key
-        var ttl = testConnection.sync().ttl("graph:" + GRAPH_ID + ":" + cid);
+        var ttl = raw.ttl("graph:" + GRAPH_ID + ":" + cid);
         assertTrue(ttl > 0 && ttl <= 30, "unexpected ttl: " + ttl);
         // retrieve returns the record with full fidelity, including binary values
         var restored = request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID));
@@ -75,7 +77,7 @@ class RedisStateStoreTest extends RedisStateTestBase {
         var again = request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID));
         assertEquals(200, again.getStatus());
         assertTrue(((Map<String, Object>) again.getBody()).isEmpty(), "the record must be consumed on read");
-        assertNull(testConnection.sync().get("graph:" + GRAPH_ID + ":" + cid));
+        assertNull(raw.get("graph:" + GRAPH_ID + ":" + cid));
     }
 
     @SuppressWarnings("unchecked")
@@ -97,7 +99,7 @@ class RedisStateStoreTest extends RedisStateTestBase {
         var restoredChild = request(RETRIEVE, "get", Map.of("cid", cid, "graph", "shipping-path"));
         assertEquals("carrier-checkpoint",
                 new MultiLevelMap((Map<String, Object>) restoredChild.getBody()).getElement("node"));
-        assertNotNull(testConnection.sync().get("graph:orchestrator:" + cid),
+        assertNotNull(raw.get("graph:orchestrator:" + cid),
                 "the parent record must survive the subgraph's resume");
         var restoredParent = request(RETRIEVE, "get", Map.of("cid", cid, "graph", "orchestrator"));
         assertEquals("dispatch",
@@ -121,8 +123,8 @@ class RedisStateStoreTest extends RedisStateTestBase {
         assertEquals(200, request(PERSIST, "put", phone).getStatus());
         assertEquals(200, request(PERSIST, "put", laptop).getStatus());
         // two records, not one - the pre-fix behavior left exactly one
-        assertNotNull(testConnection.sync().get("graph:" + GRAPH_ID + ":" + cid + ":0"));
-        assertNotNull(testConnection.sync().get("graph:" + GRAPH_ID + ":" + cid + ":1"));
+        assertNotNull(raw.get("graph:" + GRAPH_ID + ":" + cid + ":0"));
+        assertNotNull(raw.get("graph:" + GRAPH_ID + ":" + cid + ":1"));
         // and each iteration resumes its OWN workflow, not its neighbor's
         var restoredPhone = request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID, "index", "0"));
         assertEquals("await-phone-approval",
@@ -145,7 +147,7 @@ class RedisStateStoreTest extends RedisStateTestBase {
         indexed.put("node", "iteration-zero");
         assertEquals(200, request(PERSIST, "put", plain).getStatus());
         assertEquals(200, request(PERSIST, "put", indexed).getStatus());
-        assertNotNull(testConnection.sync().get("graph:" + GRAPH_ID + ":" + cid), "the two-segment key stands");
+        assertNotNull(raw.get("graph:" + GRAPH_ID + ":" + cid), "the two-segment key stands");
         // a lookup WITHOUT an index must not find the indexed record, and vice versa
         var restoredPlain = request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID));
         assertEquals("single-delegation",
@@ -175,11 +177,12 @@ class RedisStateStoreTest extends RedisStateTestBase {
 
     @SuppressWarnings("unchecked")
     @Test
-    void transactionalConsumeGivesTheSameContractOnPre62Servers() throws TimeoutException {
+    void scriptedConsumeGivesTheSameContractOnPre62Servers() throws TimeoutException {
         // enterprise Redis versions are outside our control (managed AWS/Azure/GCP servers; the
-        // redis-standalone Windows binary is 5.0.14): the pre-6.2 strategy replaces GETDEL with a
-        // MULTI/EXEC GET+DEL transaction. MULTI/EXEC works on every server, so the fallback is
-        // exercised for real against the embedded 6.2 server - same contract, both strategies.
+        // redis-standalone Windows binary is 5.0.14): the pre-6.2 strategy replaces GETDEL with one
+        // script that pairs GET with DEL. A script works on every server and on a Redis Cluster, so
+        // the fallback is exercised for real against the server under test - same contract, both
+        // strategies.
         RedisStateConnection.overrideConsumeStrategy(false);
         try {
             var cid = Utility.getInstance().getUuid();
@@ -189,15 +192,56 @@ class RedisStateStoreTest extends RedisStateTestBase {
             var restoredRecord = new MultiLevelMap((Map<String, Object>) restored.getBody());
             assertEquals("step-1", restoredRecord.getElement("node"));
             assertArrayEquals(new byte[]{1, 2, 3}, (byte[]) restoredRecord.getElement("model.binary"));
-            // consumed atomically by the transaction - a duplicate resume finds nothing
+            // consumed atomically by the script - a duplicate resume finds nothing
             var again = request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID));
             assertEquals(200, again.getStatus());
             assertTrue(((Map<String, Object>) again.getBody()).isEmpty(),
-                    "the record must be consumed on read by the transactional strategy");
-            assertNull(testConnection.sync().get("graph:" + GRAPH_ID + ":" + cid));
+                    "the record must be consumed on read by the scripted strategy");
+            assertNull(raw.get("graph:" + GRAPH_ID + ":" + cid));
         } finally {
             RedisStateConnection.overrideConsumeStrategy(true);
         }
+    }
+
+    @Test
+    void theStoreFollowsTheTopologyOfItsServer() throws TimeoutException {
+        // the store connects on its first command, so make one, then compare what it chose with what
+        // the server says of itself. With the embedded server that is a regular Redis; with
+        // -Dstate.test.redis pointing at a cluster node it is a Redis Cluster.
+        var cid = Utility.getInstance().getUuid();
+        assertEquals(200, request(PERSIST, "put", sampleEnvelope(cid, 30)).getStatus());
+        assertEquals(200, request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID)).getStatus());
+        var reported = raw.info("cluster").contains("cluster_enabled:1");
+        assertEquals(reported, clusterServer, "the test's own connection follows the server");
+        assertEquals(reported, RedisStateConnection.cluster(), "the store follows the server");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void recordsRoundTripWhereverTheirKeysLive() throws TimeoutException {
+        // forty correlation ids give forty keys. On a regular Redis they live on one server; on a
+        // Redis Cluster their slots belong to different nodes, and every command must reach the node
+        // that owns its key - for the write, for the read from outside, and for both consume strategies.
+        var util = Utility.getInstance();
+        var slots = new HashSet<Integer>();
+        for (int i = 0; i < 40; i++) {
+            var cid = util.getUuid();
+            var key = "graph:" + GRAPH_ID + ":" + cid;
+            slots.add(SlotHash.getSlot(key));
+            RedisStateConnection.overrideConsumeStrategy(i % 2 == 0);
+            try {
+                assertEquals(200, request(PERSIST, "put", sampleEnvelope(cid, 30)).getStatus());
+                assertNotNull(raw.get(key), "the record is readable on the node that holds it");
+                var restored = request(RETRIEVE, "get", Map.of("cid", cid, "graph", GRAPH_ID));
+                assertEquals(200, restored.getStatus());
+                assertEquals("step-1", ((Map<String, Object>) restored.getBody()).get("node"));
+                assertNull(raw.get(key), "the record is consumed");
+            } finally {
+                RedisStateConnection.overrideConsumeStrategy(true);
+            }
+        }
+        // forty random keys in one slot of 16384 would make the test say nothing about a cluster
+        assertTrue(slots.size() > 30, "the keys are spread over the slots: " + slots.size());
     }
 
     @Test
@@ -217,7 +261,7 @@ class RedisStateStoreTest extends RedisStateTestBase {
         assertFalse(RedisStateConnection.supportsGetdel("6.0.9"));
         assertFalse(RedisStateConnection.supportsGetdel("5.0.14.1"));   // the Windows binary
         assertFalse(RedisStateConnection.supportsGetdel("3.0.504"));
-        // an unparseable version selects the transactional fallback, which works everywhere
+        // an unparseable version selects the scripted fallback, which works everywhere
         assertFalse(RedisStateConnection.supportsGetdel("unknown"));
         assertFalse(RedisStateConnection.supportsGetdel("x.y.z"));
         assertFalse(RedisStateConnection.supportsGetdel("7"));

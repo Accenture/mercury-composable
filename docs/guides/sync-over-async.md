@@ -283,8 +283,11 @@ connectivity failure (connection refused, timed-out round trip) fails the check 
 check goes live on the first probe after the real values land; nothing needs a restart. Same design as
 [`kafka.health`](minimalist-kafka.md#health).
 
-> The `minigraph-state-redis` extension reads the same `soa.redis.*` connection parameters, so one
-> `soa.redis.health` covers a deployment using either or both modules against the same server.
+> The `minigraph-state-redis` extension reads the plain `redis.*` connection parameters - the ones
+> `soa.redis.*` falls back to. Where `soa.redis.*` is left unset, both modules use one server and one
+> `soa.redis.health` covers a deployment using either or both. Where the two differ, the state store's
+> server is the one the plain `redis.*` keys name - the server that the distributed cache's
+> `redis.health` probes, in an application that includes that module.
 
 ## When to use it {#when}
 

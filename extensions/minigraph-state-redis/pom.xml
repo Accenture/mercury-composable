@@ -67,8 +67,18 @@
             <version>4.12.33</version>
         </dependency>
 
-        <!-- Reactor-native, battle-tested Redis client with auto-reconnect.
-             Version is managed by the spring-boot parent BOM. -->
+        <!-- The shared Redis client layer: RedisBackend (a regular Redis or a Redis Cluster, chosen from the
+             redis.cluster.* keys), RedisConfig (the redis.* keys) and RedisBackendFactory. The state store
+             connects through it, so one Redis configuration serves this store, the cache, sync-over-async
+             and the deployment store. -->
+        <dependency>
+            <groupId>org.platformlambda</groupId>
+            <artifactId>redis-connection</artifactId>
+            <version>4.12.33</version>
+        </dependency>
+
+        <!-- Lettuce API used directly beyond the seam: the byte[] codec (RedisCodec / ByteArrayCodec /
+             StringCodec) and ScriptOutputType (the scripted GET+DEL). Version managed by the parent. -->
         <dependency>
             <groupId>io.lettuce</groupId>
             <artifactId>lettuce-core</artifactId>
