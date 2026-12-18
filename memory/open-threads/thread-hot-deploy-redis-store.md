@@ -104,7 +104,8 @@
     Redis 7.4, a Rust instance on another namespace as the control; 25 steps. Each engine served, replaced and
     removed the other's sets and started from an empty folder with them; packages, records, announcements,
     refusals and the health function's report of a difference are the same from both. Six of the drive's own
-    checks were wrong. The report's follow-ups 1 and 2 are closed. Raised as #754, open.
+    checks were wrong. The report's follow-ups 1 and 2 are closed. #754, squash `34eb56bda`, MERGED
+    2026-12-18.
   - **Left:** promotion, on the maintainer's acceptance, which links the record from the ledger and packages
     it, and rewrites the register entry's resolution. **For a ruling, the report's follow-up 4:** a record
     removed in the store by hand leaves the set's package and ownership entries there and a sync does not
