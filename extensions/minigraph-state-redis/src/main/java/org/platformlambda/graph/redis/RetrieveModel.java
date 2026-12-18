@@ -39,9 +39,10 @@ import java.util.Map;
  * its own graph. The index scopes it to one iteration of a for_each fan-out. The record is CONSUMED atomically on
  * retrieval. Therefore, a duplicate resume request cannot execute the continuation twice:
  * 1. via native GETDEL on Redis 6.2+, or
- * 2. a MULTI/EXEC GET+DEL transaction on older servers
+ * 2. one script that pairs GET with DEL on older servers
  * (the strategy is detected per connection, since enterprise deployments rarely control
- * their managed Redis version).
+ * their managed Redis version). Either is one command on one key, so the store runs on a
+ * regular Redis and on a Redis Cluster.
  */
 @PreLoad(route = "v1.redis.retrieve.model", instances = 50,
          envInstances = "worker.instances.v1.redis.retrieve.model")

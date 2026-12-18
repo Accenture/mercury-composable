@@ -1924,6 +1924,8 @@ All `soa.redis.*` and `sync.*` values support `${ENV_VAR:default}` substitution.
 
 The [distributed cache](distributed-cache.md) (`v1.cache.redis`) uses the plain `redis.*` connection namespace — the same keys as `soa.redis.*` above without the `soa.` prefix (`redis.host`, `redis.port`, `redis.username`, `redis.password`, `redis.ssl`, `redis.database`, `redis.timeout.ms`, `redis.cluster.detect`, `redis.cluster.mode`, `redis.cluster.nodes`) — plus the cache tunables below.
 
+The graph state store ([`minigraph-state-redis`](knowledge-graph/workflow-suspension.md#the-redis-store-module)) reads the same plain `redis.*` keys, the three `cluster.*` keys included, so it runs on a regular Redis and on a Redis Cluster as the cache does.
+
 > **Running the cache alongside sync-over-async?** Give each module its own Redis client: `redis.*` here, the **complete** `soa.redis.*` set there. See [Separate Redis clients, by design](distributed-cache.md#separation). The `soa.redis.*` → `redis.*` fallback exists for backward compatibility (sync-over-async deployed alone), so leaving `soa.redis.*` unset points **both** modules at this server — workable, but you then own the eviction risk and share one memory budget. Two clients also mean two probes: `mandatory.health.dependencies=redis.health, soa.redis.health`.
 
 ### `redis.cache.enabled`
