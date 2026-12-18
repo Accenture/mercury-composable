@@ -141,12 +141,14 @@ that says why; given as a system property it is not affected. The entry's first 
 `graph.hot.deploy.store`, with the same effect, and now names it `graph.hot.store`. The existing code was then checked
 three ways, on the maintainer's word that the conflict may exist there: the 193 keys the main sources read, each
 resolved through its constant; the 154 shipped configuration files, each as a hierarchy of its own; and the documented
-keys. Each finds this pair and no other. The Rust engine carries the same two keys and a reader that follows the Java
-one - read, not run. **Answered 2026-12-17, the thirteen questions:** the maintainer accepted the proposal's answer to
-each ("Q1 to Q13 - accepted your recommendation"), so the answers above are rulings. The first to be built is question
-13, the fix of the released key, as a change of its own (this engine: #743, open). Nothing else is built. Not
-verified: the commit script with its `PUBLISH` on a Redis Cluster. Next: the build in both engines, the live drive
-with its controls (the spec's WP6), then promotion.
+keys. Each finds this pair and no other. The Rust engine carried the same two keys and a reader that follows the Java
+one: read at first, then shown by a run of its new tests with the old name. **Answered 2026-12-17, the thirteen
+questions:** the maintainer accepted the proposal's answer to each ("Q1 to Q13 - accepted your recommendation"), so
+the answers above are rulings. **Built 2026-12-18, question 13:** the fix of the released key, as a change of its own
+in both engines - #743 here and mercury #463 in the Rust engine, both merged. The key is `graph.hot.throttle`, a
+switch that reads as a map is an ERROR at start-up, and the Configuration Reference states the rule for every key
+(*Naming a key*). Nothing else is built. Not verified: the commit script with its `PUBLISH` on a Redis Cluster.
+Next: the build in both engines, the live drive with its controls (the spec's WP6), then promotion.
 
 ---
 

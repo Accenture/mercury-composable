@@ -1138,14 +1138,15 @@ asked, and the proposal's answer to it is the ruling; every "(proposed, Qn)" in 
 - Q13. The released `graph.hot.deploy.throttle`, which turns the switch off when both are set in a configuration
   file (9.8): renamed `graph.hot.throttle`, with an ERROR at start-up for a switch that reads as a map, and fixed
   ahead of this round's build as a change of its own? Proposed: yes, in both engines, since the Rust
-  engine carries the same pair. Raised for the Java engine as #743.
+  engine carries the same pair. **Done 2026-12-18:** #743 in the Java engine and mercury #463 in the Rust engine,
+  both merged.
 
 ### 9.14 Implementation plan
 
 | WP | Scope | Validation |
 |---|---|---|
 | WP0 | The register entry, this section, the open thread. **Done 2026-12-17:** RFC-0021, thread `hot-deploy-redis-store`. | the AI contract provider's tests (`RFC.md` is packaged) |
-| WP1 | Java engine, no Redis: the one switch and the retired key's WARN; the throttle key renamed and the ERROR for a switch that reads as a map, unless Q13 has put that fix ahead; the store seam in `HotDeployment` - staging and the gate split from the swap, the commit between them, the reconcile and the `sync` over a store interface; the 503 at the registry's miss before a first sync. | `HotDeploymentTest` and `HotDeployEndpointTest` green for the folder mode; over a store double in memory: the commit before the swap, a refused commit leaves nothing, a reconcile that loads and does not remove, a `sync` that removes, an event confirmed against the store, 503 then 404 |
+| WP1 | Java engine, no Redis: the one switch and the retired key's WARN; the throttle key renamed and the ERROR for a switch that reads as a map, unless Q13 has put that fix ahead (it has: #743); the store seam in `HotDeployment` - staging and the gate split from the swap, the commit between them, the reconcile and the `sync` over a store interface; the 503 at the registry's miss before a first sync. | `HotDeploymentTest` and `HotDeployEndpointTest` green for the folder mode; over a store double in memory: the commit before the swap, a refused commit leaves nothing, a reconcile that loads and does not remove, a `sync` that removes, an event confirmed against the store, 503 then 404 |
 | WP2 | The extension: the two hashes and the script over `RedisBackend`, the subscriber with its retry, the reconcile on a subscription established, the sync entry, `graph.deployment.health`. | embedded Redis, two registries over one store: a deploy, a replace and an undeploy seen by the other; a subscription cut across a `delete`, then `sync`; a start with Redis down, then its recovery; each rule with a test that fails without it |
 | WP3 | The scripts (`--folder`, `--sync`), the Playground's Deploy view and its help page, the bundle released for both engines. | the scripts against the example engine; the hook against a mocked `fetch`; `npm test` |
 | WP4 | Docs: the configuration reference, the AI agent guide's section with the declarations of 9.11, the actuator guide's health function, the claims, CHANGELOG Unreleased with the upgrade note of 9.8. | `python3 scripts/check-doc-canon.py`; the AI contract provider's tests |
