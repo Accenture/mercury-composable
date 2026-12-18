@@ -8,4 +8,4 @@
   links to is a Java change; `SkillSnapshotTest` was run both ways and fails on the link without the three entries.
   → serves: vision-mercury-composable
   raised in 2026-12-17-184008; closed in 2026-12-17-190617
-  <!-- id: adr-ledger-archive-move | created: 2026-12-17 | last_used: 2026-12-17 | uses: 2 | tier: active | origin: 2026-12-17-184008 -->
+  <!-- id: adr-ledger-archive-move | created: 2026-12-17 | last_used: 2026-12-17 | uses: 2 | tier: archive-candidate | origin: 2026-12-17-184008 -->
