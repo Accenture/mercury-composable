@@ -507,6 +507,41 @@ class HotDeploymentStoreTest {
     }
 
     @Test
+    void anOwnershipRefusalReadsTheSameWhereverItIsDecided() throws Exception {
+        var first = "unit-store-word-a";
+        var second = "unit-store-word-b";
+        var shared = "unit-store-word-shared";
+        registered.add(shared);
+        deploy(packWith(first, shared), first);
+        var bytes = packWith(second, shared);
+        // this instance runs the owner, so its own registry refuses - in the store's words, not its folder's
+        var here = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
+        assertEquals(409, here.getStatus());
+        assertEquals("graph id " + shared + " is owned by set " + first + " in memory:unit-test", here.getMessage());
+        assertFalse(here.getMessage().contains(hotLocation), here.getMessage());
+        // an instance that has not heard of the owner: the store refuses, and the text is the same
+        store.down = true;
+        becomeAnotherInstance(store, "words", first, shared);
+        store.down = false;
+        var elsewhere = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
+        assertEquals(409, elsewhere.getStatus());
+        assertEquals(here.getMessage(), elsewhere.getMessage());
+        // the store loses the owner and this instance still runs it: the owner is not said to be in the store
+        HotDeployment.reconcileWithStore();
+        store.lose(first);
+        HotDeployment.reconcileWithStore();
+        assertEquals(List.of(first), HotDeployment.onlyHere());
+        var kept = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
+        assertEquals(409, kept.getStatus());
+        assertEquals("graph id " + shared + " is owned by set " + first
+                + ", deployed on this instance only - the store holds no record of it", kept.getMessage());
+        // a sync removes the set nobody records, and the id is free
+        HotDeployment.sync();
+        deploy(bytes, second);
+        assertEquals("main", run(second).getBody());
+    }
+
+    @Test
     void theInstanceTellsWhatDiffersFromTheStore() throws Exception {
         var kept = "unit-store-diff-kept";
         var onlyHere = "unit-store-diff-here";
