@@ -97,10 +97,10 @@
     mercury #465, merge `b43901f2`, MERGED 2026-12-18. The port found no loose end in the Java engine's answers.
     The store crate, `mercury-minigraph-deploy-redis` - the keys, the channel, the events and the two scripts
     of this extension, the scripts' digests pinned by a test, with the subscriber, the health function, the
-    guide's section and eleven claims - is mercury #466, open, raised 2026-12-18. Its suites pass against
+    guide's section and eleven claims - is mercury #466, merge `a8524dd5`, MERGED 2026-12-18. Its suites pass against
     Redis 7.4.12, and two Rust instances were driven live on one Redis. The port found no loose end in this
     extension.
-  - **Left, in this order:** the drive's row with both engines on one store, after mercury #466 merges;
+  - **Left, in this order:** the drive's row with both engines on one store;
     then promotion, which links the record from the ledger and packages it. Not driven: replicas and a
     failover, a Redis with a credential or TLS, a long outage, packages of a realistic size.
   → proposal: RFC-0021
