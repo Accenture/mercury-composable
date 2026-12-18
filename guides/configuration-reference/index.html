@@ -9010,12 +9010,14 @@ registers three entries and makes the engine read the hot folder at startup and 
 makes every instance of the application equal to the store.</p>
 <p>Off, the functions do not register, REST automation skips their entries at startup
 (<code>Skip [POST] /api/graph-set/deploy - Service deploy.graph.set not available</code> in the log) and the URLs answer 404 as
-any unknown path does, and the engine behaves exactly as before. 503 is the answer of a deploy or an undeploy when
-the switch is on but the engine turned hot deployment off for the run; the message names the key and the reason - a
-folder that is refused (<code>location.graph.deploy</code>, above), or a durable copy that is not there (<code>graph.hot.store</code>,
-below). One artifact ships; the installation decides per
+any unknown path does, and the engine behaves exactly as before. 503 is the answer of a deploy, an undeploy and the
+list when the switch is on but the engine turned hot deployment off for the run; the message names the key and the
+reason - a folder that is refused (<code>location.graph.deploy</code>, above), or a durable copy that is not there
+(<code>graph.hot.store</code>, below). One artifact ships; the installation decides per
 environment (<code>-Dgraph.hot.deploy=true</code>). The Playground's packaging panel has a Deploy view for dev mode, and the starter
-template's <code>scripts/deploy-graph-set.mjs</code> and <code>undeploy-graph-set.mjs</code> serve an engine without the Playground.</p>
+template's <code>scripts/deploy-graph-set.mjs</code> and <code>undeploy-graph-set.mjs</code> serve an engine without the Playground; with a
+deployment store the view has a Sync action, and the deploy script's <code>--folder</code> seeds the store from a folder of
+packages and its <code>--sync</code> posts the sync.</p>
 <h3 id="graphhotundeploy"><code>graph.hot.undeploy</code><a class="headerlink" href="#graphhotundeploy" title="Permanent link">&para;</a></h3>
 <p><strong>Retired.</strong> Through 4.12.33 it was a second switch, which registered the undeploy entry. <code>graph.hot.deploy</code> is now
 the one switch for deploy, undeploy and the list, and this key decides nothing. A configuration that still sets it
@@ -9070,7 +9072,7 @@ from the configuration in every case.</p>
 change to the instances; the folder then is each instance's own working copy. The engine ships no store: one is
 installed by an extension, <code>minigraph-deploy-redis</code> for this value. With <code>redis</code> and no such extension on the
 classpath, or with any other value, the engine turns hot deployment off for the run with an ERROR that says which,
-and a deploy or an undeploy answers 503 with the same reason. The value is read without regard to case.</p>
+and a deploy, an undeploy and the list answer 503 with the same reason. The value is read without regard to case.</p>
 <p><strong>With <code>redis</code></strong> (the <code>minigraph-deploy-redis</code> extension, which builds on <code>redis-connection</code>):</p>
 <ul>
 <li>The store is two Redis hashes that never expire and a third for ownership, in one hash slot of a Redis Cluster:
