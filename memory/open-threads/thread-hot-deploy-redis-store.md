@@ -68,13 +68,19 @@
     as a Cluster node that holds every slot; a cluster of several nodes not run. #749, squash `46389680f`,
     MERGED 2026-12-18; its 17 tests passed in CI, and `memory/instructions.md` names the module among the
     extensions.
-  - **Left, in this order:** the scripts and the Deploy view (WP3), where a 503 is read
-    as hot deployment being off and with a store is also a store that cannot be reached; the documentation
-    (WP4); the live drive with its controls first (WP6), which includes what has not been run, a Redis
-    Cluster of several nodes; the Rust twin of everything, which carries the Rust copy of the bundle - the
-    two engines' bundles differ until then; then promotion. **A release cut before WP3 and WP4 carries the
-    store without the scripts' `--folder` and `--sync`, the Deploy view's Sync action and the guide's
-    section, and the Rust engine has no part of the store.**
+  - **WP3, on the order above, 2026-12-18:** `deploy-graph-set.mjs --folder <dir>`, which seeds a store from
+    a folder of packages and tries all of them, and `--sync`; the Deploy view names the store and has a
+    Sync action behind a confirmation shown over a list read again; the scripts and the view read a 503 by
+    the engine's words, so a store that cannot be reached is no longer read as hot deployment being off.
+    Beyond the plan's row: the list entry answers 503 with the reason when hot deployment is off for the
+    run, where it answered 200 with no sets - a change to a released answer, with an upgrade note. The
+    bundle is released for the Java engine alone. Driven on two instances over Redis 7.4 beside an engine in
+    the folder mode. Raised as #750, open.
+  - **Left, in this order:** the documentation (WP4); the live drive with its controls first (WP6), which
+    includes what has not been run, a Redis Cluster of several nodes; the Rust twin of everything - the
+    list's 503 with it - which carries the Rust copy of the bundle, the two engines' bundles differing until
+    then; then promotion. **A release cut before WP4 carries the store without the guide's section, and the
+    Rust engine has no part of the store.**
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 5 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 6 | tier: working | origin: 2026-12-17-235844 -->
