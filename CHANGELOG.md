@@ -300,6 +300,18 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    every event reaching them. Two of the drive's own checks were wrong and are reported as such. One follow-up
    is declared and not changed: the instance's own ownership refusal names its working folder where the
    store's names the store. Not on record yet: both engines on one store, which follows the Rust twin.
+4. **The live drive's row with both engines on one store is on record - RFC-0021's sixth work package is
+   complete; no behaviour change.** The section *Both engines on one store* of
+   `docs/test-reports/hot-deploy-store-live-drive.md`: one Java instance and one Rust instance, built from the
+   two repositories' `main`, a folder each, on one standalone Redis 7.4, with a Rust instance on another
+   namespace as the control. Twenty-five steps: each engine served, replaced and removed what the other
+   deployed, 1 to 24 ms after the answer; each started from an empty folder with the sets the other had
+   committed; the two pack entries produced the same bytes; a record, an announcement, an ownership refusal and
+   the health function's report of a difference read the same from both; with Redis stopped both kept serving
+   and answered 503 with the address and their client's cause. The follow-up of the Java rows is closed by the
+   one wording of an ownership refusal. Six of the drive's own checks were wrong and are reported as such. One
+   follow-up is declared and not changed: a record removed in the store by hand leaves the set's package and
+   its ownership entries there, and a sync does not clear them. The report's title no longer names one engine.
 
 ---
 ## Version 4.12.33, 12/10/2026

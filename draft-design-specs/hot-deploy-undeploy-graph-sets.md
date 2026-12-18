@@ -1263,6 +1263,18 @@ owner refuses a second owner from its own registry, as in the folder mode, and i
 instance's working folder where the store's names the store. **Left of this row: the Java and the Rust engine
 on one store,** which follows the twin; a cluster with replicas through a failover was not run.
 
+**WP6, the row with both engines (2026-12-18).** Driven after the Rust twin merged (mercury #465 and #466) and
+recorded in the same report, in its section *Both engines on one store*: one Java and one Rust instance, a folder
+each, on one standalone Redis, with a Rust instance on another namespace as the control. Each engine served,
+replaced and removed what the other deployed, 1 to 24 ms after the answer, and each started from an empty folder
+with the sets the other had committed. The packages the two pack entries produce are the same bytes; a record,
+an announcement, an ownership refusal and the health function's report of a difference read the same from both;
+the cause of an outage is worded as each engine's Redis client gives it. The follow-up of the Java rows is closed
+by #753. One follow-up is declared in the record and not changed: a record removed in the store by hand leaves
+the set's package and its ownership entries there, a sync does not clear them, and another set that holds one of
+those graph ids is refused until the set is deployed again and undeployed. **The plan's live drive is complete;
+left is WP7,** the promotion, on the maintainer's acceptance.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`
