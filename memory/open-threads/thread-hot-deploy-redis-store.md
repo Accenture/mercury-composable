@@ -56,13 +56,16 @@
     the run does; the engine reads `graph.hot.store` (`folder` or `redis`) and turns hot deployment off, with
     the module named, for `redis` without an installed store; a deploy's or an undeploy's 503 gives the reason;
     the guides, the shipped properties, the help page, the starter scripts and the Deploy view's hint name one
-    key, and the bundle is released for the Java engine alone. Raised as #748, open.
-  - **Left:** the Rust twin of the two parts, which carries the Rust copy of the bundle - the two engines'
-    bundles differ until then; the extension, the sync entry and the health function (WP2), for which a real
+    key, and the bundle is released for the Java engine alone. #748, squash `68e4f56aa`, MERGED 2026-12-18.
+  - **The order, ruled 2026-12-18:** "please complete the Java implementation to validate correctness of the
+    features before doing the Rust twin" - the Java build and its live drive first, so that loose ends are
+    found and resolved before the Rust implementation.
+  - **Left, in this order:** the extension, the sync entry and the health function (WP2), for which a real
     Redis through colima is available on his word; the scripts and the Deploy view (WP3), where a 503 is read
     as hot deployment being off and with a store is also a store that cannot be reached; the documentation
     (WP4); the live drive with its controls first (WP6), which includes the one thing not verified here, the
-    commit script with its `PUBLISH` on a Redis Cluster; then promotion. **A release cut before the extension
+    commit script with its `PUBLISH` on a Redis Cluster; the Rust twin of everything, which carries the Rust
+    copy of the bundle - the two engines' bundles differ until then; then promotion. **A release cut before the extension
     says that `minigraph-deploy-redis`, which the engine's ERROR and the guides name, is not in it.**
   → proposal: RFC-0021
   → serves: vision-mercury-composable
