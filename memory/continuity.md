@@ -432,7 +432,7 @@
   swap failed, with `READONLY` on every write. The refusal has more than one form, and a rule is built on
   what a server answers, not on what a test double does: a plain write is refused with `READONLY`; a script
   is refused at its first write, with `READONLY` from Redis 7 on and inside `ERR Error running script` on
-  an older server (#759); a write queued in `MULTI` is refused and the block is discarded at `EXEC`. In
+  an older server (#759, squash `144f067cf`, MERGED 2026-12-18); a write queued in `MULTI` is refused and the block is discarded at `EXEC`. In
   each case nothing was written, which is why the refused operation may be sent once more. The rollout is
   the thread [[redis-clients-both-topologies]].
   <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-190740 -->

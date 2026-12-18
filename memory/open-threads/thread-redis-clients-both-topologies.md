@@ -3,8 +3,9 @@
   - **Done:** the survey; the Java graph state store through `redis-connection` (#757, squash `b9d674c59`,
     MERGED 2026-12-18); the shared connection reset on a `READONLY` reply, with the refused command sent once
     more (#758, squash `db8e76900`, MERGED the same day).
-  - **Open:** #759 - a script that a read-only replica refuses is followed on a server older than Redis 7
-    too, which wraps the refusal in the script's error; found while the Rust twin was built.
+  - **Done too:** #759 (squash `144f067cf`, MERGED 2026-12-18) - a script that a read-only replica refuses
+    is followed on a server older than Redis 7 too, which wraps the refusal in the script's error; found
+    while the Rust twin was built.
   - **Next, in this order:** (2) the Rust twin, DONE: mercury #469 (Increment 252), MERGED 2026-12-18,
     merge `fa011b1c` -
     its state store through the shared backend, its sync-over-async store, which built a standalone backend
