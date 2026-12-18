@@ -227,6 +227,40 @@ class RedisCacheTest extends RedisTestBase {
     }
 
     @Test
+    void aWriteRefusedByAReadOnlyReplicaIsA503() {
+        // a failover that swaps the roles leaves a connection open on the old primary, now a read-only
+        // replica: until the endpoint has moved, a write is refused with READONLY - a 503 for the caller,
+        // as for a Redis that cannot be reached, for a single PUT and for a pipelined MPUT alike
+        Map<String, Object> entries = new HashMap<>();
+        entries.put("a", "1".getBytes(StandardCharsets.UTF_8));
+        entries.put("b", "2".getBytes(StandardCharsets.UTF_8));
+        Map<String, String> put = headers("action", "PUT", "key", "k1");
+        Map<String, String> mput = Map.of("action", "MPUT");
+        try (var control = redisClient.connect()) {
+            // the embedded server as the replica of a primary that does not answer: read-only at once
+            control.sync().replicaof("127.0.0.1", 1);
+            try {
+                AppException single = assertThrows(AppException.class,
+                        () -> function.handleEvent(put, bytes("v"), INSTANCE));
+                assertEquals(503, single.getStatus());
+                assertTrue(single.getMessage().startsWith("Redis unavailable - READONLY"), single.getMessage());
+                AppException pipelined = assertThrows(AppException.class,
+                        () -> function.handleEvent(mput, entries, INSTANCE));
+                assertEquals(503, pipelined.getStatus());
+                assertTrue(pipelined.getMessage().startsWith("Redis unavailable - READONLY"),
+                        pipelined.getMessage());
+            } finally {
+                control.sync().replicaofNoOne();
+            }
+        }
+        // the server is a primary again: the same calls are accepted
+        assertEquals(Boolean.TRUE, function.handleEvent(put, bytes("v"), INSTANCE));
+        function.handleEvent(mput, entries, INSTANCE);
+        assertArrayEquals(bytes("v"),
+                (byte[]) function.handleEvent(headers("action", "GET", "key", "k1"), null, INSTANCE));
+    }
+
+    @Test
     void redisFailuresAreClassifiedForTheCaller() {
         RedisCache down = new RedisCache(() -> {
             throw new RedisConnectionException("Unable to connect to 127.0.0.1:1");

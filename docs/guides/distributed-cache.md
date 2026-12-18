@@ -79,6 +79,17 @@ Notes for callers:
   than the backoff; while Redis is still down that call fails fast with **503** instead of waiting out
   another timeout. The Rust engine's client reconnects on the first command after Redis returns, so both
   engines recover within a command timeout.
+- **A failover of a regular Redis with replicas is followed, also when the connection stays open.**
+  `redis.host` names the address that follows the primary - a managed service's primary endpoint. Where a
+  failover drops the connection, the client reconnects through the endpoint by itself. Where the roles swap
+  and the connection stays open on the old primary, now a read-only replica, every write on it is refused
+  with `READONLY` and nothing times out. The module resets the connection on that reply and sends the
+  refused command once more on a new connection, which the endpoint leads to the new primary; the server
+  refused the command before running it, so it is never applied twice. Until the endpoint has moved, a
+  write replies **503** `Redis unavailable - READONLY …` and the connection is opened again at most once a
+  second (a new connection resolves the endpoint's name through the JVM's address cache,
+  `networkaddress.cache.ttl`). A refused `MPUT` replies the same 503, and the next call reaches the new
+  primary. On a Redis Cluster the client follows the failover of a shard by the cluster's own redirects.
 
 ## Enabling and configuring {#config}
 
