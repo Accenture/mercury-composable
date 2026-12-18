@@ -497,7 +497,9 @@ the upload, then written to the store with its event in one step, then registere
 record and package with its event, then unregisters. So a store that cannot be reached refuses the call and leaves
 nothing behind, and no change is left unannounced. The store decides what an upload is - an `add`, an `update`, or the
 bytes already deployed - and it refuses a set that holds a graph id another set owns (409), so one hot-deployed set owns
-an id on every instance, also on one that has not heard of the owner yet.
+an id on every instance, also on one that has not heard of the owner yet. The refusal reads the same wherever it is
+decided - by the store, or by the registry of an instance that runs the owner:
+`graph id <id> is owned by set <owner> in redis graphset:{<namespace>}`.
 
 **An instance follows the store.** The event names its operation - `add`, `update`, `delete` or `sync` - and an instance
 confirms it against the store before anything moves, so an event that arrives twice, late or out of order ends in the

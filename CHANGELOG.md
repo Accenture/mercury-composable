@@ -62,7 +62,13 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    - One hot-deployed set owns a graph id on every instance: a third hash, `graphset:{<namespace>}:owners`,
      holds the owner of each id, and the script refuses a set that holds an id another set owns - 409 with the
      owner named, also on an instance whose own registry has not heard of the owner yet. For this the seam's
-     `commit` takes the set's graph ids and can refuse with a `Conflict`.
+     `commit` takes the set's graph ids and can refuse with a `Conflict`. The refusal reads the same wherever
+     it is decided, `graph id <id> is owned by set <owner> in redis graphset:{<namespace>}`: an instance that
+     runs the owner refuses from its own registry in those words, where it named its own folder - a working
+     copy that an operator does not know by name. The live drive found the two wordings. A set that an
+     instance's last reconcile found without a record in the store is named as `deployed on this instance
+     only`, not as the store's; a manifest's graph, and every owner while the folder is the durable copy,
+     are named as before.
    - An instance subscribes until it is subscribed - a Redis that is not there at the start is tried again with
      a delay that doubles up to half a minute - and reconciles whenever its subscription is established, by its
      own retry or by the Redis client's reconnection: it loads what it lacks or runs at another version, and it

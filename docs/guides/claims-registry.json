@@ -566,6 +566,16 @@
       "since": "4.12.34+"
     },
     {
+      "id": "deployment-store-owner-one-wording",
+      "claim": "With a deployment store an ownership refusal has one text wherever it is decided: an instance that runs the owner refuses from its own registry in the words of the store's refusal, naming the owner set and the store and not the instance's folder, and an instance that has not heard of the owner gets the same text from the store. A set that the instance's last reconcile found without a record in the store is named as deployed on this instance only, not as the store's.",
+      "pages": [
+        "docs/guides/knowledge-graph/ai-agent-guide.md"
+      ],
+      "quote": "The refusal reads the same wherever it is decided",
+      "test": "system/minigraph-playground-engine::HotDeploymentStoreTest#anOwnershipRefusalReadsTheSameWhereverItIsDecided",
+      "since": "4.12.34+"
+    },
+    {
       "id": "deployment-health-follows-subscription",
       "claim": "graph.deployment.health answers 200 with the store's name while the instance is subscribed and reconciled, 503 with the reason once its subscription is cut, and 200 again when it has joined again; its info answer names the service and the store.",
       "pages": [

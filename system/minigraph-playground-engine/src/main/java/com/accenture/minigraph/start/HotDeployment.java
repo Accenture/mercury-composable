@@ -1351,12 +1351,28 @@ public final class HotDeployment {
             var set = CompiledGraphs.getGraphSet(id);
             var ownVersion = settings.location().equals(owner) && set != null && setName.equals(set.name());
             if (!ownVersion) {
-                reasons.add("graph id " + id + " is owned by " + GraphSetLoader.describe(owner, set));
+                reasons.add("graph id " + id + " is owned by " + ownerInWords(owner, set, settings));
             }
         }
         if (!reasons.isEmpty()) {
             throw new Refused(409, reasons);
         }
+    }
+
+    /**
+     * The owner of a graph id, for a refusal. With a deployment store a hot-deployed set is named as the store's
+     * own refusal names it ({@link #ownedElsewhere}), so that one refusal reads the same on an instance that has
+     * heard of the owner and on one that has not: the instance's folder is a working copy that an operator does
+     * not know by name. A set that this instance's last reconcile found without a record in the store is not
+     * said to be in the store.
+     * A manifest's graph, and every owner while the folder is the durable copy, are named as before.
+     */
+    private static String ownerInWords(String owner, CompiledGraphs.DeployedSet set, Settings settings) {
+        if (set == null || !settings.stored() || !settings.location().equals(owner)) {
+            return GraphSetLoader.describe(owner, set);
+        }
+        return UNRECORDED.contains(set.name())? "set " + set.name() + ", " + ONLY_HERE
+                : "set " + set.name() + " in " + settings.store().describe();
     }
 
     /**
