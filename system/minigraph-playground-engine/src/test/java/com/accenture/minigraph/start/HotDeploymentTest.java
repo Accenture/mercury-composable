@@ -77,7 +77,7 @@ class HotDeploymentTest {
     void configureTheHotFolder() {
         hotLocation = "file:" + tmp.resolve("deploy");
         // the startup sequence: configured before the manifests, the folder read after them
-        HotDeployment.configure(true, true, hotLocation, 0);
+        HotDeployment.configure(true, hotLocation, 0);
         HotDeployment.reconcileAll();
         assertTrue(HotDeployment.isEnabled());
     }
@@ -155,7 +155,7 @@ class HotDeploymentTest {
      * files stay, and the registry no longer holds the set's graphs.
      */
     private void becomeAnotherInstance(String... ids) {
-        HotDeployment.configure(true, true, hotLocation, 0);
+        HotDeployment.configure(true, hotLocation, 0);
         for (var id : ids) {
             CompiledGraphs.removeGraph(id);
         }
@@ -390,28 +390,32 @@ class HotDeploymentTest {
     }
 
     @Test
-    void theSwitchesGovernDeployAndUndeploySeparately() throws Exception {
+    void oneSwitchGovernsDeployUndeployAndTheList() throws Exception {
         var bytes = pack("unit-hot-switch", "1", graphs("unit-hot-switch", "x"));
+        // the switch on: a set is deployed, listed and removed through this instance
         deploy(bytes, "unit-hot-switch");
-        // deploy off, undeploy on: the set keeps serving and can still be removed, but nothing new enters
-        HotDeployment.configure(false, true, hotLocation, 0);
-        HotDeployment.reconcileAll();
-        assertTrue(CompiledGraphs.graphExists("unit-hot-switch"));
-        assertFalse(HotDeployment.canDeploy());
-        assertTrue(HotDeployment.canUndeploy());
-        var off = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
-        assertEquals(503, off.getStatus());
+        assertEquals(1, HotDeployment.list().size());
         HotDeployment.undeploy("unit-hot-switch");
         assertFalse(CompiledGraphs.graphExists("unit-hot-switch"));
-        // both off: the folder is never read and both calls answer 503
-        Files.write(folder().resolve("unit-hot-switch.pack"), bytes);
-        HotDeployment.configure(false, false, hotLocation, 0);
+        // the switch off, as at a restart with the set in the folder: the folder is not read, so the set is not
+        // served, and nothing is deployed, removed or listed - both calls answer 503 and name the switch
+        deploy(bytes, "unit-hot-switch");
+        CompiledGraphs.removeGraph("unit-hot-switch");
+        HotDeployment.configure(false, hotLocation, 0);
         assertFalse(HotDeployment.isEnabled());
         HotDeployment.reconcileAll();
-        assertFalse(CompiledGraphs.graphExists("unit-hot-switch"));
-        assertEquals(503, assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null)).getStatus());
-        assertEquals(503, assertThrows(Refused.class, () -> HotDeployment.undeploy("unit-hot-switch")).getStatus());
+        assertFalse(CompiledGraphs.graphExists("unit-hot-switch"), "the switch is off and the folder holds the set");
+        var deployOff = assertThrows(Refused.class, () -> HotDeployment.deploy(bytes, null));
+        assertEquals(503, deployOff.getStatus());
+        assertEquals("hot deployment is off on this engine (graph.hot.deploy)", deployOff.getMessage());
+        var undeployOff = assertThrows(Refused.class, () -> HotDeployment.undeploy("unit-hot-switch"));
+        assertEquals(503, undeployOff.getStatus());
+        assertEquals(deployOff.getMessage(), undeployOff.getMessage());
         assertTrue(HotDeployment.list().isEmpty());
+        // the control: the same folder with the switch on again serves the set it records
+        HotDeployment.configure(true, hotLocation, 0);
+        HotDeployment.reconcileAll();
+        assertTrue(CompiledGraphs.graphExists("unit-hot-switch"));
     }
 
     @Test
@@ -431,18 +435,18 @@ class HotDeploymentTest {
         var unpack = tmp.resolve("unpack");
         Files.writeString(manifest, "location: 'file:" + packs + "'\nsets:\n  - 'unit-hot-unpack-set'\nunpack: 'file:"
                 + unpack + "'\n");
-        HotDeployment.configure(false, false, hotLocation, 0);
+        HotDeployment.configure(false, hotLocation, 0);
         new CompileGraph().compileManifest("file:" + manifest);
         assertTrue(CompiledGraphs.graphExists("unit-hot-unpack-graph"));
-        HotDeployment.configure(true, true, "file:" + unpack.resolve("hot"), 0);
+        HotDeployment.configure(true, "file:" + unpack.resolve("hot"), 0);
         assertTrue(HotDeployment.isEnabled());
         HotDeployment.reconcileAll();
         assertFalse(HotDeployment.isEnabled(), "a hot folder inside an unpack folder is refused");
         // the Playground's temporary folder is refused at configuration
-        HotDeployment.configure(true, true, "file:/tmp/graph/hot", 0);
+        HotDeployment.configure(true, "file:/tmp/graph/hot", 0);
         assertFalse(HotDeployment.isEnabled());
         assertFalse(Files.exists(Path.of("/tmp/graph/hot")));
-        HotDeployment.configure(true, true, "classpath:/hot", 0);
+        HotDeployment.configure(true, "classpath:/hot", 0);
         assertFalse(HotDeployment.isEnabled());
     }
 

@@ -74,7 +74,7 @@ class HotDeploymentStoreTest {
      * The store double: two maps and the list of what it announced. A commit notes whether the set was served
      * already when it ran, which is how a test sees that the commit comes before the swap.
      */
-    private static final class MemoryStore implements DeploymentStore {
+    static final class MemoryStore implements DeploymentStore {
         private final Map<String, String> records = new TreeMap<>();
         private final Map<String, byte[]> packs = new HashMap<>();
         private final List<String> announced = new ArrayList<>();
@@ -179,7 +179,7 @@ class HotDeploymentStoreTest {
     /** The startup sequence of an instance: the store installed, configured before the manifests, read after. */
     private static void startAnInstance(DeploymentStore deploymentStore, String location) {
         HotDeployment.setStore(deploymentStore);
-        HotDeployment.configure(true, true, location, 0);
+        HotDeployment.configure(true, location, 0);
         HotDeployment.reconcileAll();
     }
 

@@ -319,8 +319,8 @@ as they are packed on the engine.
   with the answer or the refusal; the last deployment card shows the set, version, digest, graphs, outcome and
   the advisory rows (task routes known, unknown or remote; extension targets known, unknown or private); the
   **Deployed sets** table lists the engine's records with a status per set, **Refresh**, and **Undeploy**
-  behind an inline confirmation. When the engine's switches are off (its entries are not served, 404; a 503 is a
-  switch on with the folder refused), the view says so and names `graph.hot.deploy` and `graph.hot.undeploy`. Escape goes back to the editor.
+  behind an inline confirmation. When the engine's switch is off (its entries are not served, 404; a 503 is the
+  switch on with hot deployment turned off for the run), the view says so and names `graph.hot.deploy`. Escape goes back to the editor.
 
 ### `SchemaPanel` (`components/SchemaPanel/SchemaPanel.tsx`)
 

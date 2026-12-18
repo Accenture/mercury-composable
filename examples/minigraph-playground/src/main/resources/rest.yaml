@@ -135,9 +135,9 @@ rest:
     headers: header_1
     tracing: true
 
-  # Hot deployment of graph sets (RFC-0017): production entries behind two switches, both off by default -
-  # graph.hot.deploy registers the deploy function, graph.hot.undeploy the undeploy function, either the list;
-  # with a switch off its entry answers 503 as every entry for an unregistered route does.
+  # Hot deployment of graph sets (RFC-0017): production entries behind one switch, off by default -
+  # graph.hot.deploy registers the deploy, the undeploy and the list function. With the switch off the
+  # functions do not register, their entries are skipped at startup, and the URLs answer 404.
   # The body of a deploy is the graph set (.pack) as application/octet-stream; an optional X-Graph-Set-SHA256
   # header is the digest the caller expects. A set is named after its main graph, which is the undeploy path.
   - service: 'deploy.graph.set'

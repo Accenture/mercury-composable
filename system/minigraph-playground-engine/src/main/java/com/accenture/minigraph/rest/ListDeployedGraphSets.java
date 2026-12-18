@@ -36,7 +36,7 @@ import java.util.Map;
  * first: set, version, sha256, deployed_at, graphs, and the status on this instance - "deployed", or
  * "not deployed - " and the reason. The dashboard's read, and an operator's with curl.
  */
-@OptionalService(HotDeployment.DEPLOY_KEY + "," + HotDeployment.UNDEPLOY_KEY)
+@OptionalService(HotDeployment.DEPLOY_KEY)
 @PreLoad(route = "list.deployed.sets", instances = 10)
 public class ListDeployedGraphSets implements TypedLambdaFunction<AsyncHttpRequest, EventEnvelope> {
 

@@ -3,7 +3,7 @@ import styles from './GraphSetPanel.module.css';
 import CloseIcon from '../../icons/CloseIcon.svg?react';
 import type { UseGraphSetPanelReturn } from '../../hooks/useGraphSetPanel';
 import {
-  GRAPH_ID_FIELD, HOT_DEPLOY_KEYS, PACK_EXTENSION, isDeployed, packFileName, shortDigest,
+  GRAPH_ID_FIELD, HOT_DEPLOY_KEY, PACK_EXTENSION, isDeployed, packFileName, shortDigest,
 } from '../../utils/graphSet';
 
 interface GraphSetPanelProps {
@@ -260,8 +260,8 @@ export default function GraphSetPanel({ controller, supportsFolderPicker }: Grap
             </p>
             {hotDeployOff ? (
               <div className={styles.warning} role="status">
-                Hot deployment is off on this engine. Turn on <code>{HOT_DEPLOY_KEYS[0]}</code> to deploy and{' '}
-                <code>{HOT_DEPLOY_KEYS[1]}</code> to undeploy, then open this view again.
+                Hot deployment is off on this engine. Turn on <code>{HOT_DEPLOY_KEY}</code>, the one switch for
+                deploy and undeploy, then open this view again.
               </div>
             ) : (
               <>

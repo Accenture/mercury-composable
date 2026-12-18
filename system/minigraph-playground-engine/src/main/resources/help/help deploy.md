@@ -43,10 +43,11 @@ in its inspect view (a dropped .pack) reach the same place.
   outside the set (known, unknown, or another set's private subgraph).
 - "Deployed sets" lists the folder's records with a status per set;
   "Undeploy" asks before it removes one.
-- When the engine's switches are off, its entries are not served (404) and
-  the view says so, naming graph.hot.deploy and graph.hot.undeploy. A 503
-  means a switch is on but the engine refused its folder at startup; its
-  log says why.
+- When the engine's switch is off, its entries are not served (404) and
+  the view says so, naming graph.hot.deploy. A 503 means the switch is on
+  but the engine turned hot deployment off for this run - its folder is
+  refused, or the durable copy it names is not there; the answer's message
+  and the engine's log say why.
 
 Without the Playground
 ----------------------
@@ -66,14 +67,18 @@ on a refusal with the reasons on stderr, 2 on a usage error.
 
 The engine side
 ---------------
-- Three properties, the switches off by default: graph.hot.deploy (the
-  deploy entry), graph.hot.undeploy (the undeploy entry), either the list
-  entry; location.graph.deploy (default file:/tmp/deploy), a file:/ folder
-  the application can write, outside the Playground's temp folder and every
-  manifest's 'unpack' folder - mount it as a persistent volume to survive a
-  restart. graph.hot.throttle (ms, default 0) is the least time between
-  two reads of a set's record. A key is never set under a switch: in a
-  configuration file it would replace the switch's value.
+- One switch, off by default: graph.hot.deploy registers the deploy, the
+  undeploy and the list entry. graph.hot.undeploy, a second switch through
+  4.12.33, is retired: it decides nothing, and the engine says so at
+  startup when it is set. location.graph.deploy (default file:/tmp/deploy)
+  is a file:/ folder the application can write, outside the Playground's
+  temp folder and every manifest's 'unpack' folder - mount it as a
+  persistent volume to survive a restart. graph.hot.throttle (ms, default
+  0) is the least time between two reads of a set's record. graph.hot.store
+  names the durable copy of the deployed sets: 'folder', the default, or
+  'redis', a deployment store that the minigraph-deploy-redis extension
+  installs. A key is never set under the switch: in a configuration file
+  it would replace the switch's value.
 - The folder holds, per set, the package, one file per graph and the
   engine-written record <id>.deployed.yaml. A package copied into the
   folder by hand is ignored with a warning: the records are the allowlist,
