@@ -3416,8 +3416,11 @@ connectivity failure (connection refused, timed-out round trip) fails the check 
 check goes live on the first probe after the real values land; nothing needs a restart. Same design as
 <a href="../minimalist-kafka/#health"><code>kafka.health</code></a>.</p>
 <blockquote>
-<p>The <code>minigraph-state-redis</code> extension reads the same <code>soa.redis.*</code> connection parameters, so one
-<code>soa.redis.health</code> covers a deployment using either or both modules against the same server.</p>
+<p>The <code>minigraph-state-redis</code> extension reads the plain <code>redis.*</code> connection parameters - the ones
+<code>soa.redis.*</code> falls back to. Where <code>soa.redis.*</code> is left unset, both modules use one server and one
+<code>soa.redis.health</code> covers a deployment using either or both. Where the two differ, the state store's
+server is the one the plain <code>redis.*</code> keys name - the server that the distributed cache's
+<code>redis.health</code> probes, in an application that includes that module.</p>
 </blockquote>
 <h2 id="when">When to use it<a class="headerlink" href="#when" title="Permanent link">&para;</a></h2>
 <p>Reach for sync-over-async when you need a <strong>synchronous REST facade over an asynchronous, cross-pod backend</strong>

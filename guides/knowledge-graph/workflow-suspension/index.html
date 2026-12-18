@@ -3403,7 +3403,7 @@ come first. Three techniques worth stealing from its model:</p>
   nesting levels carries too many side effects to reason about, and nested <code>for_each</code> is
   discouraged on its own terms as a formula for slow performance. Flatten the model.</li>
 <li><strong>One resume per transaction.</strong> The shipped stores consume the record atomically on
-  retrieval (Redis <code>GETDEL</code> on 6.2+, or a <code>MULTI/EXEC</code> <code>GET</code>+<code>DEL</code> transaction on older
+  retrieval (Redis <code>GETDEL</code> on 6.2+, or one script that pairs <code>GET</code> with <code>DEL</code> on older
   servers — detected automatically), so a duplicate resume — a double click, a retried
   message — finds nothing and behaves as a fresh run instead of double-executing the
   continuation.
@@ -3513,15 +3513,20 @@ and <code>v1.redis.retrieve.model</code> (atomic consume-on-retrieve). Records a
 independently under a shared business correlation ID — plus a third <code>:{index}</code> segment
 when the graph runs as one iteration of a parent's <code>for_each</code> fan-out, so concurrent
 iterations do not collide (see <a href="#design-rules">the <code>for_each</code> rule</a>). The consume strategy is
-<strong>version-aware</strong>: native <code>GETDEL</code> on Redis 6.2+, or an equally atomic <code>MULTI/EXEC</code>
-<code>GET</code>+<code>DEL</code> transaction on older servers — detected once per connection from
+<strong>version-aware</strong>: native <code>GETDEL</code> on Redis 6.2+, or one equally atomic script that pairs
+<code>GET</code> with <code>DEL</code> on older servers — detected once per connection from
 <code>INFO server</code> and stated in the startup log, since enterprise deployments rarely control
 their managed Redis version (and the community Windows binary used by <code>redis-standalone</code>
 is 5.0.14). Include the jar and the two functions register automatically; the connection
 is lazy, so the application boots normally without Redis until a workflow actually
-suspends. Configuration uses the same
-<code>redis.*</code> keys as the sync-over-async extension (<code>redis.host</code>, <code>redis.port</code>,
-<code>redis.password</code>, <code>redis.ssl</code>, <code>redis.database</code>, <code>redis.timeout.ms</code>), and the worker
+suspends. <strong>The store runs on a regular Redis - one primary, with or without replicas - and
+on a Redis Cluster:</strong> it connects through the shared <code>redis-connection</code> module, which asks the
+server which one it is (<code>redis.cluster.detect=auto</code>, the default), and every operation is one
+command on one key, so on a cluster the records are spread over the shards. Configuration
+uses the plain <code>redis.*</code> keys that the <a href="../../distributed-cache/">distributed cache</a> reads
+(<code>redis.host</code>, <code>redis.port</code>, <code>redis.username</code>, <code>redis.password</code>, <code>redis.ssl</code>,
+<code>redis.database</code>, <code>redis.timeout.ms</code>, <code>redis.cluster.detect</code>, <code>redis.cluster.mode</code>,
+<code>redis.cluster.nodes</code>), and the worker
 counts are ops-tunable via <code>worker.instances.v1.redis.persist.model</code> /
 <code>worker.instances.v1.redis.retrieve.model</code>. Dependency:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nt">&lt;dependency&gt;</span>
