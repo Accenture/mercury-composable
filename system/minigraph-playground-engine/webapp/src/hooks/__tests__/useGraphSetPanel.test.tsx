@@ -293,6 +293,17 @@ describe('useGraphSetPanel - deploy mode (RFC-0017)', () => {
   function packFile(name = 'pricing.pack'): File {
     return new File([new Uint8Array([1, 2, 3, 4])], name, { type: 'application/octet-stream' });
   }
+  /** The list of an engine whose sets are held in a deployment store (RFC-0021): it names the store. */
+  const STORE_LIST = {
+    location: 'file:/tmp/deploy',
+    store: 'redis graphset:{demo}',
+    sets: [
+      { set: 'settlement', version: '1.0', sha256: 'ab'.repeat(32), deployed_at: '2026-11-24T18:00:00.000Z',
+        graphs: ['settlement', 'settlement-review'], status: 'deployed' },
+      { set: 'retired', version: '3', sha256: '12'.repeat(32), deployed_at: '2026-11-20T09:00:00.000Z',
+        graphs: ['retired'], status: 'deployed on this instance only - the store holds no record of it' },
+    ],
+  };
 
   it('opens the deploy view, lists the deployed sets, and deploys a dropped .pack with the expected digest as the header', async () => {
     const calls: { url: string; method: string; headers: Record<string, string> }[] = [];
@@ -347,15 +358,16 @@ describe('useGraphSetPanel - deploy mode (RFC-0017)', () => {
     expect(result.current.mode).toBe('assemble');
   });
 
-  it('says that hot deployment is off when the engine answers 503, and reports a refusal in place', async () => {
+  it('says that hot deployment is off when its entries are not served (404), and reports a refusal in place', async () => {
     const fetchMock = vi.fn(async (url: string) => {
-      if (url === '/api/graph-set/deployed') return json({ status: 503, message: 'Service list.deployed.sets not reachable' }, 503);
+      if (url === '/api/graph-set/deployed') return json({ type: 'error', status: 404, message: 'Resource not found' }, 404);
       return json({ status: 409, message: 'graph id tutorial-1 is owned by classpath:/graph' }, 409);
     });
     vi.stubGlobal('fetch', fetchMock);
     const { result } = setup();
     act(() => { result.current.open(); result.current.openDeploy(); });
     await waitFor(() => expect(result.current.hotDeployOff).toBe(true));
+    expect(result.current.offReason).toBeNull();
     expect(result.current.deployed).toBeNull();
     expect(result.current.listError).toBeNull();
 
@@ -371,6 +383,66 @@ describe('useGraphSetPanel - deploy mode (RFC-0017)', () => {
     expect(result.current.deployError).toContain('tutorial-1 is owned by classpath:/graph');
     expect(result.current.lastDeployment).toBeNull();
     expect(result.current.lastDigest).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('tells a 503 that turns hot deployment off for the run, with its reason, from a store that cannot be reached', async () => {
+    const OFF = 'hot deployment is off on this engine (graph.hot.deploy) - graph.hot.store=redis needs the'
+      + ' minigraph-deploy-redis extension on the classpath, which installs the deployment store';
+    const UNREACHABLE = 'the deployment store cannot be reached - Redis at 127.0.0.1:6379 - Connection refused';
+    // the switch is on and the engine turned hot deployment off: the view is off and keeps the engine's reason
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 503, message: OFF }, 503)));
+    const { result } = setup();
+    act(() => { result.current.open(); result.current.openDeploy(); });
+    await waitFor(() => expect(result.current.hotDeployOff).toBe(true));
+    expect(result.current.offReason).toBe('graph.hot.store=redis needs the minigraph-deploy-redis extension on the'
+      + ' classpath, which installs the deployment store');
+    expect(result.current.listError).toBeNull();
+
+    // a store that cannot be reached is no switch: the view stays as it is and shows the engine's words
+    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 503, message: UNREACHABLE }, 503)));
+    await act(async () => { await result.current.refreshDeployed(); });
+    expect(result.current.listError).toBe(`The deployed sets were not read - ${UNREACHABLE}`);
+    // the entry answered, so the state read as off before is stale: the error is shown, not the switch's hint
+    expect(result.current.hotDeployOff).toBe(false);
+    expect(result.current.offReason).toBeNull();
+    // ... and the list answers again once the store is back
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/graph-set/deployed') return json(STORE_LIST);
+      return json({ status: 503, message: UNREACHABLE }, 503);
+    }));
+    await act(async () => { await result.current.refreshDeployed(); });
+    expect(result.current.hotDeployOff).toBe(false);
+    expect(result.current.offReason).toBeNull();
+    expect(result.current.listError).toBeNull();
+    expect(result.current.deployed?.store).toBe('redis graphset:{demo}');
+
+    await act(async () => { await result.current.deployFile(packFile('pricing.pack')); });
+    expect(result.current.deployError).toBe(`"pricing.pack" was not deployed - ${UNREACHABLE}`);
+    expect(result.current.hotDeployOff).toBe(false);
+    act(() => result.current.requestUndeploy('settlement'));
+    await act(async () => { await result.current.confirmUndeploy(); });
+    expect(result.current.deployError).toBe(`settlement was not undeployed - ${UNREACHABLE}`);
+    expect(result.current.hotDeployOff).toBe(false);
+    expect(result.current.deployed?.sets).toHaveLength(2);
+  });
+
+  it('keeps the view on when an undeploy answers 404 for a set that has left, and reads the list again', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === '/api/graph-set/deployed') {
+        return json(calls.some(call => call.startsWith('POST')) ? { location: 'file:/tmp/deploy', sets: [] } : LIST);
+      }
+      return json({ status: 404, message: 'set settlement is not deployed in file:/tmp/deploy' }, 404);
+    }));
+    const { result } = setup();
+    act(() => { result.current.open(); result.current.openDeploy(); });
+    await waitFor(() => expect(result.current.deployed?.sets).toHaveLength(1));
+    act(() => result.current.requestUndeploy('settlement'));
+    await act(async () => { await result.current.confirmUndeploy(); });
+    expect(result.current.deployError).toBe('settlement was not undeployed - set settlement is not deployed in file:/tmp/deploy');
+    expect(result.current.hotDeployOff).toBe(false);
+    await waitFor(() => expect(result.current.deployed?.sets).toHaveLength(0));
   });
 
   it('asks before an undeploy, posts it to the set\'s path, and refreshes the list', async () => {
@@ -426,5 +498,72 @@ describe('useGraphSetPanel - deploy mode (RFC-0017)', () => {
     // the digest is of the bytes the engine packed
     const expected = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', packed)), b => b.toString(16).padStart(2, '0')).join('');
     expect(result.current.lastDigest).toBe(expected);
+  });
+
+  it('reads the list again before a sync is confirmed, posts it, and shows what this instance did', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === '/api/graph-set/deployed') {
+        return json(calls.includes('POST /api/graph-set/sync') ? { ...STORE_LIST, sets: STORE_LIST.sets.slice(0, 1) } : STORE_LIST);
+      }
+      if (url === '/api/graph-set/sync') {
+        return json({ store: 'redis graphset:{demo}', loaded: ['pricing'], replaced: [], removed: ['retired'],
+                      refused: { shadow: 'graph id tutorial-1 is owned by classpath:/graph' } });
+      }
+      throw new Error(`unexpected ${url}`);
+    }));
+    const { result, addToast } = setup();
+    act(() => { result.current.open(); result.current.openDeploy(); });
+    await waitFor(() => expect(result.current.deployed?.sets).toHaveLength(2));
+    expect(result.current.deployed?.store).toBe('redis graphset:{demo}');
+
+    // asking reads the list again - it is what a sync enforces - and "keep" posts nothing
+    act(() => result.current.requestSync());
+    expect(result.current.pendingSync).toBe(true);
+    await waitFor(() => expect(calls.filter(call => call === 'GET /api/graph-set/deployed')).toHaveLength(2));
+    act(() => result.current.cancelSync());
+    expect(result.current.pendingSync).toBe(false);
+    expect(calls.some(call => call.startsWith('POST'))).toBe(false);
+    // a sync nobody asked for is not posted
+    await act(async () => { await result.current.confirmSync(); });
+    expect(calls.some(call => call.startsWith('POST'))).toBe(false);
+
+    // a pending undeploy and a pending sync never stand together
+    act(() => result.current.requestUndeploy('settlement'));
+    act(() => result.current.requestSync());
+    expect(result.current.pendingUndeploy).toBeNull();
+    await act(async () => { await result.current.confirmSync(); });
+    expect(calls).toContain('POST /api/graph-set/sync');
+    expect(result.current.pendingSync).toBe(false);
+    expect(result.current.lastSync).toEqual({
+      store: 'redis graphset:{demo}', loaded: ['pricing'], replaced: [], removed: ['retired'],
+      refused: [{ set: 'shadow', reason: 'graph id tutorial-1 is owned by classpath:/graph' }],
+    });
+    expect(addToast).toHaveBeenCalledWith('Synced with redis graphset:{demo}', 'success');
+    await waitFor(() => expect(result.current.deployed?.sets).toHaveLength(1));
+  });
+
+  it('reports a sync the engine does not serve or cannot run, and stays on', async () => {
+    const UNREACHABLE = 'the deployment store cannot be reached - Redis at 127.0.0.1:6379 - Connection refused';
+    let sync = json({ status: 503, message: UNREACHABLE }, 503);
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/graph-set/sync' ? sync : json(STORE_LIST))));
+    const { result } = setup();
+    act(() => { result.current.open(); result.current.openDeploy(); });
+    await waitFor(() => expect(result.current.deployed?.sets).toHaveLength(2));
+
+    act(() => result.current.requestSync());
+    await act(async () => { await result.current.confirmSync(); });
+    expect(result.current.deployError).toBe(`The sync was not run - ${UNREACHABLE}`);
+    expect(result.current.lastSync).toBeNull();
+    expect(result.current.hotDeployOff).toBe(false);
+
+    // an engine whose sets are held in a folder, or one older than the entry, answers 404 like any unknown path
+    sync = json({ type: 'error', status: 404, message: 'Resource not found' }, 404);
+    act(() => result.current.requestSync());
+    await act(async () => { await result.current.confirmSync(); });
+    expect(result.current.deployError).toContain('this engine does not serve the sync entry');
+    expect(result.current.hotDeployOff).toBe(false);
+    expect(result.current.pendingSync).toBe(false);
   });
 });

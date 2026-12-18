@@ -3,8 +3,9 @@ Hot deployment of graph sets
 Deploy a certified graph set to this running engine without a restart, and
 undeploy it by name (RFC-0017). The Playground's "Graph set packaging" panel
 has a Deploy view for it in dev mode; two Node scripts in the starter
-template do the same for an engine that has no Playground; and three REST
-entries serve both.
+template do the same for an engine that has no Playground; and the engine's
+REST entries serve both. The deployed sets are held in a folder, or in a
+deployment store that every instance reads (RFC-0021).
 
 A hot-deployable set
 --------------------
@@ -43,11 +44,24 @@ in its inspect view (a dropped .pack) reach the same place.
   outside the set (known, unknown, or another set's private subgraph).
 - "Deployed sets" lists the folder's records with a status per set;
   "Undeploy" asks before it removes one.
+- With a deployment store the view names the store, the list is the
+  store's records - the same on every instance - and "Sync…" appears beside
+  "Refresh". A sync makes every instance equal to the store: each loads the
+  sets it lacks, and removes every hot-deployed set the store holds no
+  record of. It asks first, over a list read again, because the list is
+  what a sync enforces: it shows the sets the store holds, the sets this
+  instance removes, and says so when the store holds none - then a sync
+  removes every hot-deployed set from every instance. A set with the
+  status "deployed on this instance only" has no record to undeploy; a
+  sync removes it.
 - When the engine's switch is off, its entries are not served (404) and
-  the view says so, naming graph.hot.deploy. A 503 means the switch is on
-  but the engine turned hot deployment off for this run - its folder is
-  refused, or the durable copy it names is not there; the answer's message
-  and the engine's log say why.
+  the view says so, naming graph.hot.deploy. A 503 that says "hot
+  deployment is off on this engine" means the switch is on but the engine
+  turned hot deployment off for this run - its folder is refused, or the
+  store it names is not installed; the view shows the reason the answer
+  gives, which the engine's log gives too. Any other 503 is a deployment
+  store that cannot be reached: nothing changed, the view stays as it is
+  with the reason in place, and the call can be repeated.
 
 Without the Playground
 ----------------------
@@ -60,10 +74,19 @@ node scripts/deploy-graph-set.mjs --engine https://gateway.example.com/engine \
 node scripts/undeploy-graph-set.mjs --engine https://gateway.example.com/engine --graph settlement
 node scripts/undeploy-graph-set.mjs --engine https://gateway.example.com/engine --list
 node scripts/deploy-graph-set.mjs --file settlement.pack --digest
+node scripts/deploy-graph-set.mjs --engine https://gateway.example.com/engine --folder ./certified
+node scripts/deploy-graph-set.mjs --engine https://gateway.example.com/engine --sync
 ```
 
 The answer prints as the engine gives it; the exit code is 0 on success, 1
 on a refusal with the reasons on stderr, 2 on a usage error.
+
+'--folder' deploys every .pack of a folder in name order, prints one answer
+per set, and exits 1 when any was refused, after trying all. It seeds a
+deployment store from the certified packages: one upload through the
+gateway writes the store and reaches every instance. '--sync' posts the
+sync and prints what the instance that took the call did; read '--list'
+first.
 
 The engine side
 ---------------
@@ -89,6 +112,21 @@ The engine side
   set when the record changed or is gone; a lookup for an unknown id checks
   whether a record of that name exists; a restart re-registers every
   recorded set from the bytes its digest vouches for.
+- With graph.hot.store=redis the store is the durable copy and the folder
+  is each instance's working copy, so no shared volume is mounted. An
+  upload is gated, written to the store and announced, and every instance
+  loads it; an undeploy removes the store's record and package, and every
+  instance drops the set. Nothing is read from the store while a graph
+  runs. An instance that starts reads the store before it serves; when the
+  store cannot be reached it serves the graphs of its manifests, an unknown
+  graph id answers 503 until the store is read, and a deploy, an undeploy,
+  the list and a sync answer 503 with the reason. An instance subscribes
+  again by itself and loads what it missed; it removes nothing by itself,
+  so a set whose undeploy it missed stays until POST /api/graph-set/sync.
+  One set owns a graph id on every instance: the store refuses a second
+  owner (409). graph.deployment.health, named among the application's
+  health dependencies, reports an instance that is not subscribed, or
+  differs from the store.
 - A node that consumes a task route (graph.task, graph.suspend,
   graph.resume) may name its function's provider: server.url, the
   provider's Event-over-HTTP endpoint (/api/event supplied when the URL has

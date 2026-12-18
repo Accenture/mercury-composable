@@ -625,3 +625,13 @@
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+
+/* ── Sync confirmation (RFC-0021): the list a sync enforces, inside the warning ── */
+.confirmText {
+  margin: 0 0 0.4rem;
+}
+
+.confirmList {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+}

@@ -45,6 +45,9 @@ hash tag, so the three hashes are in one slot of a Redis Cluster.
   until the store is read, the deploy, undeploy, list and sync entries answer 503 with the reason, and an
   instance that runs keeps serving what it has.
 - **`graph.deployment.health`** answers from the subscription's state and makes no call to Redis.
+- **The clients are the engine's own.** The graph starter template's `scripts/deploy-graph-set.mjs` seeds the
+  store from a folder of certified packages (`--folder`), lists it (`--list`) and posts the sync (`--sync`);
+  the Playground's Deploy view names the store and has a Sync action behind a confirmation that shows the list.
 
 This Redis is the system of record for the deployments: it must persist, and it must not evict a key that has
 no expiry.

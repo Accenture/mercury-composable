@@ -491,12 +491,14 @@ makes every instance of the application equal to the store.
 
 Off, the functions do not register, REST automation skips their entries at startup
 (`Skip [POST] /api/graph-set/deploy - Service deploy.graph.set not available` in the log) and the URLs answer 404 as
-any unknown path does, and the engine behaves exactly as before. 503 is the answer of a deploy or an undeploy when
-the switch is on but the engine turned hot deployment off for the run; the message names the key and the reason - a
-folder that is refused (`location.graph.deploy`, above), or a durable copy that is not there (`graph.hot.store`,
-below). One artifact ships; the installation decides per
+any unknown path does, and the engine behaves exactly as before. 503 is the answer of a deploy, an undeploy and the
+list when the switch is on but the engine turned hot deployment off for the run; the message names the key and the
+reason - a folder that is refused (`location.graph.deploy`, above), or a durable copy that is not there
+(`graph.hot.store`, below). One artifact ships; the installation decides per
 environment (`-Dgraph.hot.deploy=true`). The Playground's packaging panel has a Deploy view for dev mode, and the starter
-template's `scripts/deploy-graph-set.mjs` and `undeploy-graph-set.mjs` serve an engine without the Playground.
+template's `scripts/deploy-graph-set.mjs` and `undeploy-graph-set.mjs` serve an engine without the Playground; with a
+deployment store the view has a Sync action, and the deploy script's `--folder` seeds the store from a folder of
+packages and its `--sync` posts the sync.
 
 ### `graph.hot.undeploy`
 
@@ -527,7 +529,7 @@ The durable copy of the hot-deployed sets, read when `graph.hot.deploy` is on. `
 change to the instances; the folder then is each instance's own working copy. The engine ships no store: one is
 installed by an extension, `minigraph-deploy-redis` for this value. With `redis` and no such extension on the
 classpath, or with any other value, the engine turns hot deployment off for the run with an ERROR that says which,
-and a deploy or an undeploy answers 503 with the same reason. The value is read without regard to case.
+and a deploy, an undeploy and the list answer 503 with the same reason. The value is read without regard to case.
 
 **With `redis`** (the `minigraph-deploy-redis` extension, which builds on `redis-connection`):
 

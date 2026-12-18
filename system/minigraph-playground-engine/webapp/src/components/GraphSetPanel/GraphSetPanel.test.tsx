@@ -181,17 +181,146 @@ describe('GraphSetPanel - the deploy view (RFC-0017)', () => {
     await screen.findByRole('region', { name: '📦 Graph set packaging' });
   });
 
-  it('says that hot deployment is off, naming the two switches, when the engine answers 503', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ status: 503, message: 'Service list.deployed.sets not reachable' }, 503)));
+  it('says that hot deployment is off, naming the one switch, when its entries are not served', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ type: 'error', status: 404, message: 'Resource not found' }, 404)));
     render(<Harness />);
     await screen.findByRole('region', { name: '📦 Graph set packaging' });
     fireEvent.click(screen.getByRole('button', { name: 'Deploy…' }));
     const status = await screen.findByRole('status');
     expect(status.textContent).toContain('Hot deployment is off on this engine');
-    expect(status.textContent).toContain('graph.hot.deploy');
+    expect(status.textContent).toContain('Turn on graph.hot.deploy');
     // one switch governs deploy and undeploy: the retired second switch is not named
     expect(status.textContent).not.toContain('graph.hot.undeploy');
     expect(screen.queryByRole('table', { name: 'Deployed sets' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Pack and deploy/ })).toBeNull();
+  });
+
+  it("gives the engine's reason when the switch is on and hot deployment is off for the run", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      status: 503,
+      message: 'hot deployment is off on this engine (graph.hot.deploy) - graph.hot.store is folder or redis, not s3',
+    }, 503)));
+    render(<Harness />);
+    await screen.findByRole('region', { name: '📦 Graph set packaging' });
+    fireEvent.click(screen.getByRole('button', { name: 'Deploy…' }));
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('graph.hot.deploy is on');
+    expect(status.textContent).toContain('graph.hot.store is folder or redis, not s3');
+    expect(status.textContent).not.toContain('Turn on');
+    expect(screen.queryByRole('button', { name: /Pack and deploy/ })).toBeNull();
+  });
+
+  it('stays on, with the reason in place, when the deployment store cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      status: 503, message: 'the deployment store cannot be reached - Redis at 127.0.0.1:6379 - Connection refused',
+    }, 503)));
+    render(<Harness />);
+    await screen.findByRole('region', { name: '📦 Graph set packaging' });
+    fireEvent.click(screen.getByRole('button', { name: 'Deploy…' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The deployed sets were not read');
+    expect(alert.textContent).toContain('Redis at 127.0.0.1:6379 - Connection refused');
+    // not a switch: the view keeps its actions, and says nothing about hot deployment being off
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('button', { name: /Pack and deploy/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  });
+});
+
+describe('GraphSetPanel - the deploy view with a deployment store (RFC-0021)', () => {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { 'Content-Type': 'application/json' },
+  });
+  const STORE = 'redis graphset:{demo}';
+  const SETTLEMENT = { set: 'settlement', version: '1.0', sha256: 'ab'.repeat(32), deployed_at: '2026-11-24T18:00:00.000Z',
+                       graphs: ['settlement', 'settlement-review'], status: 'deployed' };
+  const RETIRED = { set: 'retired', version: '3', sha256: '12'.repeat(32), deployed_at: '2026-11-20T09:00:00.000Z',
+                    graphs: ['retired'], status: 'deployed on this instance only - the store holds no record of it' };
+
+  async function openDeployView() {
+    render(<Harness />);
+    await screen.findByRole('region', { name: '📦 Graph set packaging' });
+    fireEvent.click(screen.getByRole('button', { name: 'Deploy…' }));
+    return screen.findByRole('region', { name: '🚀 Deploy to this engine' });
+  }
+
+  it('offers no sync when the sets are held in the folder', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ location: 'file:/tmp/deploy', sets: [SETTLEMENT] })));
+    const view = await openDeployView();
+    await screen.findByRole('table', { name: 'Deployed sets' });
+    expect(view.textContent).toContain('file:/tmp/deploy');
+    expect(screen.queryByRole('button', { name: 'Sync…' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undeploy' }).getAttribute('title')).toContain("this engine's hot folder");
+  });
+
+  it('names the store, and syncs behind a confirmation that shows the list a sync enforces', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === '/api/graph-set/sync') {
+        return json({ store: STORE, loaded: [], replaced: [], removed: ['retired'], refused: {} });
+      }
+      const synced = calls.includes('POST /api/graph-set/sync');
+      return json({ location: 'file:/tmp/deploy', store: STORE, sets: synced ? [SETTLEMENT] : [SETTLEMENT, RETIRED] });
+    }));
+    const view = await openDeployView();
+    const table = await screen.findByRole('table', { name: 'Deployed sets' });
+    // the store is the durable copy, so the view names it in place of the folder
+    expect(view.textContent).toContain(STORE);
+    expect(table.textContent).toContain('deployed on this instance only');
+    // the store holds no record of the second set, so an undeploy has nothing to remove: a sync removes it
+    expect(screen.getAllByRole('button', { name: 'Undeploy' })).toHaveLength(1);
+    expect(table.textContent).toContain('a sync removes it');
+    expect(screen.getByRole('button', { name: 'Undeploy' }).getAttribute('title')).toContain('from every instance');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sync…' }));
+    const confirm = await screen.findByRole('group', { name: 'Sync every instance with the store?' });
+    const held = await screen.findByRole('list', { name: 'Sets the store holds' });
+    expect(held.textContent).toContain('settlement');
+    expect(held.textContent).not.toContain('retired');
+    expect(screen.getByRole('list', { name: 'Sets this instance removes' }).textContent).toContain('retired');
+    expect(confirm.textContent).toContain('The store holds 1 set, which every instance keeps or loads');
+    expect(confirm.textContent).toContain('This instance removes 1 set the store holds no record of');
+    // the list was read again for the confirmation
+    expect(calls.filter(call => call === 'GET /api/graph-set/deployed')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as it is' }));
+    expect(screen.queryByRole('group', { name: 'Sync every instance with the store?' })).toBeNull();
+    expect(calls).not.toContain('POST /api/graph-set/sync');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sync…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, sync' }));
+    await waitFor(() => expect(calls).toContain('POST /api/graph-set/sync'));
+    const result = await screen.findByRole('status', { name: 'Last sync' });
+    expect(result.textContent).toContain(STORE);
+    expect(result.textContent).toContain('removed');
+    expect(result.textContent).toContain('retired');
+    await waitFor(() => expect(screen.getByRole('table', { name: 'Deployed sets' }).textContent).not.toContain('retired'));
+  });
+
+  it('warns that a sync against a store that holds nothing removes every hot-deployed set', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ location: 'file:/tmp/deploy', store: STORE, sets: [RETIRED] })));
+    await openDeployView();
+    await screen.findByRole('table', { name: 'Deployed sets' });
+    fireEvent.click(screen.getByRole('button', { name: 'Sync…' }));
+    const confirm = await screen.findByRole('group', { name: 'Sync every instance with the store?' });
+    await waitFor(() => expect(confirm.textContent).toContain(
+      'The store holds no set: a sync removes every hot-deployed set from every instance.'));
+    expect(screen.queryByRole('list', { name: 'Sets the store holds' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Sets this instance removes' }).textContent).toContain('retired');
+  });
+
+  it('does not let a sync be confirmed over a list that was not read', async () => {
+    let reachable = true;
+    vi.stubGlobal('fetch', vi.fn(async () => (reachable
+      ? json({ location: 'file:/tmp/deploy', store: STORE, sets: [SETTLEMENT] })
+      : json({ status: 503, message: 'the deployment store cannot be reached - Redis at 127.0.0.1:6379 - timeout' }, 503))));
+    await openDeployView();
+    await screen.findByRole('table', { name: 'Deployed sets' });
+    reachable = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Sync…' }));
+    const confirm = await screen.findByRole('group', { name: 'Sync every instance with the store?' });
+    await waitFor(() => expect(confirm.textContent).toContain('The list was not read, so there is nothing to confirm.'));
+    expect((screen.getByRole('button', { name: 'Yes, sync' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
