@@ -312,6 +312,27 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    one wording of an ownership refusal. Six of the drive's own checks were wrong and are reported as such. One
    follow-up is declared and not changed: a record removed in the store by hand leaves the set's package and
    its ownership entries there, and a sync does not clear them. The report's title no longer names one engine.
+5. **RFC-0021 promoted to ADR-0042 - hot deployment without a shared volume.** The ledger's entry records the
+   decision after the build in both engines and the live drive: with `graph.hot.store=redis` and the
+   `minigraph-deploy-redis` extension the hot-deployed graph sets are held in a deployment store in Redis; a
+   change is committed there with its announcement before it is served; every instance confirms an announcement
+   against the store, reconciles at its start and at every subscription, and never removes a set by itself; a
+   sync makes every instance equal to the store; a store that cannot be reached refuses the call with 503 and
+   the reason while the instances keep serving; and one switch governs deploy and undeploy. ADR-0038 is marked
+   amended - its folder mode stays in force - and ADR-0011 is marked with its one exception, 503 for an unknown
+   graph id on an instance that has not yet read its store. The register entry is marked promoted and gains the
+   record of the build and the drive. The entry declares what is no part of the decision: what the drive did
+   not cover, and a record removed in the store by hand. The live drive's report is packaged with the AI
+   contract snapshot, since the ledger links to it. **Upgrade note:** none - a ledger entry; the upgrade notes
+   of the behaviour are those of Changed 1 and 2 above.
+6. **The guides recommend the deployment store for production and the folder for local development and tests.**
+   The folder mode, the default, needs one engine and one folder and nothing else. The deployment store follows
+   the cloud-native principle that a pod's local storage is ephemeral: an instance's folder is a working copy
+   that it may lose, and the installation needs no network file system and no shared persistent volume. The
+   recommendation is in the AI agent guide's sections on hot deployment and on the deployment store, with a row
+   in the comparison of the two modes; in the configuration reference under `graph.hot.store` and
+   `location.graph.deploy`; in the first-graph guide; in the extension's README and the extensions' index; and
+   in the starter scripts' README. The default stays `folder`, and no behaviour changes.
 
 ---
 ## Version 4.12.33, 12/10/2026

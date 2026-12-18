@@ -40,8 +40,8 @@
 ---
 
 ## RFC-0021 — Hot deployment without a shared volume: graph sets held in Redis and announced over Redis pub/sub, each pod's folder ephemeral
-**Status:** Open · **Raised:** 2026-12-17 · **Serves:** vision-mercury-composable · **Thread:** `hot-deploy-redis-store`
-<!-- id: rfc-0021 | status: open | thread: hot-deploy-redis-store -->
+**Status:** Promoted → ADR-0042 · **Raised:** 2026-12-17 · **Serves:** vision-mercury-composable · **Thread:** `hot-deploy-redis-store`
+<!-- id: rfc-0021 | status: promoted | thread: hot-deploy-redis-store -->
 
 **Proposal.** ADR-0038 keeps hot-deployed graph sets in a folder that is "mounted as a persistent volume", and several
 instances converge by reading a set's record there at their next request. A field installation with several pods
@@ -124,8 +124,11 @@ every answer on 2026-12-17; see the Resolution:
     reads as a map, and fixed ahead of this proposal's build as a change of its own? Proposed: yes; see the
     Resolution.
 
-**Resolution.** Open - round 1 raised 2026-12-17 on the maintainer's word ("Raise RFC-0021"), from his proposal, the
-review and his rulings in one sitting. **Ruled, R1 to R12 of the spec's 9.13, each quoted there:** the sets in a Redis
+**Resolution.** Promoted → ADR-0042 (2026-12-18, the maintainer: "Please promote RFC-0021 as ADR", after the build
+in both engines and the live drive that the convention asks for). The text above is the proposal as it stood at
+round 1, before any code. Round 1 was raised 2026-12-17 on the maintainer's word ("Raise RFC-0021"), from his
+proposal, the review and his rulings in one sitting. **Ruled, R1 to R12 of the spec's 9.13, each quoted there:**
+the sets in a Redis
 hash that does not expire, announced by pub/sub and downloaded by a pod that starts; nothing checked during graph
 execution; the event's four operations, and a missing entry never a deletion; an undeploy removes the entry; one
 switch; with Redis unavailable a call refused with the reason, the pods serving what they have, the subscriber
@@ -147,7 +150,28 @@ questions:** the maintainer accepted the proposal's answer to each ("Q1 to Q13 -
 the answers above are rulings. **Built 2026-12-18, question 13:** the fix of the released key, as a change of its own
 in both engines - #743 here and mercury #463 in the Rust engine, both merged. The key is `graph.hot.throttle`, a
 switch that reads as a map is an ERROR at start-up, and the Configuration Reference states the rule for every key
-(*Naming a key*). Nothing else is built. Not verified: the commit script with its `PUBLISH` on a Redis Cluster.
+(*Naming a key*).
+
+**Built 2026-12-18, in the work packages of the spec's 9.14,** the Java engine first, on the maintainer's word
+("please complete the Java implementation to validate correctness of the features before doing the Rust twin"): the
+store seam (#747); one switch and the `graph.hot.store` key (#748); the extension `minigraph-deploy-redis` with
+the sync entry and the health function (#749); the starter scripts' `--folder` and `--sync` and the Deploy view's
+Sync action (#750); the guides, with their declared design rules and the claims (#751); and one wording for an
+ownership refusal wherever it is decided (#753). The store gained a third hash during the build, graph id to
+owning set, which is question 11's answer. The Rust twin followed in two increments: the engine's half (mercury
+#465) and the crate `mercury-minigraph-deploy-redis` (mercury #466). All merged by 2026-12-18.
+
+**Driven live on 2026-12-18** (`docs/test-reports/hot-deploy-store-live-drive.md`, #752 and #754): the released
+4.12.33 on a shared folder as the control; two and three Java instances on a standalone Redis 7.4 and on a Redis
+Cluster of three masters, where the commit script's `PUBLISH` reached subscribers on masters that do not hold the
+keys - the run this entry had left unverified; and a Java and a Rust instance on one store. Every scenario held.
+Outside the decision, as the ADR's last paragraph declares: what the drive did not cover, and one follow-up that is
+not ruled - a record removed in the store by hand leaves the set's package and its ownership entries there, and a
+sync does not clear them.
+
+**The recommendation, stated with the promotion (the maintainer, 2026-12-18):** the folder for local development
+and tests, the deployment store for production, since it follows the cloud-native principle that a pod's local
+storage is ephemeral, with no network file system and no shared persistent volume. The guides say so.
 Next: the build in both engines, the live drive with its controls (the spec's WP6), then promotion.
 
 ---

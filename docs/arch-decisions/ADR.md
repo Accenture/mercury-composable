@@ -35,6 +35,141 @@ in that ADR's own *Rationale* section.
 
 ---
 
+## ADR-0042 — Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a change is committed there before it is served, and every instance follows the store {#adr-0042}
+**Status:** Accepted · **Date:** 2026-12-18 · **Serves:** vision-mercury-composable · **Formalizes:** deployment-store-commit-then-follow · **Amends:** [ADR-0038](#adr-0038), [ADR-0011](#adr-0011)
+<!-- id: adr-0042 | status: accepted | formalizes: deployment-store-commit-then-follow -->
+
+**Abstract.** Hot deployment (ADR-0038) has a second mode. With `graph.hot.store=redis` and the elective extension
+`minigraph-deploy-redis` the hot-deployed graph sets are held in a **deployment store** in Redis, in place of a folder
+that every instance of the application mounts, and an instance's folder is its own working copy, which may be lost.
+The store is three hashes that never expire - a set's record, its package and the owner of each graph id - and one
+pub/sub channel, scoped by a namespace that is the application's name unless set. A deployment is staged and gated on
+the instance that takes the upload, then committed to the store with its announcement in one script, and only then
+registered; an undeployment is one script too. Every instance subscribes, confirms each announcement against the
+store before it acts, and reconciles at its start and whenever its subscription is established. An instance's own
+reconcile loads and never removes: a set leaves an instance on a `delete` or on a `sync`, each issued by a person.
+`POST /api/graph-set/sync` makes every instance equal to the store. When Redis cannot be reached a deployment call is
+refused with 503 and the reason, and the instances keep serving what they have. One switch, `graph.hot.deploy`,
+governs deploy and undeploy in both modes. **The recommendation: the folder for local development and tests, the
+deployment store for production**, since it follows the cloud-native principle that a pod's local storage is
+ephemeral and needs no network file system and no shared persistent volume. The maintainer's proposal and rulings of
+2026-12-17 (RFC-0021, round 6 of `draft-design-specs/hot-deploy-undeploy-graph-sets.md`), built in both engines
+(#747 to #751 and #753; the Rust twin mercury #465 and #466), driven live on 2026-12-18 on the Java engine, on a
+Redis Cluster of three masters, and with a Java and a Rust instance on one store
+([the live drive's report](../test-reports/hot-deploy-store-live-drive.md)), and accepted the same day.
+
+**Context.** ADR-0038 keeps the hot-deployed sets in a folder that is "mounted as a persistent volume", and several
+instances converge by reading a set's record there at their next request. A field installation with several pods
+therefore mounts one network file system into all of them. The maintainer's direction of 2026-12-17: "NFS is not
+quite cloud native. I would prefer the local file system for a POD to be ephemeral." His proposal was a Redis hash
+that does not expire, keyed by the set, with pub/sub to announce a change; the other pods subscribe, download,
+validate and hot deploy; a delete undeploys; a call is rejected with a reason when Redis is unavailable; and a pod
+that starts downloads the sets. ADR-0038 had turned a broadcast down as the default path, because its transport is
+opt-in; as an elective mode that ground does not apply. The engine module has no Redis dependency, and keeps none.
+
+**Decision.**
+
+- **Two modes, and which to use.** `graph.hot.store` names the durable copy of the hot-deployed sets: `folder`, the
+  default, is ADR-0038's hot folder; `redis` is a deployment store. The folder is for local development and for
+  tests - one engine and one folder, with nothing else to run. The deployment store is the recommendation for
+  production: a pod's local storage stays ephemeral, and the installation needs no network file system and no
+  shared persistent volume (the maintainer, 2026-12-18).
+- **The seam.** The engine has an interface, `DeploymentStore`, and ships no store. An extension installs one before
+  the engine compiles its graph models: `minigraph-deploy-redis`, on `redis-connection`. With `redis` and no
+  installed store, or with any other value, hot deployment is off for the run, with an ERROR at start-up and the
+  reason in every 503.
+- **The store.** Three Redis hashes that never expire and one channel, in one hash slot of a Redis Cluster:
+  `graphset:{<namespace>}:records` (set name to the set's record, ADR-0038's record text with the package's
+  digest), `:packs` (set name to the package's bytes), `:owners` (graph id to the set that owns it) and `:events`.
+  The namespace is the application's name unless `graph.hot.namespace` sets it; the connection is
+  `graph.hot.redis.*`, each key falling back to its `redis.*` form.
+- **A change is committed before it is served.** A deployment runs the checks and the gate of ADR-0038 in the
+  instance's own folder, then one script writes the package, the record and the ownership and publishes the
+  announcement, and only then does the instance swap its registry. An undeployment is one script that removes the
+  three and publishes, and then the instance unregisters. So no change is left unannounced, and a store that cannot
+  be reached refuses the call and leaves nothing behind. The store's record decides what an upload is - an `add`,
+  an `update`, or the bytes already deployed - and the script refuses a set that holds a graph id another set owns
+  with 409, so one hot-deployed set owns an id on every instance. The refusal reads the same wherever it is
+  decided.
+- **The announcement.** It names its operation - `add`, `update`, `delete` or `sync` - and the instance it came
+  from, and for a change the set, with its digest for an `add` or an `update`. An instance confirms it against the
+  store before anything moves, so an announcement that arrives twice, late or out of order ends in the state the
+  store describes. A missing entry is never taken as a deletion.
+- **An instance follows the store.** At its start it reads the store before it serves, when the store can be
+  reached. It subscribes until it is subscribed, with a delay that doubles up to half a minute, and reconciles
+  whenever its subscription is established. Its own reconcile loads what it lacks or runs at another version and
+  never removes; it keeps a set the store holds no record of, and reports it. `delete` and `sync` are the two
+  removals.
+- **The sync entry.** `POST /api/graph-set/sync`, served when `graph.hot.store` names a store, is the
+  administrator's command: the instance that takes the call announces it, and every instance loads as its own
+  reconcile does and removes every hot-deployed set the store holds no record of. The list is read first: with a
+  store, `GET /api/graph-set/deployed` answers the store's records, then the sets this instance alone still runs.
+- **When Redis is not there.** A deploy, an undeploy, the list and a sync answer 503 with the reason, which names
+  the configured host and port and no credential. Instances keep serving what they have registered. An instance
+  that starts while Redis is down starts and serves the graphs of its manifests; until it has read the store an
+  unknown graph id answers 503 and not 404, and 404 from then on.
+- **Health.** `graph.deployment.health` answers from the subscription's state and makes no call to Redis. It
+  reports an instance that is not subscribed, one whose reconcile has not finished, and one that differs from the
+  store. It is recommended as an optional dependency, so that an outage is reported while `/health` stays 200.
+- **Nothing is read on the request path.** A request for a graph makes no call to the store.
+- **One switch, and the names.** `graph.hot.deploy` governs the deploy, the undeploy and the list entry in both
+  modes; `graph.hot.undeploy` is retired and logs a WARN that says what the run does. A configuration key holds a
+  value or other keys, never both, so the mode is `graph.hot.store` beside the switch, and the released
+  `graph.hot.deploy.throttle` is `graph.hot.throttle` (#743, mercury #463).
+- **The surfaces.** `scripts/deploy-graph-set.mjs --folder <dir>` seeds a store from a folder of packages, which is
+  also the migration from a shared folder; `--sync` posts the sync. The Playground's Deploy view names the store
+  and has a Sync action behind a confirmation that shows the list.
+- **One contract for the two engines.** The keys, the record, the announcement with its four operations and the two
+  scripts are the same in the Java and the Rust engine, the scripts character for character with their digests
+  pinned by a test, so Java and Rust instances of one application share one store.
+
+**Alternatives.** (a) *The shared volume alone, ADR-0038 as it is.* It stays, as the folder mode; it is not the answer
+for a pod whose file system is ephemeral. (b) *Redis as the engine's only mode.* The engine module has no Redis
+dependency, and ADR-0038 turned a broadcast down as the default path because its transport is opt-in. (c) *A Redis
+stream with a cursor for each pod in place of pub/sub.* A pod would read what it missed, at the price of a stream to
+trim and a cursor to keep; the reconcile at a subscription and the sync answer the same gap. (d) *Keyspace
+notifications in place of a published event.* They need a server setting that a managed Redis may not allow, and they
+cannot name an operation. (e) *A record kept as deleted after an undeploy,* so that a pod which missed the `delete`
+reads an instruction when it reconnects - the review's recommendation. The maintainer chose to remove the entry; the
+sync is the remedy. (f) *A sync that reports a set the store does not hold and removes nothing* - the review's
+recommendation. The maintainer ruled that a sync removes, so that every pod is equal to the store after it, since the
+administrator who issues it has read the list. (g) *A store lookup for an unknown graph id at the request.* It would
+close the window after a deploy and put Redis on the request path.
+
+**Consequences.** ADR-0038 is amended, not superseded. Its folder mode stays in force as written, with one switch in
+place of two and the throttle key renamed. In the store mode the store's record is the allowlist and the revision
+marker; instances converge by an announcement and a reconcile, not on demand; a missing record does not remove a set
+by itself; and the request path reads nothing. ADR-0011 gains one narrow exception to compiled-or-404: 503 for an
+unknown graph id on an instance that has not yet read its store. The doors stay the manifest and the deploy entry,
+both through the gate, and an instance loads from the store only what a record names, with the digest the record
+vouches for. ADR-0006 is respected: the mode is opt-in and needs no mesh. Read-your-writes across instances is lost
+for the time an announcement takes: on one machine the instance that did not take the upload answered 404 for a new
+set, or ran the previous version, for 10 to 13 ms. This Redis is the system of record for the deployments: it must
+persist, be replicated, and never evict a key that has no expiry. Upgrade notes are in the CHANGELOG: the retired
+second switch, and the list entry's 503 when hot deployment is off for the run.
+
+The decision is held by tests and by a drive. `HotDeploymentStoreTest` and `HotDeploymentConfigTest` in the engine,
+over a store double; `RedisDeploymentStoreTest` and `RedisHotDeploymentTest` in the extension, on an embedded Redis;
+their twins in the Rust engine; and eleven registered claims, each pinned by its test. The live drive ran the
+released 4.12.33 on a shared folder as the control, then two and three Java instances on a standalone Redis 7.4 and
+on a Redis Cluster of three masters, where the instances' subscriptions were on masters that do not hold the keys
+and every announcement reached them, and then a Java and a Rust instance on one store, each serving, replacing and
+removing what the other deployed.
+
+Declared in the guide and not engineered, on the posture that clean knowledge design beats engine coverage: an
+instance that missed a `delete` keeps the set until a sync or its own restart; a Redis that comes back empty
+instructs nothing, and a sync against it removes every hot-deployed set; the window after a deploy; what this Redis
+must be; a change published in the moment an instance's connection broke reaches it at its reconnection for an `add`
+or an `update` and at the next sync for a `delete`; and ADR-0038's declarations for a suspended run and an
+asynchronous extension stand.
+
+Declared as no part of this decision: what the drive did not cover - a Redis Cluster with replicas through a
+failover, both engines on a Cluster, a Redis that asks for a credential or TLS, an outage long enough for the
+subscriber's delay to reach its ceiling, packages of a realistic size and a store of many sets, and load. And one
+follow-up of the drive that is not ruled: a record removed in the store by hand leaves the set's package and its
+ownership entries there, and a sync does not clear them, since the two scripts are the only writers the design
+knows.
+
 ## ADR-0041 — The event loop never waits for a route: each service route's messaging is independent, on its own mailbox, dispatch thread and file FIFO {#adr-0041}
 **Status:** Accepted · **Date:** 2026-12-10 · **Serves:** vision-mercury-composable · **Formalizes:** event-loop-never-waits-for-a-route · **Supersedes:** [ADR-0024](ARCHIVE.md#adr-0024)
 <!-- id: adr-0041 | status: accepted | supersedes: adr-0024 -->
@@ -355,8 +490,8 @@ writer's single instance, designed in the spec's section 21.2, is not built.
 ---
 
 ## ADR-0038 — Hot deploy and undeploy of graph sets: a certified set uploaded to a running engine, registered through the gate on every instance on demand through its own record, and removed by name {#adr-0038}
-**Status:** Accepted · **Date:** 2026-11-25 · **Serves:** vision-mercury-composable · **Formalizes:** hot-deploy-set-record-on-demand · **Amends:** [ADR-0011](#adr-0011) · **Extends:** [ADR-0027](#adr-0027)
-<!-- id: adr-0038 | status: accepted -->
+**Status:** Accepted (amended by [ADR-0042](#adr-0042), 2026-12-18: the folder mode stays in force as written, with one switch, `graph.hot.deploy`, in place of two and the throttle key renamed `graph.hot.throttle`; a second mode, `graph.hot.store=redis`, holds the sets in a deployment store, where the store's record is the allowlist and the revision marker, instances converge by an announcement and a reconcile and not on demand, a missing record does not remove a set by itself, and the request path reads nothing; the folder is recommended for local development and tests and the store for production) · **Date:** 2026-11-25 · **Serves:** vision-mercury-composable · **Formalizes:** hot-deploy-set-record-on-demand · **Amends:** [ADR-0011](#adr-0011) · **Extends:** [ADR-0027](#adr-0027)
+<!-- id: adr-0038 | status: accepted | amended-by: adr-0042 -->
 
 **Abstract.** A graph set can be deployed to a **running** engine and removed by name, with no restart and no rebuild,
 under two switches that default to off. `POST /api/graph-set/deploy` takes the canonical `.pack` (ADR-0026, ADR-0027),
@@ -1811,8 +1946,8 @@ at-most-once actor-step guarantee).
 ---
 
 ## ADR-0011 — CompileGraph is the mandatory deployment gate for graph models (CompileFlows parity) {#adr-0011}
-**Status:** Accepted (amended by [ADR-0038](#adr-0038), 2026-11-25: deployment stays explicit and gated but is no longer restart-scoped for a graph set uploaded under `graph.hot.deploy`, and a set may register at first use on an instance that did not receive the upload, still only through its record and the gate; hot-dropping a file still does nothing, and compiled-or-404 stands) · **Date:** 2026-07-29T19:03:28.000Z · **Serves:** vision-mercury-composable · **Formalizes:** compilegraph-mandatory-gate
-<!-- id: adr-0011 | status: accepted | amended-by: adr-0038 -->
+**Status:** Accepted (amended by [ADR-0038](#adr-0038), 2026-11-25: deployment stays explicit and gated but is no longer restart-scoped for a graph set uploaded under `graph.hot.deploy`, and a set may register at first use on an instance that did not receive the upload, still only through its record and the gate; hot-dropping a file still does nothing, and compiled-or-404 stands; and by [ADR-0042](#adr-0042), 2026-12-18: one narrow exception to compiled-or-404 - with a deployment store, an instance that has not yet read its store answers 503 and not 404 for an unknown graph id) · **Date:** 2026-07-29T19:03:28.000Z · **Serves:** vision-mercury-composable · **Formalizes:** compilegraph-mandatory-gate
+<!-- id: adr-0011 | status: accepted | amended-by: adr-0038, adr-0042 -->
 
 **Abstract.** A deployed graph model is executable at `POST /api/graph/{graph-id}` **only**
 when it is listed in the graph manifest (`graph.model.automation`) **and** passes the

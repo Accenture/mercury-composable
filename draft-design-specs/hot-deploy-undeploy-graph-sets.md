@@ -756,6 +756,8 @@ on-demand direction that became D13. The questions stay as asked, with the answe
 one sitting. Raised as RFC-0021 in `docs/arch-decisions/RFC.md`; the work item is the open thread
 `hot-deploy-redis-store`. All thirteen questions of 9.13 are answered as proposed. Nothing is built but the fix of
 question 13, which goes ahead as a change of its own. Promoted, it would amend ADR-0038 (9.12).
+**Promoted 2026-12-18: ADR-0042,** after the build in both engines and the live drive (9.14). ADR-0038 and ADR-0011
+are marked amended. The text of this section is the design as it was ruled; the ADR is the decision.
 **Grounding:** the live tree at `44819e945` (2026-12-17). Sections 1 to 8 above are unchanged.
 
 ### 9.1 The direction, and why it fits
@@ -1152,7 +1154,7 @@ asked, and the proposal's answer to it is the ruling; every "(proposed, Qn)" in 
 | WP4 | Docs: the configuration reference, the AI agent guide's section with the declarations of 9.11, the actuator guide's health function, the claims, CHANGELOG Unreleased with the upgrade note of 9.8. | `python3 scripts/check-doc-canon.py`; the AI contract provider's tests |
 | WP5 | The Rust twin. | the twin tests of WP1 and WP2 |
 | WP6 | The live drive, controls first: the released version on a shared folder as the control; then a pod stopped and started with an empty folder; a start with Redis down (503 for an unknown id, the bundled graphs served, the health function); Redis stopped while pods run and its recovery; a `delete` published while one pod's subscription is cut, then `sync`; an emptied store, the pods still serving, then `sync`; the Java and the Rust engine on one store; one run against a Redis Cluster for the script. | the record under `docs/test-reports/` |
-| WP7 | Promotion: the ADR, ADR-0038 marked amended, the register entry marked promoted. | the maintainer's acceptance |
+| WP7 | Promotion: the ADR, ADR-0038 marked amended, the register entry marked promoted. **Done 2026-12-18: ADR-0042.** | the maintainer's acceptance |
 
 **WP1 in two parts (2026-12-18, at the start of the build).** The seam goes first and changes nothing an
 installation sees: `DeploymentStore`, the procedures of 9.5 over it, the event of 9.4, the 503 of 9.6, and the
@@ -1274,6 +1276,14 @@ by #753. One follow-up is declared in the record and not changed: a record remov
 the set's package and its ownership entries there, a sync does not clear them, and another set that holds one of
 those graph ids is refused until the set is deployed again and undeployed. **The plan's live drive is complete;
 left is WP7,** the promotion, on the maintainer's acceptance.
+
+**WP7, the promotion (2026-12-18).** On the maintainer's word ("Please promote RFC-0021 as ADR"): ADR-0042 in the
+ledger, ADR-0038 marked amended and ADR-0011 marked with its one exception, the register entry marked promoted,
+and the live drive's report packaged with the contract snapshot, since the ledger links to it. **The recommendation
+stated with it (the maintainer, the same day):** the folder is for local development and tests; the deployment
+store is for production, since it follows the cloud-native principle that a pod's local storage is ephemeral and
+needs no network file system and no shared persistent volume. The guides, the two READMEs and the scripts' README
+say so. Not ruled: the follow-up on a record removed by hand.
 
 ### 9.15 References for this round
 

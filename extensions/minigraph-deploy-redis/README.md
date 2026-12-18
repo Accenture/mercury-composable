@@ -1,8 +1,12 @@
 # minigraph-deploy-redis
 
-The Redis **deployment store** for the hot deployment of graph sets (RFC-0021): the sets a running engine
-serves are held in Redis, in place of a hot folder that every instance of the application mounts. An instance's
-local folder becomes its own working copy, and its file system can be ephemeral.
+The Redis **deployment store** for the hot deployment of graph sets (RFC-0021, decided as ADR-0042): the sets a
+running engine serves are held in Redis, in place of a hot folder that every instance of the application mounts. An
+instance's local folder becomes its own working copy, and its file system can be ephemeral.
+
+**It is the recommended mode for production.** It follows the cloud-native principle that a pod's local storage is
+ephemeral, and the installation needs no network file system and no shared persistent volume. The engine's own
+folder mode, the default, is for local development and for tests.
 
 It is elective. With the jar on the classpath of a graph application, one key selects it:
 
