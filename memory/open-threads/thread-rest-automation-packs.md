@@ -10,4 +10,4 @@
   - origin: 2026-11-24-235243; close 2026-12-11-034349
   → proposal: RFC-0018
   → serves: vision-mercury-composable
-  <!-- id: rest-automation-packs | created: 2026-11-24 | last_used: 2026-12-11 | uses: 5 | tier: active | origin: 2026-11-24-235243 -->
+  <!-- id: rest-automation-packs | created: 2026-11-24 | last_used: 2026-12-11 | uses: 5 | tier: archive-candidate | origin: 2026-11-24-235243 -->

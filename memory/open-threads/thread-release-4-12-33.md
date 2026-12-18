@@ -7,4 +7,4 @@
   preparation searches for what the release itself makes false, and puts it to the maintainer before the cut.
   - origin: 2026-12-11-042647
   → serves: vision-mercury-composable
-  <!-- id: release-4-12-33 | created: 2026-12-11 | last_used: 2026-12-11 | uses: 1 | tier: working | origin: 2026-12-11-042647 -->
+  <!-- id: release-4-12-33 | created: 2026-12-11 | last_used: 2026-12-11 | uses: 1 | tier: archive-candidate | origin: 2026-12-11-042647 -->

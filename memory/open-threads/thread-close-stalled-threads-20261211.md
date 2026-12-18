@@ -5,4 +5,4 @@
   re-affirmed and stay open, for the reasons put to him with the question: the published schema page has no
   line on a single call, and the entries' defaults were never ruled. Every listed thread dispositioned.
   origin: 2026-12-11-033207; close 2026-12-11-034349.
-  <!-- id: close-stalled-threads-20261211 | created: 2026-12-11 | last_used: 2026-12-11 | uses: 2 | tier: active | origin: 2026-12-11-033207 -->
+  <!-- id: close-stalled-threads-20261211 | created: 2026-12-11 | last_used: 2026-12-11 | uses: 2 | tier: archive-candidate | origin: 2026-12-11-033207 -->

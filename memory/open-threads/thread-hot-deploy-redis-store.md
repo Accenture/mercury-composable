@@ -1,6 +1,6 @@
 - [ ] **Hot deployment without a shared volume - graph sets held in Redis and announced over Redis pub/sub, each
-  pod's folder ephemeral (RFC-0021, raised 2026-12-17 on the maintainer's word, "Raise RFC-0021", in the pull
-  request that adds this thread, opened on his word, "Open the RFC PR").** A second mode of hot
+  pod's folder ephemeral (RFC-0021, on `main` since #744, MERGED 2026-12-18, squash `1a1a1f57c`; raised
+  2026-12-17 on the maintainer's word, "Raise RFC-0021").** A second mode of hot
   deployment beside ADR-0038's folder mode, for an installation whose pods share the hot folder through a network
   file system today. The design record is section 9 (round 6) of
   `draft-design-specs/hot-deploy-undeploy-graph-sets.md`; accepted, it amends ADR-0038 and does not supersede it.
@@ -41,11 +41,12 @@
     commit script with a 409; the Rust twin in the same sprint; and the released throttle key renamed
     `graph.hot.throttle`, with an ERROR at start-up for a switch that reads as a map, fixed ahead of the build
     as a change of its own, in both engines.
-  - **Left:** the merge of the entry's pull request; the fix of the released throttle
-    key in the Java engine, raised on his word ("Fix it now") as #743, open, and its Rust twin, not begun; the
+  - **Left:** the fix of the released throttle
+    key in the Java engine, raised on his word ("Fix it now") as #743, open, and its Rust twin, begun on his word ("the parameter name fix also applies to the
+    Rust twin"); the
     build in both engines
     (WP1 to WP5); the live drive with its controls first (WP6), which includes the one thing not verified here, the
     commit script with its `PUBLISH` on a Redis Cluster; then promotion.
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-17 | uses: 1 | tier: working | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 2 | tier: working | origin: 2026-12-17-235844 -->

@@ -8,4 +8,4 @@
   **Lesson:** a bound that makes a shared stage wait moves the backlog and bounds nothing; the acknowledgement
   paces a sender that waits for it.
   - origin: 2026-12-10-222859; close 2026-12-11-032444
-  <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 5 | tier: active | origin: 2026-12-10-222859 -->
+  <!-- id: route-flow-control-and-bulk-publish | created: 2026-12-10 | last_used: 2026-12-11 | uses: 5 | tier: archive-candidate | origin: 2026-12-10-222859 -->
