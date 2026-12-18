@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -70,6 +71,29 @@ class RedisDeploymentStoreTest extends RedisDeployTestBase {
         @Override
         public void event(String op, String set, String origin) {
             events.add(op + " " + set + " " + origin);
+        }
+    }
+
+    /**
+     * A target whose every reconcile waits until the test lets it end.
+     */
+    private static final class Held implements DeploymentSubscriber.Target {
+        private final AtomicInteger entered = new AtomicInteger();
+        private final Semaphore end = new Semaphore(0);
+
+        @Override
+        public void reconcile() {
+            entered.incrementAndGet();
+            try {
+                end.acquire();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        @Override
+        public void event(String op, String set, String origin) {
+            // the test that holds a reconcile publishes no event
         }
     }
 
@@ -258,6 +282,39 @@ class RedisDeploymentStoreTest extends RedisDeployTestBase {
         subscriber.resubscribe(true);
         await("the second reconcile", () -> recorder.reconciles.get() == 2 && subscriber.isReconciled());
         assertEquals(4, recorder.events.size(), "the event published while the channel was left is not delivered");
+    }
+
+    @Test
+    void aReconcileThatEndsAfterItsSubscriptionWasLostChangesNothing() throws Exception {
+        var held = new Held();
+        var other = storeOf(namespace, "pod-b");
+        opened.add(other);
+        var subscriber = new DeploymentSubscriber(other, held);
+        opened.add(subscriber);
+        subscriber.start();
+        await("the reconcile of the first subscription", () -> held.entered.get() == 1);
+        // the channel is left while that reconcile runs: the instance is not subscribed, and says why
+        subscriber.resubscribe(false);
+        await("the subscription to end", () -> !subscriber.isSubscribed());
+        assertEquals("not subscribed to " + other.describe() + " - left the channel", subscriber.problem());
+        // it is joined again, so a second reconcile waits behind the first, which now ends
+        subscriber.resubscribe(true);
+        await("the second subscription", subscriber::isSubscribed);
+        held.end.release();
+        await("the reconcile of the second subscription", () -> held.entered.get() == 2);
+        // the first reconcile followed a subscription that is gone, so it changed nothing: the instance is
+        // not reconciled until the reconcile of the live subscription has finished, and it still says why
+        assertFalse(subscriber.isReconciled());
+        assertEquals("subscribed to " + other.describe() + ", and the reconcile that follows is not finished",
+                subscriber.problem());
+        held.end.release();
+        await("the second reconcile to end", subscriber::isReconciled);
+        assertNull(subscriber.problem());
+        // a subscriber that is closed is not subscribed, and says so
+        subscriber.close();
+        assertFalse(subscriber.isSubscribed());
+        assertEquals("not subscribed to " + other.describe() + " - the subscription is closed",
+                subscriber.problem());
     }
 
     @Test
