@@ -109,16 +109,20 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-18 | through 2026-12-18-012805.md (the maintainer's word, "run memory reviews", and
-  cadence: 14 sessions since 2026-12-11-033207. 3 faded facts archived after the commit and log checks found no
-  undeclared use: `fan-out-first-failure-decides`, `conv-yaml-1-2-2` and
-  `ask-person-engine-waits-pack-delivers`, whose decision is ADR-0039; 1 kept after a declaration gap,
-  [[conv-artifacts-state-their-own-license]], which the bundle rebuild of the same day relied on; 4 completed
-  threads swept; invariants due - 52 sessions against a cadence of 40 - and the gate
-  [[reverify-invariants-20261218]] raised; the stalled-thread gate raised,
-  [[close-stalled-threads-20261218]], for [[docs-tracks-converging]] (52 sessions); no new contradiction,
-  [[lab-poms-scanned-by-snyk]] still waits for a ruling. Live facts 62 -> 57; continuity 1,024 -> 959 lines.
-  Smoke test not run.)
+- **last_review:** 2026-12-18 | through 2026-12-18-165459.md (cadence: 10 sessions since
+  2026-12-18-012805, every one of them the work on RFC-0021. 3 faded facts archived after the commit and log
+  checks found no undeclared use: `flow-timeout-above-task-timeout`, `event-loop-never-waits-for-a-route`,
+  whose decision is ADR-0041, and `kafka-notification-answers-for-itself`; 4 completed threads swept; the
+  archive index now carries the ADR number of every archived fact that a ledger entry formalizes, 22 lines,
+  written by hand since the helper reads a link form this ledger does not use; invariants not due again, the
+  gate [[reverify-invariants-20261218]] still open; `pack-interceptor-answer-trace-context` (41 sessions)
+  added to the open gate [[close-stalled-threads-20261218]] beside [[docs-tracks-converging]] (62); no new
+  contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling. Live facts 57 -> 50; continuity
+  960 -> 869 lines. Smoke test not run.)
+  Prior: 2026-12-18 | through 2026-12-18-012805.md (on the maintainer's word and cadence: 3 faded facts
+  archived, 1 kept after a declaration gap, 4 completed threads swept, the invariant gate
+  [[reverify-invariants-20261218]] and the stalled-thread gate [[close-stalled-threads-20261218]] raised;
+  live facts 62 -> 57; lines 1,024 -> 959).
   Prior: 2026-12-11 | through 2026-12-11-033207.md (8 faded facts archived, none a declaration gap, 5 completed
   threads swept, the stalled-thread gate raised and closed the same day - one thread closed, two re-affirmed;
   lines 1,085 -> 934).
@@ -376,101 +380,6 @@
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
   <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-18 | uses: 5 | tier: active | origin: 2026-12-06-171610 -->
-
-- **A flow's timeout is larger than the timeout of the task that waits for it (the maintainer, 2026-12-01; #705,
-  squash `3434c6be6`, and the Rust twin mercury #439, merge `575a9800`, both MERGED the same day).** `graph.extension` gave a synchronous target's flow exactly the deadline the node
-  waited for the answer, so two timers of one value raced: the node's wait (`Timeout for N ms`) against the
-  target's flow (`Flow timeout for N ms`), both a 408, the message decided by a few milliseconds of scheduling.
-  CI on `main` failed `ForEachFailureTest` on it once, on a commit that changed memory files only. The target's
-  flow now runs under the node's deadline plus `TARGET_MARGIN_MS` - one second, the size of the HTTP client's
-  grace over `x-ttl` - for a single call and for each `for_each` element; the node's wait always expires first,
-  and the target's run ends by its own timeout a second later. **How to apply:** when one party waits for another
-  under a deadline, the waited-for party's own timeout is the larger one, by a margin that scheduling cannot
-  close, never the same value; a test that asserts a timeout's message tests which timer fires, so pin the
-  relation - here the target answers with the `model.ttl` its flow runs under - and not a race's usual outcome;
-  a failure on a commit that cannot have caused it is a race until shown otherwise. Not changed: the asynchronous
-  path, whose wait is already the target's TTL plus its own margin, and the API fetcher's `x-ttl`, which another
-  Mercury application's ingress takes as its own timeout.
-  <!-- id: flow-timeout-above-task-timeout | created: 2026-12-01 | last_used: 2026-12-10 | uses: 3 | tier: archive-candidate | origin: 2026-12-01-023831 -->
-
-- **The event loop never waits for a route: each service route's messaging is independent, and flow control is
-  a route's choice made at the sender (ADR-0041, the maintainer, 2026-12-10, after a field report; it
-  supersedes ADR-0024).** A route has a mailbox without a limit, a dispatch virtual thread and a file FIFO of its
-  own (the FIFO and the single dispatch mode are ADR-0024's, unchanged); the Vert.x consumer hands the event over
-  and returns. **Why:** the routes an application registers at start-up share ONE event-loop thread
-  (`VertxImpl.stickyEventLoop` picks the loop by the registering thread's id) - its functions, the flow engine,
-  the actuator routes and `temporary.inbox` - the event bus queues a consumer's messages as tasks of that loop
-  without a limit, and a sender is not on the loop. So the bounded mailbox of 2026-07 (1,024, the loop waiting
-  when it was full) held every route, moved the backlog onto the loop's queue and slowed no sender. Measured with
-  300,000 events of 2 KB sent to a route of five 10 ms workers: another route's slowest answer was 2,158 ms at
-  1,024, 2,445 ms at 4,096 and 21 ms without a limit. `elastic.queue.dispatch.mailbox.size` is now the number of
-  waiting events above which a route logs a warning, once a minute at most. #726, squash `50aea4890`, MERGED
-  2026-12-10.
-  **How to apply:** nothing that runs on the event loop waits on a route's state; a bound that makes a shared
-  stage wait moves the backlog and bounds nothing, so back-pressure belongs where the sender is; an isolation
-  check sends an unbounded fire-and-forget burst and not only a fixed number in flight, which is why the check
-  of 2026-07-06 passed; the absence of Vert.x's blocked-thread warning rules nothing out; a test holds a route's
-  dispatch through the `ServiceQueue(ServiceDef, ElasticQueue)` seam and pins that another route is served.
-  **The mailbox stays (the maintainer, 2026-12-10: "We will keep the per-route mailbox for non-blocking
-  operation"),** after a measurement of two designs without it: deleted, the manager's step and the backlog go
-  back to the shared loop (1,254 ms, no heap saved), because Vert.x has no queue per consumer; with the step on
-  the sender's thread the heap falls from 1.1 GB to 160 MB and `send` waits on the disk.
-  **A limit per route that parks the sender is not built (the maintainer, 2026-12-11): the acknowledgement is
-  the flow control, for a sender that waits for it,** and the guides say so
-  ([[kafka-notification-answers-for-itself]]). The Rust engine keeps the setting as a capacity, where a full
-  mailbox suspends the sender's own task.
-  <!-- id: event-loop-never-waits-for-a-route | created: 2026-12-10 | last_used: 2026-12-11 | uses: 6 | tier: archive-candidate | supersedes: elastic-queue-file-store | origin: 2026-12-10-222859 -->
-
-- **`simple.kafka.notification` answers on delivery, for itself: its worker is free once the Kafka client has the
-  record (the maintainer, 2026-12-10: "Answer on delivery", and after the benchmark, "have answer-on-delivery as a
-  standard feature"; #727, squash `e87189feb`, MERGED 2026-12-11).** The function returned a `Mono` that ended on
-  the broker's acknowledgement, and a worker waits for a function's `Mono` only for an event with a reply address,
-  which every task of a flow has. So for a flow five workers published five records for each round of
-  acknowledgements, 727 records a second on an embedded broker, while a call without a reply address ran at the
-  Kafka client's speed and its failed delivery left no line, the `Mono` never being subscribed. The function is now
-  an event interceptor, the HTTP client's shape: it hands the record over, returns, and answers a caller that gave a
-  reply address from the client's delivery callback, an empty body or the failure as an error. The records in flight
-  are bounded by the client's buffer and not by the workers. Measured, records a second before and after: a burst
-  with a reply address 727 and 61,209; 64 awaited requests in flight 728 and 12,835; 500 in flight 725 and 55,439.
-  **A setting was built and removed the same day:** the maintainer asked for `kafka.publishing.answer.on.delivery`
-  "to balance delivery safety and publishing speed", read the code and the measurement, and ruled: "Based on the
-  benchmark, I suggest that we remove the ... parameter". With the answer at hand-over the three rows were 60,203,
-  40,998 and 51,352: faster only for a sender with few awaited requests in flight (my reading of the numbers, not
-  his words).
-  **How to apply:** a function that waits for something outside the engine - a broker, a peer - hands the work
-  over and answers from the callback, and never holds a worker for the wait. It captures on the worker thread
-  what the answer needs and cannot look up later: the `TraceInfo`, the start, and the observer's scope
-  (`InvocationObservers.current()`, detached before the hand-over, resumed for the answer, abandoned when the
-  function throws); it answers once, and it defers the trace record only for a call that is no request-response.
-  A throughput figure names the caller's shape - with or without a reply address, a burst or a window of awaited
-  requests - since one function measured 727 and 56,000 records a second by that alone. A setting that trades
-  safety for speed is measured in every caller's shape before it is kept: here the safe behaviour reached the
-  fast one's rate once the sender kept enough requests in flight, so the setting went. A line that is written
-  where a `Mono` fails is written only when someone subscribes: log in the callback. An annotation that decides
-  who answers is `@Inherited`.
-  **The HTTP client got the observer half the same way (2026-12-11, #729, squash `9dfc37523`, MERGED 2026-12-11),**
-  and two rules came out of it. An interceptor builds its answer as a worker does, the request's tags first and the
-  body after them: `EventEnvelope.setTags` replaces every tag, a body's own `optional` and `json` among them, and
-  without the request's tags the answer of a route in `invocation.observer.unlinked` has no caller's tag to keep. A
-  function that sends more than one event to its caller - a stream - passes every one through
-  `InvocationObservers.resume`: the continuation resumes once, so the first event is the answer and the rest are
-  sent as they were. An answer that is sent on the worker thread, while the function still runs, goes through
-  `InvocationObservers.reply` after the continuation is abandoned.
-  **Ruled 2026-12-11 and documented (#728, squash `ae79fe83e`, MERGED 2026-12-11):** five workers stay - 20 publish
-  about a seventh more for a burst and the same where a sender waits with few requests in flight; the producer is
-  tuned in its template, with the Kafka client's defaults as the recommended values and one exception, `linger.ms=0`
-  for a sender of one record at a time (143 records a second against 4,130; an inbound binding is such a sender),
-  while a burst is faster with the default 5; and the answer is the flow control - whoever waits for it is paced, a
-  `po.send` in a loop is not, and the engine gains no setting for it. The shipped templates stay as they are ("Docs
-  are enough"): an installation that tunes a setting supplies a template of its own.
-  **The Rust twin is mercury #454 (merge `16ba5ff2`, MERGED 2026-12-11).** There the function is no event
-  interceptor, since a Rust interceptor cannot build a worker's answer: it hands the wait for the delivery to its
-  worker as a future, `PostOffice::answer_later`, the Rust ledger's ADR-0020. The Rust producer template
-  differs from this repository's on the maintainer's word (mercury #456, merge `5a8c8a02`): idempotent, with a
-  publisher that replaces a producer which librdkafka has stopped, and `linger.ms: 0`. An idempotent librdkafka
-  producer stops for good on a sequence error, where the Java client continues, and with it `0` was the faster
-  setting for every sender that waits for its answers.
-  <!-- id: kafka-notification-answers-for-itself | created: 2026-12-10 | last_used: 2026-12-11 | uses: 5 | tier: archive-candidate | origin: 2026-12-10-233242 -->
 
 ## Conventions
 

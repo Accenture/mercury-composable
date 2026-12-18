@@ -88,7 +88,7 @@
 - field-trace-propagation-4-6-3-diagnosis — Field trace-propagation report on 4.6.3 diagnosed (2026-07-13): not a framework bug — — faded — 2026-Q3.md
 - release-4-8-2-shipped — Release 4.8.2 — SHIPPED 2026-07-12 (tag `v4.8.2` on `6c024311`; PRs #164-#166). Durable — faded — 2026-Q3.md
 - managed-cache-eviction-determinism — ManagedCache eviction: Java accepts + documents non-determinism; Rust is strict LRU — a — faded — 2026-Q3.md
-- registration-metadata-contract — Registration metadata is a cross-language contract; carriers are per-language idioms. — faded — 2026-Q3.md
+- registration-metadata-contract — Registration metadata is a cross-language contract; carriers are per-language idioms. (ADR-0009) — faded — 2026-Q3.md
 - thread-ops-tunable-instances — (feature — CLOSED 2026-07-26; both PRs merged: Java — completed thread swept (older than archive_window) — 2026-Q3.md
 - thread-annotation-macro-consistency — (feature — ARC COMPLETE 2026-07-26; P1 merged 2026-07-25 as Java PR #234 squash `265f295d`… — completed thread swept (older than archive_window) — 2026-Q3.md
 - thread-release-4-10-5 — (release — CLOSED 2026-07-24 same day) v4.10.5 security patch SHIPPED in lock-step — — completed thread swept (older than archive_window) — 2026-Q3.md
@@ -120,9 +120,9 @@
 - thread-kafka-kip848-auto — (feature — MERGED 2026-08-11 as — faded — 2026-Q3.md
 - thread-release-4-11-6 — (release — SHIPPED AND PUBLISHED 2026-08-10, both repos in lock-step at — faded — 2026-Q3.md
 - thread-release-4-11-5 — (release — SHIPPED 2026-08-09, both repos in lock-step at v4.11.5) v4.11.5 — — faded — 2026-Q3.md
-- thread-field-graph-scoped-state-and-error-context — (feature — COMPLETE ON BOTH ENGINES 2026-08-10, same day as the field review; — faded — 2026-Q3.md
+- thread-field-graph-scoped-state-and-error-context — (feature — COMPLETE ON BOTH ENGINES 2026-08-10, same day as the field review; (ADR-0013, ADR-0014) — faded — 2026-Q3.md
 - thread-field-review-rationalization — (field validation — CLOSED 2026-08-10: the review WENT WELL. The team demoed a — faded — 2026-Q3.md
-- thread-suspend-resume-rationalization — (design+feature — RATIFIED by Eric 2026-08-07 (R1-R7; R2 refined by Eric); — faded — 2026-Q3.md
+- thread-suspend-resume-rationalization — (design+feature — RATIFIED by Eric 2026-08-07 (R1-R7; R2 refined by Eric); (ADR-0012) — faded — 2026-Q3.md
 - thread-release-4-11-3 — (release — SHIPPED 2026-08-07, Java only — no Rust-ported surface touched; Rust — faded — 2026-Q3.md
 - thread-kafka-consumer-resilience — (field support — reported 2026-08-06 by a field member's code review; all three — faded — 2026-Q3.md
 - thread-redis-getdel-compat — (field support — COMPLETE ON BOTH ENGINES: Rust half shipped 2026-08-01 in — faded — 2026-Q3.md
@@ -140,9 +140,9 @@
 - thread-graph-task-model-staging — (feature+fix — COMPLETE BOTH ENGINES 2026-08-08, shipped in v4.11.5: Java — faded (completed threads past archive_window 20) — 2026-Q3.md
 - thread-tutorial-14-decision — (feature — COMPLETE BOTH ENGINES 2026-08-07: Java — faded (completed threads past archive_window 20) — 2026-Q3.md
 - thread-release-4-11-2 — (release — SHIPPED 2026-08-03, Java-only) v4.11.2 — the field lz4-CVE security — faded — 2026-Q3.md
-- graph-suspend-resume-design — Graph workflow suspension: short runs + external state store, encapsulated in skills — faded — not referenced in over archive_window (20) sessions — 2026-Q3.md
+- graph-suspend-resume-design — Graph workflow suspension: short runs + external state store, encapsulated in skills — faded (ADR-0010) — not referenced in over archive_window (20) sessions — 2026-Q3.md
 - ot-progressive-rendering-v4120 — (release+feature — v4.12.0 SHIPPED AND PUBLISHED 2026-08-30, all four repos: — faded — not referenced in over archive_window (20) sessions — 2026-Q3.md
-- thread-ai-contract-provider — (feature — MERGED 2026-08-21, shipped in v4.11.10: — faded — not referenced in over archive_window (20) sessions — 2026-Q3.md
+- thread-ai-contract-provider — (feature — MERGED 2026-08-21, shipped in v4.11.10: — faded (ADR-0015) — not referenced in over archive_window (20) sessions — 2026-Q3.md
 - thread-field-scan-remediation-20260825 — (field support — MERGED 2026-08-25/26: — faded — not referenced in over archive_window (20) sessions — 2026-Q3.md
 - thread-sonar-4-11-x-field-round-3 — (field support — round-3 fixes MERGED 2026-08-07: — faded — not referenced in over archive_window (20) sessions — 2026-Q3.md
 - route-pool-registration-design — Route pools are a first-class platform registration (ADR-0020; Eric ratified D1–D10 — faded — not referenced in over archive_window (20) sessions — 2026-Q3.md
@@ -154,7 +154,7 @@
 - ot-agent-orchestration-e0 — (feature — SHIPPED 2026-09-01, three repos, merges verified: Java — faded (completed threads past archive_window: sslu 30, 28, 32 > 20) — 2026-Q3.md
 - ot-json-plugin — `json` simple plugin — land the PR pair (Java + Rust lock-step). DONE 2026-09-02: — faded (completed threads past archive_window: sslu 30, 28, 32 > 20) — 2026-Q3.md
 - thread-polyglot-initiative — (feature — INITIATIVE COMPLETE 2026-09-01: P1–P5 all done. P5 publication: — faded (completed threads past archive_window: sslu 30, 28, 32 > 20) — 2026-Q3.md
-- polyglot-event-over-http-design — Polyglot functions = Event-over-HTTP wrappers, NOT subprocesses (Eric's design; D0–D8 — faded — not referenced in over archive_window (20) sessions (sslu 31) — 2026-Q3.md
+- polyglot-event-over-http-design — Polyglot functions = Event-over-HTTP wrappers, NOT subprocesses (Eric's design; D0–D8 — faded (ADR-0016) — not referenced in over archive_window (20) sessions (sslu 31) — 2026-Q3.md
 - conv-no-streamable-http-claim — Positioning rule: do NOT claim the "Streamable HTTP" protocol until an MCP — faded — not referenced in over archive_window (20) sessions (sslu 31) — 2026-Q3.md
 - ot-reverify-invariants-20260904 — (invariant re-verification — DONE 2026-09-04) All 15 never-decay facts re-confirmed by — completed thread past archive_window (sslu 34); invariants all confirmed 2026-09-04 — 2026-Q3.md
 - jackson-dual-lane-coexistence — Jackson runs as two coexisting lanes (established at the 2026-09-04 field Snyk — faded — 2026-Q3.md
@@ -162,7 +162,7 @@
 - graphjs-phase-out-direction — graph.js is FORMALLY DEPRECATED (Eric, 2026-09-02; ADR-0022) — backward compatibility — faded — 2026-Q3.md
 - bp-polyglot-functions — (blueprint) Polyglot function execution — GAP CLOSED (Eric, 2026-09-07). python/node — faded — 2026-Q3.md
 - ot-agent-memory-attribution-locators — (docs) agent-memory locators — DONE 2026-09-10. agent-memory joined the Mercury family — completed; swept after archive_window (21 sessions since last use) — 2026-Q3.md
-- compilegraph-mandatory-gate — CompileGraph is the MANDATORY deployment gate for graph models — CompileFlows parity — faded — 2026-Q3.md
+- compilegraph-mandatory-gate — CompileGraph is the MANDATORY deployment gate for graph models — CompileFlows parity (ADR-0011) — faded — 2026-Q3.md
 - ot-reverify-invariants-20260911 — Re-verify invariants — CONFIRMED (Eric, 2026-09-11). All 18 core facts + the — faded — 2026-Q3.md
 - ot-simple-plugin-gate-body-scan — Simple-plugin allowlist gate: method bodies scanned — SHIPPED. PR #358 (squash — faded — 2026-Q3.md
 - ot-three-layer-starter-templates — First-class starter templates for the three layers — SHIPPED. Java PR #357 — faded — 2026-Q3.md
@@ -177,7 +177,7 @@
 - thread-minimalist-kafka-protobuf-revival — (backlog → CLOSED 2026-09-16, Eric — dormant, demand-triggered) Reintroduce Protobuf — completed and faded (sslu 114-189); closed in the 2026-09-16 stale-thread audit, narrative in each origin log — 2026-Q3.md
 - thread-redis-kafka-rpc — (next iteration → DONE, closed 2026-09-16 on a stale-record flag from Copilot) Cross-pod — completed and faded (sslu 114-189); closed in the 2026-09-16 stale-thread audit, narrative in each origin log — 2026-Q3.md
 - ot-redis-client-separation — (docs — shipped 2026-09-16 in v4.12.10) sync-over-async and distributed-cache should use — faded — 2026-Q3.md
-- elastic-queue-file-store — The elastic queue spills to a dependency-free file FIFO, and that choice sets the dispatch… — faded — 2026-Q3.md
+- elastic-queue-file-store — The elastic queue spills to a dependency-free file FIFO, and that choice sets the dispatch… (ADR-0024) — faded — 2026-Q3.md
 - thread-elastic-queue-bdb-to-file — (complete — P4 landed 2026-09-16 in v4.12.10) Replace ElasticQueue's Berkeley DB spill tie… — faded — 2026-Q3.md
 - thread-elastic-queue-docs-adr — (complete — 2026-09-16, with P4) Docs sync + ADR for the ElasticQueue file store / off-loo… — faded — 2026-Q3.md
 - ot-reverify-invariants-20260916 — Re-verify invariants (2026-09-16, complete — Eric walked the 17+1 set against live-tree — faded — 2026-Q3.md
@@ -236,7 +236,7 @@
 - mapping-source-verbatim-substitution — A mapping source inserts its `{namespace.key}` values verbatim, never quoted; a JSONPath f… — faded — 2026-Q4.md
 - graph-manifest-list-later-wins — `graph.model.automation` accepts a comma-separated list of manifests, and the later manife… — faded — 2026-Q4.md
 - msgpack-nesting-limit-64 — A MsgPack payload may nest at most 64 maps and lists in both engines, the outermost contai… — faded — 2026-Q4.md
-- minimalist-msgpack-codec — A zero-dependency MessagePack codec of this repository, `system/minimalist-msgpack`, repla… — faded — 2026-Q4.md
+- minimalist-msgpack-codec — A zero-dependency MessagePack codec of this repository, `system/minimalist-msgpack`, repla… (ADR-0028) — faded — 2026-Q4.md
 - msgpack-hostile-header-vectors — One shared hostile-header vector file pins the MsgPack decoders of both engines (Eric's as… — faded — 2026-Q4.md
 - conv-boot-managed-version-overrides — Under the Spring Boot parent, a bump of a Boot-managed library goes through Boot's version… — faded — 2026-Q4.md
 - conv-tests-remove-temp-files — Unit tests remove the temporary files they write when they complete, and that is verified… — faded — 2026-Q4.md
@@ -248,7 +248,7 @@
 - test-temp-file-housekeeping — Unit tests leave no temporary files behind (Eric, 2026-10-06) - DONE: #516 squash `fd02ca6… — faded — 2026-Q4.md
 - playground-three-step-run-controls — The Playground's dry-run lifecycle is three explicit steps - Instantiate, Upload (optional… — faded — 2026-Q4.md
 - playground-file-import-download — A graph file becomes the session draft through `POST /api/graph/import/{id}`, which travel… — faded — 2026-Q4.md
-- graph-set-pack-and-deploy — A graph set is one or more graphs in a canonical `<set>.pack`, checked by the gate when pa… — faded — 2026-Q4.md
+- graph-set-pack-and-deploy — A graph set is one or more graphs in a canonical `<set>.pack`, checked by the gate when pa… (ADR-0027) — faded — 2026-Q4.md
 - close-stalled-threads-20261009 — Close stalled threads (due) — CLOSED 2026-10-09: bp-agent-orchestration (46 sessions) — Er… — completed thread swept (older than archive_window) — 2026-Q4.md
 - graph-contract-schema — The graph contract (RFC-0007) — CLOSED 2026-10-09 at the promotion to ADR-0029 (PR #537 sq… — completed thread swept (older than archive_window) — 2026-Q4.md
 - reverify-invariants-20261009 — Re-verify invariants (due) — WALKED 2026-10-09 (Eric): the 19 `core` facts and the Vision… — completed thread swept (older than archive_window) — 2026-Q4.md
@@ -258,25 +258,25 @@
 - release-4-12-23 — Release v4.12.23 — SHIPPED 2026-10-11: the API playground and `f:rangeLookup` on both engi… — completed thread swept (older than archive_window) — 2026-Q4.md
 - static-decision-table-is-graph-data — A static decision table is GRAPH DATA — a skill-less node's properties, handed whole to a… — faded — 2026-Q4.md
 - graph-math-typed-arithmetic — graph.math is typed and finite: a boolean is never a number, an unknown function and an ov… — faded — 2026-Q4.md
-- canonical-packager-wire-contract — A deterministic MsgPack packager: keys sorted by UTF-8 bytes at every depth, `{manifest, m… — faded — 2026-Q4.md
-- graph-contract-by-declaration — A graph carries its contract as a `schema` on the root and end nodes, the engine discovers… — faded — 2026-Q4.md
-- scheduler-active-environment-store — The mini-scheduler runs its jobs in one site of an active-active deployment, and the activ… — faded — 2026-Q4.md
+- canonical-packager-wire-contract — A deterministic MsgPack packager: keys sorted by UTF-8 bytes at every depth, `{manifest, m… (ADR-0026) — faded — 2026-Q4.md
+- graph-contract-by-declaration — A graph carries its contract as a `schema` on the root and end nodes, the engine discovers… (ADR-0029) — faded — 2026-Q4.md
+- scheduler-active-environment-store — The mini-scheduler runs its jobs in one site of an active-active deployment, and the activ… (ADR-0030) — faded — 2026-Q4.md
 - llm-helper-certification-java — The LLM helper is not engine code: it is a Claude-only function host in the Python and Nod… — faded — 2026-Q4.md
 - pg-single-connection-is-serial — PostgreSQL runs one statement at a time per connection, so "parallel inserts on a single c… — faded — 2026-Q4.md
 - snyk-retired-manifest-placeholders — Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team + — faded — 2026-Q4.md — REACTIVATED 2026-10-23, back in continuity.md (the lab kept out of the root reactor)
 - release-4-12-24 — Release v4.12.24 — SHIPPED 2026-10-12: the Guava resolution the field's Snyk gate rejected… — faded — 2026-Q4.md
 - release-4-12-25 — Release v4.12.25 — SHIPPED 2026-10-13 (Java only): the field's Sonar findings on 4.12.24 c… — faded — 2026-Q4.md
-- decimal-statement-exact-arithmetic — Exact decimal arithmetic is a `DECIMAL:` statement in `graph.math` — the high-precision `C… — faded — 2026-Q4.md
+- decimal-statement-exact-arithmetic — Exact decimal arithmetic is a `DECIMAL:` statement in `graph.math` — the high-precision `C… (ADR-0025) — faded — 2026-Q4.md
 - playground-graph-image-png-only — The Playground's graph image export is PNG only, rendered by `html-to-image` pinned at 1.1… — faded — 2026-Q4.md
 - close-stalled-threads-20261022 — Close stalled threads: `thread-doc-improvement-feedback-loop` (54 sessions) CLOSED by Eric… — completed thread swept (older than archive_window) — 2026-Q4.md
 - json-path-boot-bom-override — `json-path` resolved 2.10.0 in every consumer of platform-core, which declared 3.0.0 (the… — completed thread swept (older than archive_window) — 2026-Q4.md
 - minimalist-jsonpath — An in-house JSONPath engine to RFC 9535 replaces Jayway JsonPath (RFC-0010 → ADR-0031; ser… — completed thread swept (older than archive_window) — 2026-Q4.md
 - reverify-invariants-20261022 — Re-verify invariants: Eric walked the 19 `core` facts and the Vision (the 2026-09-17 two-t… — completed thread swept (older than archive_window) — 2026-Q4.md
 - thread-doc-improvement-feedback-loop — Doc-improvement feedback loop (2026-09-01; closed by Eric 2026-10-22 at the gate [[close-s… — completed thread swept (older than archive_window) — 2026-Q4.md
-- live-invocation-observers — Live invocation observers bracket every composable-function hop for an APM agent's code-le… — faded — 2026-Q4.md
+- live-invocation-observers — Live invocation observers bracket every composable-function hop for an APM agent's code-le… (ADR-0032) — faded — 2026-Q4.md
 - dynatrace-oneagent-field-experiment — Dynatrace OneAgent compatibility (→ RFC-0009 → ADR-0032; serves [[vision-mercury-composabl… — completed thread swept (older than archive_window) — 2026-Q4.md
 - companion-refusal-flag-rust-twin — The Rust engine's companion endpoint reads the engine's refusal flag (the twin of PR #586;… — completed thread swept (older than archive_window) — 2026-Q4.md
-- minimalist-jsonpath-rfc-9535 — JSONPath is RFC 9535 on both engines: Java's `minimalist-jsonpath` replaces Jayway JsonPat… — faded — 2026-Q4.md
+- minimalist-jsonpath-rfc-9535 — JSONPath is RFC 9535 on both engines: Java's `minimalist-jsonpath` replaces Jayway JsonPat… (ADR-0031) — faded — 2026-Q4.md
 - date-plugins-rust-twin — The Rust engine gains `f:addDays` and `f:daysBetween` (the twin of #591; closed 2026-10-24… — faded — 2026-Q4.md
 - minimalist-kafka-dlq-rulings — minimalist-kafka's dead-letter path: two rulings (raised and closed 2026-10-30, Eric's rul… — faded — 2026-Q4.md
 - minimalist-kafka-guide-rust-twin — The Rust port caught up with the minimalist-kafka guide gaps and the dead-letter key (done… — faded — 2026-Q4.md
@@ -302,20 +302,20 @@
 - reverify-invariants-20261104 — Re-verify invariants — COMPLETE 2026-11-13: Eric walked the 20 `core` facts and the Vision… — faded — 2026-Q4.md
 - playground-webapp-single-source — The Playground webapp has one source and two deploy targets, and the help pages are one co… — faded — 2026-Q4.md
 - pack-trace-records-engine-parity — The packs' trace records mirror the engines' callee and caller, so a span lineage is conti… — faded — 2026-Q4.md
-- decimal-result-precision-limit — A `DECIMAL` result carries at most a configured number of decimal places - the node's `pre… — faded — 2026-Q4.md
+- decimal-result-precision-limit — A `DECIMAL` result carries at most a configured number of decimal places - the node's `pre… (ADR-0034) — faded — 2026-Q4.md
 - help-edit-needs-bundle-release — A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10… — faded — 2026-Q4.md — REACTIVATED 2026-11-26, back in continuity.md (a help-page edit in the fan-out failure fix)
 - conv-config-key-not-value-and-parent — A configuration key is never both a value and the parent of other keys (2026-10-23). `Conf… — faded — 2026-Q4.md
 - conv-one-copy-of-shared-tooling — A tool that runs from the checkout lives once, in the starter template, and the examples p… — faded — 2026-Q4.md
 - conv-ports-adopt-java-release-number — Every port adopts the JAVA release number on catch-up — no downstream repo runs its own ve… — faded — 2026-Q4.md
 - d-override-substitution — A `-D` runtime override's value is resolved with the same `${ENV_VAR:default}` substitutio… — faded — 2026-Q4.md
 - decimal-precision-rust-twin — The decimal-places limit on both engines (ADR-0034): the Rust twin and the bundle and help… — faded — 2026-Q4.md
-- agent-loop-tool-names-map-to-routes — The agent loop: `llm.run` in the engines maps tool names to routes; the model turn and the… — faded — 2026-Q4.md
+- agent-loop-tool-names-map-to-routes — The agent loop: `llm.run` in the engines maps tool names to routes; the model turn and the… (ADR-0033) — faded — 2026-Q4.md
 - graph-failed-resume-readvises — A graph that resumes an agent loop re-advises on a failed resume, because `graph.resume` c… — faded — 2026-Q4.md
 - agent-essential-tools — Essential built-in tools for agent loops (RFC-0013 → ADR-0036) - CLOSED 2026-11-18 (Eric:… — faded — 2026-Q4.md
-- scheduler-resolver-conditional-claim — The mini-scheduler's state resolver picks one instance with a conditional claim in `expire… — faded — 2026-Q4.md
+- scheduler-resolver-conditional-claim — The mini-scheduler's state resolver picks one instance with a conditional claim in `expire… (ADR-0037) — faded — 2026-Q4.md
 - transcript-audit-store — The transcript audit store (RFC-0012 → ADR-0035) - CLOSED 2026-11-17 (Eric, after the live… — completed thread, swept — 2026-Q4.md
 - conv-reentrantlock-not-synchronized — Use ReentrantLock, not synchronized, for locks while the build targets Java 21 (a blocked virtual thread pins its carrier inside synchronized; JEP 491 lifts that in JDK 24+) - left to fade on the maintainer's ruling of 2026-12-01; stack-language-java21 and the thread java25-baseline still name the rule — faded — 2026-Q4.md
-- hot-deploy-set-record-on-demand — Hot deployment of graph sets: a certified set uploaded to a running engine, registered thr… — faded — 2026-Q4.md
+- hot-deploy-set-record-on-demand — Hot deployment of graph sets: a certified set uploaded to a running engine, registered thr… (ADR-0038) — faded — 2026-Q4.md
 - compute-ternary-as-decimal — A `COMPUTE` with a ternary computes its branch's value, as a `DECIMAL` does — DONE 2026-11… — completed thread, swept — 2026-Q4.md
 - for-each-failure-masked — A failing element of a fan-out was masked by a later success - DONE 2026-11-27 on both eng… — completed thread, swept — 2026-Q4.md
 - hot-deploy-graph-sets — Hot deploy and undeploy of graph sets (RFC-0017 → ADR-0038; Eric's sprint of 2026-11-24, d… — completed thread, swept — 2026-Q4.md
@@ -335,9 +335,16 @@
 - math-text-value-one-value — A value rendered into a `graph.math` expression is one value where it lands, never more ex… — faded — 2026-Q4.md
 - agent-tools-built-or-bound — Essential tools for agent loops: built into the packs with published rows and sandboxes in… (ADR-0036) — faded — 2026-Q4.md
 - fan-out-first-failure-decides — A synchronous fan-out fails as one node: the first failing element in list order decides (… — faded — 2026-Q4.md
-- ask-person-engine-waits-pack-delivers — Ask a person: the engine waits and the language pack delivers and collects - one message e… — faded — 2026-Q4.md
+- ask-person-engine-waits-pack-delivers — Ask a person: the engine waits and the language pack delivers and collects - one message e… (ADR-0039) — faded — 2026-Q4.md
 - conv-yaml-1-2-2 — A YAML file is written to YAML 1.2.2, without the additional syntax of YAML 1.1; this engi… — faded — 2026-Q4.md
 - agent-loop-llm-run — The agent loop: `llm.run` in the engines, model turns and MCP bindings in the packs (RFC-0… — faded — 2026-Q4.md
 - ask-a-person-channel — Ask a person: an agent's question or approval carried to a person and the decision brought… — faded — 2026-Q4.md
 - close-stalled-threads-20261206 — Close stalled threads (due) — CLOSED 2026-12-06: agent-loop-llm-run (48 sessions), ask-a-p… — faded — 2026-Q4.md
 - log-credential-hardening — Credentials and personal data in the application log - the sprint of RFC-0019: CLOSED 2026… — faded — 2026-Q4.md
+- flow-timeout-above-task-timeout — A flow's timeout is larger than the timeout of the task that waits for it (the maintainer,… — faded — 2026-Q4.md
+- event-loop-never-waits-for-a-route — The event loop never waits for a route: each service route's messaging is independent, and… (ADR-0041) — faded — 2026-Q4.md
+- kafka-notification-answers-for-itself — `simple.kafka.notification` answers on delivery, for itself: its worker is free once the K… — faded — 2026-Q4.md
+- close-stalled-threads-20261211 — Close stalled threads (due) — CLOSED 2026-12-11: llm-chat-attachments (47 sessions), — faded — 2026-Q4.md
+- release-4-12-33 — Release v4.12.33 - RELEASED 2026-12-11 (UTC), in lock-step with Rust 4.12.33 and the langu… — faded — 2026-Q4.md
+- rest-automation-packs — REST automation in the language packs: `rest.yaml` as the router of a Python or Node appli… — faded — 2026-Q4.md
+- route-flow-control-and-bulk-publish — Bulk publishing through `simple.kafka.notification`, and flow control per route - CLOSED 2… — faded — 2026-Q4.md
