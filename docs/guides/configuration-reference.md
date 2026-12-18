@@ -39,6 +39,23 @@ values win** for overlapping keys (`application.yml` is merged last).
 >     port: 8100
 > ```
 
+## Naming a key: a value or other keys, never both {#key-names}
+
+Configuration names are hierarchical. The reader builds one tree from every file - the dotted names of a
+`.properties` file are set into the same nested structure as the keys of a YAML file - so a key holds a value or
+it holds other keys, never both. A key that is set *under* a key that holds a value replaces that value:
+
+| In a configuration file | What the application reads |
+|:---|:---|
+| `feature.x=true` | `feature.x` is `true` |
+| `feature.x=true` and `feature.x.limit=5` | `feature.x` is the group that holds `limit`; the value `true` is gone |
+
+Name the second key beside the first and not under it - `feature.x` and `feature.limit` - or give the first a
+name of its own inside the group, as `rest.server.ssl-enabled` stands beside `rest.server.ssl.cert` and
+`rest.server.ssl.key`. This holds for the keys of this page and for the keys an application adds. A JVM system
+property is read by its whole name before the files, so `-Dfeature.x.limit=5` does not replace a `feature.x` that
+a file sets; do not rely on that for a key a configuration file may also set.
+
 ## Writing a YAML file: YAML 1.2.2 {#yaml-1-2-2}
 
 Write every YAML file of an application - `application.yml`, `rest.yaml`, `flows.yaml`, a flow, and any
@@ -480,7 +497,7 @@ its record is deleted first and then its files — and `GET /api/graph-set/deplo
 may add and may remove: deploy off and undeploy on is a frozen release with an emergency exit. A bundled graph is never
 undeployed this way (404): removing one is a rebuild.
 
-### `graph.hot.deploy.throttle`
+### `graph.hot.throttle`
 
 | Type | Default |
 |------|---------|
@@ -490,6 +507,12 @@ The least time between two reads of one set's record on the lookup path. At the 
 lookup for a hot-deployed or unknown id (one small read; a manifest's graph pays nothing); on a volume where a metadata
 read is a network round trip and a hot-deployed graph is busy, a few hundred milliseconds bounds the cost, at the price
 of seeing another instance's change that much later.
+
+Named `graph.hot.deploy.throttle` through 4.12.33. That name lay under the `graph.hot.deploy` switch, so in a
+configuration file it replaced the switch's value and turned hot deploy off, with no line that said why
+([*Naming a key*](#key-names)). A key set under either switch is now reported at startup with an ERROR that names the
+switch and the key. The old name is still read where it never had that effect, as a system property
+(`-Dgraph.hot.deploy.throttle=...`), with a WARN.
 
 ### `graph.traversal.log`
 
