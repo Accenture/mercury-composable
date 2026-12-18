@@ -283,6 +283,17 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    the store; the 503 until the store is read; one owner of a graph id on every instance; and the health
    function. For the second of them `HotDeploymentConfigTest` now asserts the deploy and the list beside the
    undeploy.
+3. **The live drive of the deployment store on the Java engine is on record - the Java rows of RFC-0021's
+   sixth work package; no behaviour change.** `docs/test-reports/hot-deploy-store-live-drive.md`: the released
+   4.12.33 on a shared folder as the control, then two and three instances with folders of their own on a
+   standalone Redis 7.4 and on a Redis Cluster of three masters. Every scenario held in 38 steps: a store
+   seeded from a folder; the window after a deploy, 10 to 13 ms on one machine, where the control's instance
+   was right at its next request; an instance started with an empty folder, its sets loaded before its HTTP
+   server opened; a delete missed across a cut link and a sync; Redis stopped, replaced by an empty one, and
+   absent at a start; and on the Cluster the two instances subscribed on masters that do not hold the keys,
+   every event reaching them. Two of the drive's own checks were wrong and are reported as such. One follow-up
+   is declared and not changed: the instance's own ownership refusal names its working folder where the
+   store's names the store. Not on record yet: both engines on one store, which follows the Rust twin.
 
 ---
 ## Version 4.12.33, 12/10/2026

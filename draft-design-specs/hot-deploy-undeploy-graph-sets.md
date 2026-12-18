@@ -1252,6 +1252,17 @@ written with the first three work packages and gains the pointers to the two sec
 engine or of the extension; for the claim that the three entries answer 503 with one reason the configuration
 test asserts the deploy and the list beside the undeploy.
 
+**WP6, the Java rows (2026-12-18).** Driven on the Java engine and recorded in
+`docs/test-reports/hot-deploy-store-live-drive.md`: the released 4.12.33 on a shared folder as the control; a
+start from an empty folder; a start with Redis down; Redis stopped while instances run, and its recovery; a
+`delete` published while one instance's link is cut, then `sync`; a Redis that comes back empty, the instances
+still serving, then `sync`; and the script on a Redis Cluster of three masters, where the instances'
+subscriptions were on masters that do not hold the keys and every event reached them - which closes the run 9.3
+left open. Every scenario held. One follow-up is declared in the record: an instance that has heard of an
+owner refuses a second owner from its own registry, as in the folder mode, and its message names the
+instance's working folder where the store's names the store. **Left of this row: the Java and the Rust engine
+on one store,** which follows the twin; a cluster with replicas through a failover was not run.
+
 ### 9.15 References for this round
 
 - `system/minigraph-playground-engine/src/main/java/com/accenture/minigraph/start/HotDeployment.java` - `reconcile`, `check`, `deploy`, `undeploy`, `list`
