@@ -76,7 +76,8 @@ various REST endpoints.
 Redis - the sets' records and packages in two hashes, every change announced over Redis pub/sub - in place of
 a hot folder that every instance of the application mounts, so an instance's local file system can be
 ephemeral. It is elective: with the jar on the classpath, `graph.hot.store=redis` selects it, and without the
-key the engine keeps the folder.
+key the engine keeps the folder. It is the recommended mode for production, since a pod then needs no network
+file system and no shared persistent volume; the folder is for local development and for tests.
 
 See the module's own `README.md` and `graph.hot.store` in the
 [configuration reference](https://accenture.github.io/mercury-composable/guides/configuration-reference/).

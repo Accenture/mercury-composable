@@ -135,6 +135,7 @@
                     <include>test-reports/ask-a-person-live-drive.md</include>
                     <include>test-reports/event-over-http-interop.md</include>
                     <include>test-reports/hot-deploy-live-drive.md</include>
+                    <include>test-reports/hot-deploy-store-live-drive.md</include>
                     <include>test-reports/progressive-rendering-interop.md</include>
                     <include>test-reports/streaming-return-route-cross-pod.md</include>
                     <include>test-reports/otel-dynatrace-certification.md</include>
