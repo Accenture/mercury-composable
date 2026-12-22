@@ -1,8 +1,8 @@
 - [ ] **Ask a person, the protocol - the engine asks over a topic and is resumed through a signed link; gateways
   deliver, collect and record (RFC-0022, raised 2026-12-22 on the maintainer's word: "Please proceed to draft the
   specs in the "draft-design-specs" and a summary as RFC-0022"; the design record is
-  `draft-design-specs/ask-a-person-protocol.md`, round 1; nothing is built; raised the same day as #761, commit
-  `520369f0b` on the branch `docs/rfc-0022-ask-a-person-protocol`, OPEN).** The redesign of ADR-0039 after its use, to streamline and
+  `draft-design-specs/ask-a-person-protocol.md`, round 1; nothing is built; raised the same day as #761, squash
+  `1ac949126`, MERGED 2026-12-22, so the entry is on `main`).** The redesign of ADR-0039 after its use, to streamline and
   standardize it, from the maintainer's design note and architecture diagram of 2026-12-22. An elective engine
   extension `ask-person` holds three functions reached with `graph.task`: `ask.person` issues a signed token and
   publishes a question with the resume link to a topic, `ask.answer` verifies a reply on the graph's own endpoint and
@@ -23,10 +23,9 @@
     header. A refinement of `graph.resume` is the alternative put to the review.
   - **Left:** the maintainer's review of round 1 and his rulings on Q1 to Q8 (the gate, the packs' Kafka client,
     the scope of the packs' extension, a `comment` message type, the sample sign-in, the meaning of `ai` beside
-    `both`, the suspension's time to live, the retirement of ADR-0039's extensions); the merge of #761, which is
-    his; the build in the order of the spec's section 23; the sprint's two other proposals,
-    the LLM helper's transcript in PostgreSQL alone and the Playground UI built from modules, which are agreed in
-    scope and not raised.
+    `both`, the suspension's time to live, the retirement of ADR-0039's extensions); the build in the order of the spec's section 23; the sprint's two other proposals,
+    raised together as #762: [[transcript-single-store]] and [[playground-ui-modules]]. The second refines this
+    spec's section 12.5 for a call that the engine relays: the dashboard resolves the person itself.
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-22 | uses: 1 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-22 | uses: 2 | tier: working | origin: 2026-12-22-194741 -->

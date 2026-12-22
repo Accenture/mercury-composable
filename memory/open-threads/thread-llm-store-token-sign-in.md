@@ -25,4 +25,4 @@
     managed cluster, pinned on the client's settings and not driven; where a pack's design spec lives.
   → proposal: RFC-0020
   → serves: vision-mercury-composable
-  <!-- id: llm-store-token-sign-in | created: 2026-12-16 | last_used: 2026-12-18 | uses: 2 | tier: working | origin: 2026-12-16-003251 -->
+  <!-- id: llm-store-token-sign-in | created: 2026-12-16 | last_used: 2026-12-22 | uses: 3 | tier: working | origin: 2026-12-16-003251 -->

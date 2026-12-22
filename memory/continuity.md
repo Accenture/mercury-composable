@@ -448,7 +448,7 @@
   dependencies and rerun live drives"; "Keep 8 and above"): redis-py 8 in the Python pack's `redis` extra
   (mercury-python #120, run with 8.2.1) and version 6 of the `redis` package in the Node.js pack
   (mercury-nodejs #174, run with 6.4.0).
-  <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-18 | uses: 3 | tier: active | origin: 2026-12-18-190740 -->
+  <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-22 | uses: 4 | tier: active | origin: 2026-12-18-190740 -->
 
 ## Conventions
 
@@ -706,7 +706,7 @@
   positions), each jar built from its tree and run from a copy, and `npm audit` is read after an install, since
   it names advisories that the repository's alerts do not list. A Dependabot merge of the bundler is read for bundle files before a
   help edit: `git show --stat` of the merge, and the lock's version against `node_modules/.package-lock.json`.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-18 | uses: 60 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-22 | uses: 61 | tier: active | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -803,7 +803,7 @@
   key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin is mercury #463
   (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
-  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-22 | uses: 5 | tier: active | origin: 2026-12-18-002537 -->
+  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-22 | uses: 6 | tier: active | origin: 2026-12-18-002537 -->
 
 - **A test report is no entry of the site's navigation: it is listed on the Test Reports page (the maintainer,
   2026-12-18: "putting a "Test Reports" selection in the left navigation panel instead of all the individual
@@ -857,9 +857,10 @@
   the packs, and was driven live once more at that release.
   **A design sprint opened on 2026-12-22 (the maintainer), after ask a person had been used:** it is redesigned to
   be streamlined and standardized - the engine issues the resume link and publishes to two Kafka topics, and
-  gateways deliver, collect and record - as RFC-0022 ([[ask-person-protocol]]), which supersedes ADR-0039 on
-  acceptance. The sprint's two further proposals, the helper's transcript in PostgreSQL alone and the Playground
-  UI built from modules, are agreed in scope and not raised yet.
+  gateways deliver, collect and record - as RFC-0022 ([[ask-person-protocol]]; #761, squash `1ac949126`, MERGED the same day), which
+  supersedes ADR-0039 on acceptance. The sprint's two further proposals are raised the same day as #762, open: the helper's transcript in PostgreSQL alone, RFC-0023 ([[transcript-single-store]]), and the
+  Playground UI built from modules with the Inbox dashboard as the module that also runs in production, RFC-0024
+  ([[playground-ui-modules]]).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -875,7 +876,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-22 | uses: 52 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-22 | uses: 53 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;
