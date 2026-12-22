@@ -1,0 +1,261 @@
+# The Playground UI from modules - one bundle served by the engine in every environment, with the Inbox dashboard as the module that also runs in production - design spec
+
+**Status:** ROUND 1, a draft for review - written 2026-12-22 (Claude Code for the maintainer) from the maintainer's
+design note of that day and his rulings R5 and R6 on the ask-a-person protocol. Nothing is built. Raised as RFC-0024
+in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
+**Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (the collaboration foundation of both tracks, and
+Track 2's person in the loop).
+**Builds on:** RFC-0022, [`ask-a-person-protocol.md`](./ask-a-person-protocol.md): the Inbox dashboard's backend and
+its API (that paper's section 12) are what the Inbox module calls. The shell and the move of the Playground into a
+module (step 1 of section 12 here) depend on nothing and can start first.
+**Replaces on acceptance:** the React application of ADR-0039, `extensions/agent-question-ui` in the Node.js pack, and
+the engine's plain service page.
+**Repo scope:** here - the web application `system/minigraph-playground-engine/webapp`, its committed bundle, the
+engine module's entry page and a few functions; the Rust port takes the bundle by `release:all` and the same
+functions. The Node.js pack loses its UI subproject and both packs the copy of its bundle.
+
+---
+
+## 1. Why
+
+The maintainer's note (2026-12-22): rewrite the UI in a micro-frontend design. The Playground UI holds three modules -
+the MiniGraph playground and the JSON playground in development, and the Inbox dashboard UI in development and in
+production, with an extension hook for sign-in. The Inbox UI reaches composable functions in a language pack through
+the engine, "therefore, the minigraph-playground is the only user facing UI". The plain page of the engine goes: the
+UI "asks the engine at startup time if it is running in dev mode".
+
+His ruling R5: the modules are built into one bundle, and the design is modular because "we want to use this as a
+template for the fields to implement their own UI dashboard". His ruling R6: the UI is not trusted and needs a login
+mechanism; the framework provides a sample and the field integrates its own identity provider.
+
+## 2. What exists
+
+- **One single-page application for the Playground** (React 19, React Router, Vite, Vitest; 61 test files). Its two
+  playgrounds are one component, `Playground.tsx`, configured twice by an array in `src/config/playgrounds.ts`, with
+  flags that switch features on. One connection manager above the router opens a WebSocket for each entry when the
+  page loads. Nothing is loaded lazily, and there is no boundary that could be called a module: the application's
+  own code is one chunk of about 730 KB.
+- **The engine serves two pages.** `get.index.html` returns the Playground's entry page when `app.env` is `dev` and
+  a plain "MiniGraph Service" page otherwise, and writes `playground.panel.name` into the page. The UI asks the
+  engine nothing about its mode. Every Playground service is absent outside development
+  (`@OptionalService("app.env=dev")`).
+- **A second application for a person's questions,** in the Node.js pack: four screens, a sign-in by Authorization
+  Code with PKCE, a stream read with `fetch`. It is built there and its bundle is committed into both packs, each of
+  which serves it from its own origin.
+- **Two legacy pages,** raw WebSocket consoles at `/api/ws/{id}`, linked from the navigation with a fixed address.
+
+## 3. Principles
+
+- **P1 - One UI, served by the engine.** A person meets one address. What runs behind it - an engine, a language
+  pack - is not their concern.
+- **P2 - Modules in one bundle.** The modules are composed when the bundle is built. The bundle stays one committed,
+  reproducible build, deployed into both engines, as it is today.
+- **P3 - A module stands alone.** It imports from the shell's small interface and from shared kits, never from
+  another module. That is what makes one module a template: a field copies it and it still builds.
+- **P4 - The engine decides the mode; the UI reflects it.** A module that is absent from the page is a courtesy. The
+  gate is on the server, where every development service is absent outside development, and that does not change.
+- **P5 - The browser is not trusted.** It signs in, it never holds a resume token, and it reaches the dashboard only
+  through calls that the dashboard authenticates itself.
+- **P6 - The engine relays and does not decide.** For the Inbox it forwards a request and a stream. It holds no
+  inbox data and no identity logic.
+
+## 4. The shell
+
+The shell is the part of the bundle that every environment loads. It does six things:
+
+1. **It asks the engine what it is.** One call at startup, `GET /api/ui/config`, served by a function that exists
+   in every environment: the mode (`dev` or not, from `app.env`), the panel name, and which modules the application
+   offers. This replaces the server's choice between two pages and the value written into the page.
+2. **It registers modules.** One file lists them. A module whose availability is `dev` is registered only in
+   development; a module that needs something the engine does not report is left out.
+3. **It routes and navigates.** A route prefix and a navigation entry for each registered module, and a home view.
+   Outside development, with no module offered, the home view is what the plain page was: the application's name and
+   the links to its actuator endpoints.
+4. **It loads a module when its route is first opened,** as a chunk of its own. A production page never fetches the
+   Playground's code.
+5. **It holds the session.** The sign-in of section 8, and a request helper that adds the session's authorization.
+6. **It offers a stream helper:** a stream of events read with `fetch`, with replay from the last event's id.
+
+## 5. The module contract
+
+```ts
+export interface UiModule {
+  id: string                                  // 'playground', 'inbox'
+  availability: 'dev' | 'always'
+  offered?: (config: UiConfig) => boolean     // e.g. the engine reports the inbox
+  entries: ModuleEntry[]                      // a title and a route for each view in the navigation
+  load: () => Promise<{ default: React.ComponentType<{ shell: Shell }> }>
+}
+
+export interface Shell {
+  config: UiConfig                            // what the engine reported
+  session: Session | null                     // who is signed in
+  request: (path: string, init?: RequestInit) => Promise<Response>
+  events: (path: string, onEvent: (event: StreamEvent) => void, lastId?: string) => () => void
+}
+```
+
+- **The layout.** `src/shell/` (the entry, the router, the navigation, the session, the two helpers),
+  `src/modules/<id>/` (a module with its components, its client, its styles and its tests), `src/kits/` (code that
+  more than one module uses), and `src/modules.ts`, the registry.
+- **The boundary is tested.** A test reads the imports of every file under `src/modules/` and fails when one module
+  imports another, or reaches into the shell past its interface. No lint dependency is added for it.
+- **Adding a module** is a folder and one line in the registry. The web application's own page on extending it says
+  so, with the Inbox module as the worked example.
+
+## 6. The modules
+
+### 6.1 The Playground, in development
+
+The two playgrounds are one component and one connection manager, so they are **one module with two entries**, the
+graph playground and the JSON-path playground (Q1). The move is of files, not of behaviour: today's `components`,
+`hooks`, `protocol`, `contexts` and the rest go under the module, and the connection manager moves from above the
+router into the module, so that a page in production opens no WebSocket. The 61 test files move with their code.
+The help pages and their rule - a help edit needs a bundle release in both engines - are unchanged.
+
+### 6.2 The Inbox, in every environment
+
+A new module, written against the dashboard's API (RFC-0022, section 12.3) and drawing on the screens of ADR-0039's
+application. A person uses it on a laptop or a phone that is not always connected.
+
+- **Inbox.** The questions that wait, in the order they were asked, with a text search and filters for the graph,
+  the screening and "assigned to me". A question that an AI agent screens first is shown as such until it is handed
+  over. The list is paged, since an inbox that nobody answers grows to hundreds of messages. New messages arrive by
+  the stream, and a device that reconnects replays from its last event.
+- **A question.** The summary, the details and the facts shown with it; each item with the control for its kind - a
+  yes and a no, the options, a text field - and a note; the submit. After a submit the question shows as pending,
+  and as answered when the answer arrives, with who answered and through which gateway. A refusal is shown with its
+  reason and the question is open again. Below it: the comments, a field to add one and to ask another person to
+  follow up, the notifications that followed, and the link to the transcript.
+- **History.** Every question, answer and notification, newest first, with the same search.
+- **Transcripts.** The conversations of a case and their turns, as the model exchanged them.
+- **Unread** is the device's own state, kept in the browser, as ADR-0039 ruled for `seen`.
+
+## 7. Reaching the dashboard through the engine
+
+The Inbox dashboard runs in a language pack. The browser calls the engine, and the engine forwards.
+
+- **A `rest.yaml` entry cannot name a remote function.** REST automation skips an entry whose `service` is not
+  registered locally, and answers 503 for one that disappears; the Event-over-HTTP map is not consulted there. The
+  same holds for an entry's `authentication` function. Sending an event to a route does consult the map.
+- **So the engine has a relay.** The entries under `/api/inbox/` are bound to a local function that forwards the
+  request, as REST automation built it, to the dashboard's function over the Event-over-HTTP map and returns its
+  answer. The dashboard's function receives the same input as when its own `rest.yaml` calls it.
+- **The stream has a relay too.** `GET /api/inbox/events` is a `stream: true` entry on a local interceptor that
+  forwards with the caller's reply address, so the dashboard's events reach the browser as Server-Sent Events. This
+  is the chain that the progressive-rendering report proved, with both engines at the edge and both packs behind
+  them.
+- **The relay is switched on by one key,** `inbox.ui.enabled`, off by default. With it off, the engine reports no
+  inbox, the shell registers no Inbox module, and the entries answer 404. The dashboard's address is the map's
+  entries for its routes, as for any pack function.
+- **A field's own dashboard** needs none of this: it calls the dashboard's API on the pack's host.
+
+## 8. Sign-in
+
+- **The dashboard authenticates every call itself.** The relay forwards the `Authorization` header untouched. The
+  dashboard resolves it to a person through one identity function, on the relayed path and on its own HTTP path
+  alike, and that person is what it states as `answered_by`. The engine is told nothing it must be trusted for, so a
+  caller that reaches the pack's event endpoint without a valid token gets nowhere. This refines section 12.5 of
+  the protocol's spec, which names the hook on the dashboard's own entries only: a relayed call does not pass the
+  pack's `rest.yaml`, so the function resolves the person itself.
+- **The hook is two seams.** In the dashboard, the identity function: the field replaces it to integrate its
+  identity provider. In the shell, a `SignIn` interface - who is signed in, sign in, sign out, the header for a
+  request - of which the field replaces the implementation.
+- **The sample** is what ADR-0039's applications already hold, moved behind the two seams: an access token validated
+  against an issuer's published keys in the dashboard, Authorization Code with PKCE in the browser, the issuer and
+  the client named by `GET /api/inbox/config`, and a development realm in a container. In development the mode is
+  `none`: a name typed into the page.
+- **The Playground has no sign-in,** as today: it exists in development only.
+
+## 9. The entry page
+
+There is one entry page in every environment. The engine's choice between `template/playground.html` and
+`template/index.html` goes, and with it the plain page, its copy under `public/`, and the panel name written into the
+page. Whether the page is then a static file or stays behind `get.index.html` is the build's. A reload on a
+module's route must return the entry page, in both engines.
+
+The two legacy WebSocket consoles and their links are older than the Playground and outside the maintainer's note.
+This paper proposes to retire them in the same change (Q4).
+
+## 10. The bundle
+
+- **One build.** The shell, a chunk for each module, and the vendor chunks that a module brings: the graph view and
+  the Markdown renderer load with the Playground, the sign-in library with the Inbox.
+- **Committed, reproducible, deployed to both engines** by `release:all`, with its notices file, as today. No
+  workflow builds it, so the rule for a help edit and for a bundler bump stands.
+- **The Node.js pack's subproject and the copies of its bundle in both packs are removed** when this module replaces
+  them; the packs' static content service stays for the field's own applications.
+
+## 11. A template for the field
+
+Three ways, from the least work to the most, and the design keeps all three open:
+
+1. **Call the API.** A field with an operational dashboard of its own calls the Inbox dashboard's API and writes no
+   module.
+2. **Replace the sign-in.** The two seams of section 8, with the shipped modules as they are.
+3. **Copy or add a module.** The Inbox module is a folder that builds alone against the shell's interface. A field
+   copies it to make its own dashboard, or adds a module beside it, builds the bundle and serves it from its own
+   application. How a field's bundle takes the place of the shipped one - the static content location is a setting -
+   is confirmed in the build.
+
+## 12. Build plan
+
+1. **The shell and the Playground as its first module.** The config call and its function in both engines, the
+   registry, the lazy load, the boundary test, the home view, the one entry page. In development nothing a user sees
+   changes; outside development the home view replaces the plain page. A release to both engines.
+2. **The Inbox module** against the dashboard's API, with its tests on a stand-in for the backend.
+3. **The relay and the stream relay,** Java and Rust, behind `inbox.ui.enabled`.
+4. **The sign-in seams and the sample.**
+5. **The live drive:** development and production mode on both engines, each with the Python and the Node.js
+   dashboard behind it; a question asked, answered and confirmed in the page; two browsers on one question; a device
+   that goes away and replays; an inbox of several hundred messages; the sign-in against the development realm; a
+   reload on each route. The promotion of RFC-0024 follows the drive.
+6. **The guides,** the web application's own docs, and the removal of the Node.js pack's UI.
+
+Steps 2 to 5 need step 5 of RFC-0022's build plan, the dashboard's backend.
+
+## 13. Defaults set without a ruling
+
+- The names: `GET /api/ui/config`, `inbox.ui.enabled`, the folders of section 5.
+- The dashboard, not the engine, authenticates a call (Q2).
+- One relay function for the requests and one for the stream, in the engine module.
+- The boundary enforced by a test.
+- Unread kept in the browser.
+- The home view in place of the plain page.
+
+## 14. Questions for the review
+
+- **Q1 - Two modules or three.** The note names three. The two playgrounds are one component configured twice and
+  share one connection manager, so the draft makes them one module with two entries. Splitting them means a shared
+  kit that both import and buys nothing a user sees. Agreed, or three?
+- **Q2 - Where a call is authenticated.** Proposed in section 8: in the dashboard, with the engine as a relay. The
+  alternative is an authentication function on the engine's entries, which must be local to the engine, so the
+  field would write it in Java or Rust, and the dashboard would have to trust the engine for who the person is.
+- **Q3 - The sample sign-in.** The same question as RFC-0022's Q5, seen from the browser: the OIDC code that exists,
+  or a simpler sample.
+- **Q4 - The legacy consoles.** Retire `ws-graph.html`, `ws-json.html` and `/api/ws/{id}` with this change?
+- **Q5 - The Inbox in a development engine.** Proposed: offered whenever `inbox.ui.enabled` is on, in development
+  too, so that a developer drives the whole chain from one page.
+- **Q6 - A field's own bundle.** Is "copy the web application, change a module, build and serve it" the template
+  that R5 means, or should the Inbox module also be published as a starter under `templates/`?
+
+## 15. Alternatives considered
+
+- **A - Modules composed at run time,** each built and served on its own. Ruled otherwise (R5): one bundle.
+- **B - The Inbox UI stays in a language pack,** as ADR-0039 has it. Two user-facing addresses and two UI builds.
+- **C - The browser calls the pack directly,** with the engine out of the path. It needs a second origin and its
+  cross-origin settings, and it is what "the only user facing UI" rules out.
+- **D - A WebSocket for the Inbox's events.** REST automation's authentication does not apply to a WebSocket path,
+  and the stream over REST is proven through a relay.
+- **E - Flows in place of the relay function,** one for each call of the API. A flow reaches a remote function
+  without code, but its input is the flow's dataset and not the request as REST automation built it, so the
+  dashboard's function would need a second input shape. The stream needs a function either way.
+
+## 16. Declared limits
+
+- A relayed call crosses two processes; the dashboard must be reachable from the engine.
+- The Playground's chunks are files of the production bundle, as its assets are today. They are not loaded, and the
+  services they would call do not exist there.
+- The mode that the config call reports is not a secret and is not a gate.
+- The streaming reply pool of REST automation bounds the number of browsers that hold a stream on one engine
+  instance.
