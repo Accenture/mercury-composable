@@ -2415,6 +2415,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rfc-0024-the-playground-ui-from-modules-one-bundle-served-by-the-engine-in-every-environment-with-the-inbox-dashboard-as-the-module-that-also-runs-in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RFC-0024 — The Playground UI from modules: one bundle served by the engine in every environment, with the Inbox dashboard as the module that also runs in production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rfc-0023-the-transcript-in-one-store-the-llm-helper-keeps-a-conversation-in-postgresql-alone-and-the-redis-working-store-is-retired" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RFC-0023 — The transcript in one store: the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working store is retired
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rfc-0022-ask-a-person-the-protocol-the-engine-asks-over-a-topic-and-is-resumed-through-a-signed-link-gateways-deliver-collect-and-record" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2949,6 +2971,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rfc-0024-the-playground-ui-from-modules-one-bundle-served-by-the-engine-in-every-environment-with-the-inbox-dashboard-as-the-module-that-also-runs-in-production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RFC-0024 — The Playground UI from modules: one bundle served by the engine in every environment, with the Inbox dashboard as the module that also runs in production
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rfc-0023-the-transcript-in-one-store-the-llm-helper-keeps-a-conversation-in-postgresql-alone-and-the-redis-working-store-is-retired" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RFC-0023 — The transcript in one store: the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working store is retired
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rfc-0022-ask-a-person-the-protocol-the-engine-asks-over-a-topic-and-is-resumed-through-a-signed-link-gateways-deliver-collect-and-record" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3026,6 +3070,98 @@ default token cost, the same footing as <code>ADR.md</code>).</p>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>**Options.** The alternatives on the table, with their trade-offs.
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>**Resolution.** Empty while open; `Promoted → ADR-NNNN (date)` or `Withdrawn (date): &lt;reason&gt;`.
 </code></pre></div>
+<hr />
+<h2 id="rfc-0024-the-playground-ui-from-modules-one-bundle-served-by-the-engine-in-every-environment-with-the-inbox-dashboard-as-the-module-that-also-runs-in-production">RFC-0024 — The Playground UI from modules: one bundle served by the engine in every environment, with the Inbox dashboard as the module that also runs in production<a class="headerlink" href="#rfc-0024-the-playground-ui-from-modules-one-bundle-served-by-the-engine-in-every-environment-with-the-inbox-dashboard-as-the-module-that-also-runs-in-production" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-12-22 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>playground-ui-modules</code></p>
+<!-- id: rfc-0024 | status: open | thread: playground-ui-modules -->
+
+<p><strong>Proposal.</strong> The third proposal of the design sprint of 2026-12-22, from the maintainer's design note and his
+rulings on the ask-a-person protocol (RFC-0022): the modules of the UI are built into one bundle, modular because
+the design is the template from which the field implements a UI dashboard of its own; the UI is not trusted and
+signs in, with a sample from the framework and the field's own identity provider behind a hook. The design record is
+<code>draft-design-specs/playground-ui-modules.md</code>, round 1. Nothing is built.</p>
+<p>Today there are two web applications. The Playground is one single-page application in this repository, served by
+the engine in development only; outside development the engine serves a plain service page, chosen on the server.
+Its two playgrounds are one component configured twice, nothing is loaded lazily and no boundary could be called a
+module. The application for a person's questions is a second React application in the Node.js pack, whose bundle is
+committed into both packs and served by each from its own origin.</p>
+<p>The proposal makes them one. <strong>A shell</strong> is the part every environment loads: it asks the engine at startup what it
+is - one call, served in every environment, that reports the mode, the panel name and the modules on offer -
+registers the modules, routes, loads a module as a chunk of its own when its route is first opened, and holds the
+session. <strong>A module</strong> is a folder that imports from the shell's small interface and from shared kits and never from
+another module, a rule that a test enforces. <strong>The Playground</strong> becomes the first module, in development only; its
+two playgrounds stay one module with two entries. <strong>The Inbox</strong> is a new module, offered in every environment: the
+questions that wait with a text search, a question with a control for each item's kind, its comments and a request
+that another person follow up, the history, and the transcripts. The engine keeps deciding the mode: every
+development service stays absent outside development, and the page only reflects it. The plain service page and
+the server's choice between two pages go, and a home view takes the plain page's place.</p>
+<p><strong>The Inbox reaches the dashboard through the engine, by a relay.</strong> A <code>rest.yaml</code> entry cannot name a function in
+another process: REST automation checks the route locally and does not consult the Event-over-HTTP map, for an
+entry's service and for its authentication function alike. So the entries under <code>/api/inbox/</code> are bound to a local
+relay function that forwards the request to the dashboard's function over the map, and the event stream to a local
+interceptor behind a <code>stream: true</code> entry, the chain that the progressive-rendering report proved with both engines
+and both packs. One key, <code>inbox.ui.enabled</code>, switches the relay on. <strong>The dashboard authenticates every call
+itself:</strong> the relay forwards the authorization header untouched and the dashboard resolves it to a person through
+one identity function, so the engine is trusted for nothing. The hook is that function and a sign-in interface in
+the shell; the sample is the OIDC code that ADR-0039's applications already hold.</p>
+<p>The bundle stays one committed, reproducible build that <code>release:all</code> deploys into both engines. On acceptance the
+Node.js pack's UI subproject and the copies of its bundle in both packs are removed.</p>
+<p><strong>Options.</strong> (A) Modules composed in one bundle behind a shell, the Inbox relayed through the engine - proposed. (B)
+Modules composed at run time, each built and served on its own - ruled otherwise. (C) The Inbox UI in a language
+pack, as ADR-0039 has it - two user-facing addresses and two UI builds. (D) The browser calls the pack directly - a
+second origin, and not "the only user facing UI". (E) An authentication function on the engine's entries - it must
+be local to the engine, so a field would write it in Java or Rust, and the dashboard would trust the engine for who
+the person is. (F) A WebSocket for the Inbox's events - REST automation's authentication does not apply to a
+WebSocket path. (G) Flows in place of the relay function - a flow reaches a remote function without code, but hands
+it the flow's dataset and not the request as REST automation built it.</p>
+<p><strong>Open for the review (the spec's section 14).</strong> Two modules or three; where a call is authenticated; the sample
+sign-in; whether the two legacy WebSocket consoles are retired with this change; the Inbox in a development engine;
+whether the Inbox module is also published as a starter template.</p>
+<p><strong>Resolution.</strong></p>
+<hr />
+<h2 id="rfc-0023-the-transcript-in-one-store-the-llm-helper-keeps-a-conversation-in-postgresql-alone-and-the-redis-working-store-is-retired">RFC-0023 — The transcript in one store: the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working store is retired<a class="headerlink" href="#rfc-0023-the-transcript-in-one-store-the-llm-helper-keeps-a-conversation-in-postgresql-alone-and-the-redis-working-store-is-retired" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-12-22 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>transcript-single-store</code></p>
+<!-- id: rfc-0023 | status: open | thread: transcript-single-store -->
+
+<p><strong>Proposal.</strong> The second proposal of the design sprint of 2026-12-22. The maintainer's note: the helper "will record
+the transcript in the transcript data store. The current design uses Redis as an intermediate store - we can
+eliminate this since we use PostgreSQL as the transcript data store. One less infrastructure component reduces
+complexity of deployment." The design record is <code>draft-design-specs/transcript-single-store.md</code>, round 1. Nothing
+is built.</p>
+<p>ADR-0035 gives a transcript two stores. The working store - Redis, or memory - holds the conversation between turns
+under a compare-and-set on the turn count and a time to live. The audit store, PostgreSQL, gets every turn behind
+the turn's path: a private function with one instance reads the working record and writes the rows, a closing check
+verifies them before the record is released, and a sweep repairs what an outage deferred.</p>
+<p>The proposal is one store. <strong>The rows are the record.</strong> Read from the helper's code: the record's message list is
+exactly each turn's <code>request</code> followed by its <code>response</code>, in turn order; the model, the turn count, the pending
+calls and whether the run is closed are on the rows too; the system prompt, the tools and the parameters are sent
+again with every turn. Only the time to live is the working store's alone. So a turn reads the conversation's rows
+and rebuilds the message list, calls the model, and writes the turn row, the conversation row and its totals in one
+transaction - the three statements the audit runs today. The turn row's primary key is the compare-and-set: an
+insert that finds the row lost the race and is told 409, as today. The conversation row gains one column,
+<code>resume_until</code>, the last accepted turn's time plus its <code>ttl</code>; a turn after it is told 404, as today. The schema is
+version 2 and a reader written for version 1 reads it. A single call (RFC-0015) writes its two rows directly.</p>
+<p>What goes away: the Redis store with its scripts, its cluster handling and its token sign-in; the function behind a
+local event, the check, the grace period, the audited mark and the sweep; the <code>redis</code> extra of each pack. The
+engines change nothing.</p>
+<p>What it changes: a turn needs PostgreSQL where it needs Redis today, and no longer survives a PostgreSQL outage;
+several replicas need PostgreSQL; the audit of a loop is no longer a switch beside the store. Redis does not leave
+an installation by this proposal, since the engine's suspended graphs and ADR-0042 use it. An installation that runs
+the audit store keeps its open conversations across the upgrade, because every accepted turn is already a row.</p>
+<p>On acceptance this supersedes ADR-0035 in its two stores and its asynchronous writer. The published schema, the row
+writes, the retention rule and the engine's identity headers are carried into the new decision.</p>
+<p><strong>Options.</strong> (A) The rows as the record - proposed. (B) Two stores, as ADR-0035 has them - it works and stays until
+this is driven. (C) A working copy of the record in a PostgreSQL table of its own, written in the same transaction
+as the turn row and deleted when the run ends - it changes less of the helper and holds the content twice while a
+run is open; it is the fallback if the review's second question fails in the drive. (D) The state kept in the
+process and the row written behind the turn - a conversation would live in one instance, which ADR-0033 ruled out.
+(E) Redis alone - no index for people, no retention policy, no schema to publish.</p>
+<p><strong>Open for the review (the spec's section 9).</strong> The rows or a working copy; whether <code>jsonb</code>, which keeps an object's
+values and not the order of its keys, is acceptable for blocks that are sent back as stored - the live drive shows
+whether the provider's prompt cache still reads on a later turn; a single call's rows during an outage; whether the
+connection's keys are renamed; whether the engine's state store should have a PostgreSQL implementation, a proposal
+of its own.</p>
+<p><strong>Resolution.</strong></p>
 <hr />
 <h2 id="rfc-0022-ask-a-person-the-protocol-the-engine-asks-over-a-topic-and-is-resumed-through-a-signed-link-gateways-deliver-collect-and-record">RFC-0022 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record<a class="headerlink" href="#rfc-0022-ask-a-person-the-protocol-the-engine-asks-over-a-topic-and-is-resumed-through-a-signed-link-gateways-deliver-collect-and-record" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-12-22 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>ask-person-protocol</code></p>
