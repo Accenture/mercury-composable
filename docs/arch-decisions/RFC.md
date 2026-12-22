@@ -39,6 +39,92 @@
 
 ---
 
+## RFC-0022 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record
+**Status:** Open · **Raised:** 2026-12-22 · **Serves:** vision-mercury-composable · **Thread:** `ask-person-protocol`
+<!-- id: rfc-0022 | status: open | thread: ask-person-protocol -->
+
+**Proposal.** ADR-0039 carries an agent loop's wait to a person through a language pack: the graph's hold path calls
+`person.ask` in the pack, the pack issues a signed ticket and a link to its own reply page, calls each configured
+channel route, takes the answer at its reply endpoint and resumes the graph through an allowlist of graph entries. It
+was built in both packs, released with 4.12.31 and used. The maintainer's direction of 2026-12-22, after that use, is
+to streamline and standardize it: suspend and resume are the engine's, so the engine issues the resume link and "the
+language packs should have no knowledge of suspend/resume"; a Kafka topic decouples the engine from whatever delivers
+a question; and one standardized message format lets the field write a gateway for a chat, mail or a ticketing
+system. This entry is his design note and architecture diagram of that day as the study of the same sitting read them
+against the code of both engines and both packs, with his rulings on the eight points the study raised. The design
+record is `draft-design-specs/ask-a-person-protocol.md`, round 1. Nothing is built.
+
+**The engine asks and accepts the answer.** An elective extension, `ask-person` (Java first, the Rust crate in
+lockstep), holds three functions that a graph reaches with `graph.task`. `ask.person` builds the question, issues a
+signed, expiring, stateless token, and publishes one question message with the resume link to a topic - `ask-person`
+unless the node names another - through a publish route, by default `simple.kafka.notification` of
+`minimalist-kafka`. The graph then suspends through `graph.suspend` as any graph does. The resume link is the
+graph's own REST endpoint with two headers, the correlation id and the token. A reply is an HTTP `POST` on it. The
+node at which the resumed run continues calls `ask.answer`, which verifies the token and the answer, publishes one
+answer message to a second topic, `notify-person`, and hands the answer to the graph - in the shape `llm.run` takes
+when the question came from the loop's approval block. `notify.person` publishes a notification that asks for
+nothing. The engine core gains no code and no dependency. The first reply wins: the state store gives the suspended
+record to one request, and a later reply is told `already-answered`. The answer message is the only confirmation that
+a question is answered.
+
+**The messages are one format,** `ask-person/1`: a JSON object for each Kafka record, of type `question`, `answer` or
+`notification`, each with its own id, its time, the graph, the correlation id and the node. A question carries a
+summary, one or more items of kind `yes_no`, `choice` or `text`, the expiry, the resume link and a `screening` value.
+A message stands on its own, since a publish has no record key, the two topics have no order between them and
+delivery is at least once. `screening` is `human`, `ai` or `both`: it is set on the node when the graph is designed,
+proposed by the AI companion and agreed with the human collaborator, and an auto-pilot AI agent picks up only what is
+marked for it.
+
+**Gateways deliver, collect and record.** A gateway is a trusted application that reads both topics under a consumer
+group of its own, shows a question, and sends the answer to the resume link with its statement of who answered. Two
+come with the framework and may run together. The Inbox dashboard, in Python and Node.js, saves every message to a
+new `inbox` table in the PostgreSQL store of the transcript tables, marks a question `pending` when a person submits
+an answer and `answered` only when the answer message arrives, keeps comments and follow-up requests between people,
+reads the transcripts, and serves an API that the UI and a field's own dashboard call; a browser signs in to it
+through an authentication hook, for which the framework ships a sample. The Simple inbox, an example in Java and
+Rust, writes each question as a Markdown file with one `curl` command for each way to answer it; a person or an
+auto-pilot agent runs a command, and the two hand a question to each other by a comment in the file. For the
+dashboard the packs gain a `minimalist-kafka` extension - the flow adapter with function targets and the publish
+function, in the engines' grammar.
+
+On acceptance this supersedes ADR-0039: the packs' `ask-person`, `agent-question` and `agent-question-ui` are
+retired, a graph is rewired to the new hold path, and ADR-0039's `question` table is left readable. Two further
+proposals of the same sprint are raised on their own and are no part of this entry: the LLM helper's transcript in
+PostgreSQL alone, and the Playground UI built from modules with the Inbox dashboard UI as one of them.
+
+**Options.** (A) The engine asks over a topic and accepts the answer on its own endpoint, with gateways as consumers -
+proposed. (B) ADR-0039 as it is: the pack issues the link, delivers and collects - it works and stays until this
+design is driven; it keeps knowledge of suspend and resume in the pack and a channel list where a topic decouples.
+(C) `ask.person` as a skill of the engine core - ruled a function, so that the core stays free of the topic, the
+token and the format. (D) An engine that refuses by itself a reply that finds nothing waiting, through a refinement of
+`graph.resume` - the study suggested it; the code shows that `graph.resume` decides fresh or resumed by the record
+alone, on purpose, so the proposal keeps the gate on the graph as one test of the token header, and puts the
+refinement to the review. (E) A reply topic in place of the HTTP reply - an answer needs a refusal that the sender
+sees at once and at most one acceptance, which a request gives and a topic does not. (F) One topic for the three
+types - the question carries the token and the others do not, so two topics let the second have a wider audience.
+(G) No Kafka client in the packs, an engine adapter forwarding to a pack function - ruled otherwise: a pack
+application subscribes by itself. (H) The record kept by the engine's flow, as ADR-0039's recorder was in the pack's
+main flow - not needed, since both topics reach every gateway. (I) A CloudEvents envelope - a second specification
+for four fields.
+
+**Rulings, 2026-12-22 (the maintainer, on the study's eight points).** A signed token that the engine verifies.
+`ask.person` as a function. The inbox store as a new table in the same PostgreSQL store. A `minimalist-kafka`
+extension in the packs. The UI's modules built into one bundle, modular as the template for a field's own dashboard.
+A gateway is authenticated to Kafka and trusted by the engine, the UI is not trusted and signs in, the framework
+ships a sample of the login mechanism and the field integrates its identity provider. The screening target is AI,
+human or both, defined at design time; the auto-pilot agent that cannot answer from its knowledge base hands the
+question to a person by a comment, a person delegates to the agent the same way, and a dashboard user may ask another
+product expert to follow up. Three proposals for the sprint.
+
+**Open for the review (the spec's section 20).** Whether the gate stays on the graph; the Kafka client of the packs,
+where the librdkafka family is proposed; the scope of the packs' extension in version 1; a `comment` message type so
+that a hand-over written in one gateway shows in the others; the sample sign-in; the meaning of `ai` beside `both`;
+the suspension's time to live across a hold after a refusal; when ADR-0039's extensions are retired.
+
+**Resolution.**
+
+---
+
 ## RFC-0021 — Hot deployment without a shared volume: graph sets held in Redis and announced over Redis pub/sub, each pod's folder ephemeral
 **Status:** Promoted → ADR-0042 · **Raised:** 2026-12-17 · **Serves:** vision-mercury-composable · **Thread:** `hot-deploy-redis-store`
 <!-- id: rfc-0021 | status: promoted | thread: hot-deploy-redis-store -->
