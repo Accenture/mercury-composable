@@ -39,6 +39,117 @@
 
 ---
 
+## RFC-0024 — The Playground UI from modules: one bundle served by the engine in every environment, with the Inbox dashboard as the module that also runs in production
+**Status:** Open · **Raised:** 2026-12-22 · **Serves:** vision-mercury-composable · **Thread:** `playground-ui-modules`
+<!-- id: rfc-0024 | status: open | thread: playground-ui-modules -->
+
+**Proposal.** The third proposal of the design sprint of 2026-12-22, from the maintainer's design note and his
+rulings on the ask-a-person protocol (RFC-0022): the modules of the UI are built into one bundle, modular because
+the design is the template from which the field implements a UI dashboard of its own; the UI is not trusted and
+signs in, with a sample from the framework and the field's own identity provider behind a hook. The design record is
+`draft-design-specs/playground-ui-modules.md`, round 1. Nothing is built.
+
+Today there are two web applications. The Playground is one single-page application in this repository, served by
+the engine in development only; outside development the engine serves a plain service page, chosen on the server.
+Its two playgrounds are one component configured twice, nothing is loaded lazily and no boundary could be called a
+module. The application for a person's questions is a second React application in the Node.js pack, whose bundle is
+committed into both packs and served by each from its own origin.
+
+The proposal makes them one. **A shell** is the part every environment loads: it asks the engine at startup what it
+is - one call, served in every environment, that reports the mode, the panel name and the modules on offer -
+registers the modules, routes, loads a module as a chunk of its own when its route is first opened, and holds the
+session. **A module** is a folder that imports from the shell's small interface and from shared kits and never from
+another module, a rule that a test enforces. **The Playground** becomes the first module, in development only; its
+two playgrounds stay one module with two entries. **The Inbox** is a new module, offered in every environment: the
+questions that wait with a text search, a question with a control for each item's kind, its comments and a request
+that another person follow up, the history, and the transcripts. The engine keeps deciding the mode: every
+development service stays absent outside development, and the page only reflects it. The plain service page and
+the server's choice between two pages go, and a home view takes the plain page's place.
+
+**The Inbox reaches the dashboard through the engine, by a relay.** A `rest.yaml` entry cannot name a function in
+another process: REST automation checks the route locally and does not consult the Event-over-HTTP map, for an
+entry's service and for its authentication function alike. So the entries under `/api/inbox/` are bound to a local
+relay function that forwards the request to the dashboard's function over the map, and the event stream to a local
+interceptor behind a `stream: true` entry, the chain that the progressive-rendering report proved with both engines
+and both packs. One key, `inbox.ui.enabled`, switches the relay on. **The dashboard authenticates every call
+itself:** the relay forwards the authorization header untouched and the dashboard resolves it to a person through
+one identity function, so the engine is trusted for nothing. The hook is that function and a sign-in interface in
+the shell; the sample is the OIDC code that ADR-0039's applications already hold.
+
+The bundle stays one committed, reproducible build that `release:all` deploys into both engines. On acceptance the
+Node.js pack's UI subproject and the copies of its bundle in both packs are removed.
+
+**Options.** (A) Modules composed in one bundle behind a shell, the Inbox relayed through the engine - proposed. (B)
+Modules composed at run time, each built and served on its own - ruled otherwise. (C) The Inbox UI in a language
+pack, as ADR-0039 has it - two user-facing addresses and two UI builds. (D) The browser calls the pack directly - a
+second origin, and not "the only user facing UI". (E) An authentication function on the engine's entries - it must
+be local to the engine, so a field would write it in Java or Rust, and the dashboard would trust the engine for who
+the person is. (F) A WebSocket for the Inbox's events - REST automation's authentication does not apply to a
+WebSocket path. (G) Flows in place of the relay function - a flow reaches a remote function without code, but hands
+it the flow's dataset and not the request as REST automation built it.
+
+**Open for the review (the spec's section 14).** Two modules or three; where a call is authenticated; the sample
+sign-in; whether the two legacy WebSocket consoles are retired with this change; the Inbox in a development engine;
+whether the Inbox module is also published as a starter template.
+
+**Resolution.**
+
+---
+
+## RFC-0023 — The transcript in one store: the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working store is retired
+**Status:** Open · **Raised:** 2026-12-22 · **Serves:** vision-mercury-composable · **Thread:** `transcript-single-store`
+<!-- id: rfc-0023 | status: open | thread: transcript-single-store -->
+
+**Proposal.** The second proposal of the design sprint of 2026-12-22. The maintainer's note: the helper "will record
+the transcript in the transcript data store. The current design uses Redis as an intermediate store - we can
+eliminate this since we use PostgreSQL as the transcript data store. One less infrastructure component reduces
+complexity of deployment." The design record is `draft-design-specs/transcript-single-store.md`, round 1. Nothing
+is built.
+
+ADR-0035 gives a transcript two stores. The working store - Redis, or memory - holds the conversation between turns
+under a compare-and-set on the turn count and a time to live. The audit store, PostgreSQL, gets every turn behind
+the turn's path: a private function with one instance reads the working record and writes the rows, a closing check
+verifies them before the record is released, and a sweep repairs what an outage deferred.
+
+The proposal is one store. **The rows are the record.** Read from the helper's code: the record's message list is
+exactly each turn's `request` followed by its `response`, in turn order; the model, the turn count, the pending
+calls and whether the run is closed are on the rows too; the system prompt, the tools and the parameters are sent
+again with every turn. Only the time to live is the working store's alone. So a turn reads the conversation's rows
+and rebuilds the message list, calls the model, and writes the turn row, the conversation row and its totals in one
+transaction - the three statements the audit runs today. The turn row's primary key is the compare-and-set: an
+insert that finds the row lost the race and is told 409, as today. The conversation row gains one column,
+`resume_until`, the last accepted turn's time plus its `ttl`; a turn after it is told 404, as today. The schema is
+version 2 and a reader written for version 1 reads it. A single call (RFC-0015) writes its two rows directly.
+
+What goes away: the Redis store with its scripts, its cluster handling and its token sign-in; the function behind a
+local event, the check, the grace period, the audited mark and the sweep; the `redis` extra of each pack. The
+engines change nothing.
+
+What it changes: a turn needs PostgreSQL where it needs Redis today, and no longer survives a PostgreSQL outage;
+several replicas need PostgreSQL; the audit of a loop is no longer a switch beside the store. Redis does not leave
+an installation by this proposal, since the engine's suspended graphs and ADR-0042 use it. An installation that runs
+the audit store keeps its open conversations across the upgrade, because every accepted turn is already a row.
+
+On acceptance this supersedes ADR-0035 in its two stores and its asynchronous writer. The published schema, the row
+writes, the retention rule and the engine's identity headers are carried into the new decision.
+
+**Options.** (A) The rows as the record - proposed. (B) Two stores, as ADR-0035 has them - it works and stays until
+this is driven. (C) A working copy of the record in a PostgreSQL table of its own, written in the same transaction
+as the turn row and deleted when the run ends - it changes less of the helper and holds the content twice while a
+run is open; it is the fallback if the review's second question fails in the drive. (D) The state kept in the
+process and the row written behind the turn - a conversation would live in one instance, which ADR-0033 ruled out.
+(E) Redis alone - no index for people, no retention policy, no schema to publish.
+
+**Open for the review (the spec's section 9).** The rows or a working copy; whether `jsonb`, which keeps an object's
+values and not the order of its keys, is acceptable for blocks that are sent back as stored - the live drive shows
+whether the provider's prompt cache still reads on a later turn; a single call's rows during an outage; whether the
+connection's keys are renamed; whether the engine's state store should have a PostgreSQL implementation, a proposal
+of its own.
+
+**Resolution.**
+
+---
+
 ## RFC-0022 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record
 **Status:** Open · **Raised:** 2026-12-22 · **Serves:** vision-mercury-composable · **Thread:** `ask-person-protocol`
 <!-- id: rfc-0022 | status: open | thread: ask-person-protocol -->
