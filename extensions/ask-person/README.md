@@ -6,8 +6,8 @@ standard format to a Kafka topic, with a signed link by which the answer comes b
 bridge, an agent that screens first - read the topic, deliver the question and send the reply to the graph's own
 endpoint. The engine verifies the reply, publishes the answer, and the run continues.
 
-**RFC-0022 is open.** This module is the second step of its build plan. The gateways and the Playground's graphs
-follow, and the proposal is decided after its live drive. Until then the released hold path is ADR-0039's.
+**RFC-0022 is open.** This module is the second step of its build plan. The gateways follow, and the proposal is
+decided after its live drive. Until then the released hold path is ADR-0039's.
 
 The module is opt-in: adding the jar registers the three functions. It links no Kafka client. It publishes through
 a route name, by default `simple.kafka.notification` of `minimalist-kafka`, which the application adds itself.
@@ -21,6 +21,13 @@ a route name, by default `simple.kafka.notification` of `minimalist-kafka`, whic
 ```
 
 Use the Mercury release your application builds with in place of `x.y.z`.
+
+## A runnable example
+
+`examples/minigraph-playground` ships three graphs on this hold path: `contract-review`, a deterministic graph
+that asks with items of its own, and `order-assistant-next` and `plan-assistant-next`, the two agent-loop graphs.
+Its `graph/README.md` has the commands, and the draft guide `docs/guides/ask-a-person-protocol.md` walks through
+the hold path node by node.
 
 ## The three functions
 

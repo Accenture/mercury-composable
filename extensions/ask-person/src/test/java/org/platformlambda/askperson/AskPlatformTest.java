@@ -62,15 +62,18 @@ class AskPlatformTest {
     private static final String TYPE = "type";
     private static final String QUESTION_TOPIC = "questions-test";
     private static final String NOTIFY_TOPIC = "answers-test";
-    private static final String SIGNING_TEXT = "current-" + Utility.getInstance().getUuid();
-    private static final String PREVIOUS_TEXT = "previous-" + Utility.getInstance().getUuid();
     private static final List<Map<String, Object>> PUBLISHED = new CopyOnWriteArrayList<>();
+    private static String signingText;
+    private static String previousText;
 
     @BeforeAll
     static void boot() throws InterruptedException {
-        // the values that the two references of the test's application.properties resolve to in this run
-        System.setProperty("ask.test.signing.text", SIGNING_TEXT);
-        System.setProperty("ask.test.previous.text", PREVIOUS_TEXT);
+        // The values that the two references of the test's application.properties resolve to. A reference is
+        // resolved once, when the configuration is first loaded - by whichever test class runs first - so the
+        // build puts both into the test JVM before any class loads (pom.xml). A run outside Maven, where this
+        // class is the first to load the configuration, gives them a value here.
+        signingText = referenceValue("ask.test.signing.text", "current-");
+        previousText = referenceValue("ask.test.previous.text", "previous-");
         AutoStart.main(new String[0]);
         var platform = Platform.getInstance();
         for (var route : List.of("ask.person", "ask.answer", "notify.person")) {
@@ -134,8 +137,8 @@ class AskPlatformTest {
         // each key is set in the test's application.properties; a key under another that holds a value would
         // have turned that value into a map, and the function would have read its default or nothing
         var settings = AskSettings.fromConfig();
-        assertEquals(SIGNING_TEXT, settings.tokenKey());
-        assertEquals(PREVIOUS_TEXT, settings.previousKey());
+        assertEquals(signingText, settings.tokenKey());
+        assertEquals(previousText, settings.previousKey());
         assertEquals("https://graphs.example.com/api/graph/" + AskSettings.GRAPH_ID, settings.resumeUrl());
         assertEquals(QUESTION_TOPIC, settings.questionTopic());
         assertEquals(NOTIFY_TOPIC, settings.notifyTopic());
@@ -150,7 +153,7 @@ class AskPlatformTest {
         var reply = new HashMap<String, Object>();
         reply.put("question", asked.get("question"));
         reply.put("correlation_id", CID);
-        reply.put("token", ResumeToken.issue(payload, PREVIOUS_TEXT.getBytes(StandardCharsets.UTF_8)));
+        reply.put("token", ResumeToken.issue(payload, previousText.getBytes(StandardCharsets.UTF_8)));
         reply.put("answers", List.of(Map.of("id", "ok", "value", false)));
         reply.put(AskProtocol.ANSWERED_BY, Map.of("kind", "human", "id", "jane.doe", "via", "unit-test"));
         var answered = call("ask.answer", "answer", null, reply);
@@ -195,6 +198,15 @@ class AskPlatformTest {
         var po = new PostOffice("unit.test", "trace-ask-person", "TEST /ask-person");
         var publisher = new PlatformPublisher(po, "no.such.publisher");
         assertFalse(publisher.publish("ask-person", Map.of(TYPE, "question"), Map.of("id", "q1")));
+    }
+
+    private static String referenceValue(String name, String prefix) {
+        var value = System.getProperty(name);
+        if (value == null) {
+            value = prefix + Utility.getInstance().getUuid();
+            System.setProperty(name, value);
+        }
+        return value;
     }
 
     private static Map<String, Object> question() {

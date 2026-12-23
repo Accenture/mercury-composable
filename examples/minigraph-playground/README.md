@@ -34,7 +34,10 @@ supervised write of the notes into the pack's workspace), `document-ingest` (a d
 drafts the plans and asks which to follow). Since RFC-0014, `order-assistant` and `plan-assistant` tell a person about
 the wait through `person.ask` before they suspend, and the advice carries the resume link. See
 `src/main/resources/graph/README.md` for the setup and the protocols, and `OrderAssistantTest`, `PlanAssistantTest`
-and `AgentToolsGraphsTest` for the token-free end-to-end tests. The Rust port's Playground example
+and `AgentToolsGraphsTest` for the token-free end-to-end tests. Three more graphs - `contract-review`,
+`order-assistant-next` and `plan-assistant-next` - ask a person on a Kafka topic, the hold path of RFC-0022, which is
+open; they stand beside the shipped ones until that protocol is proven by its live drive, and the Rust port does not
+ship them yet. The Rust port's Playground example
 (`examples/minigraph-playground` of mercury) ships these models unchanged, the hold path's call to a person and
 `plan-assistant` included, compiled by that engine and driven live there too
 (`docs/test-reports/agent-graphs-live-drive.md` and `release-4-12-31-live-drive.md` in that repository).

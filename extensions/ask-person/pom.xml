@@ -156,6 +156,16 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
+                <configuration>
+                    <!-- The test's application.properties gives ask.token.key and ask.token.previous-key as
+                         references. A reference is resolved once, when the configuration is first loaded, by
+                         whichever test class runs first - so the two values are in the test JVM before any class
+                         loads, a value of its own for each build and no signing text in a file. -->
+                    <systemPropertyVariables>
+                        <ask.test.signing.text>current-${maven.build.timestamp}</ask.test.signing.text>
+                        <ask.test.previous.text>previous-${maven.build.timestamp}</ask.test.previous.text>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
