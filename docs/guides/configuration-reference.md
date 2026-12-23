@@ -1980,6 +1980,70 @@ All `redis.cache.*` and `redis.*` values support `${ENV_VAR:default}` substituti
 
 ---
 
+## Ask a person (`ask-person` extension) {#ask-person}
+
+The opt-in `ask-person` extension is the engine side of the ask-a-person protocol of RFC-0022, which is open: a
+graph publishes a question for a person to a topic with a signed resume link, and verifies the reply. Its three
+functions - `ask.person`, `ask.answer` and `notify.person` - register when the jar is on the classpath. The
+module's `README.md` is its reference.
+
+### `ask.token.key`
+
+| Type | Default |
+|------|---------|
+| `String` | — |
+
+The signing text of the resume token (HMAC-SHA256 under its UTF-8 bytes). **Required:** `ask.person` issues no
+token without it and fails with a status 500 that names the key. Every engine instance of an installation shares
+it. Keep it out of the configuration files: `ask.token.key=${ASK_TOKEN_KEY}`.
+
+### `ask.token.previous-key`
+
+| Type | Default |
+|------|---------|
+| `String` | — |
+
+A signing text that still verifies a token, for a rotation: move the current text here, set the new one in
+`ask.token.key`, and remove this key once the questions issued under it have expired.
+
+### `ask.resume.url`
+
+| Type | Default |
+|------|---------|
+| `String` (URL) | `http://127.0.0.1:${rest.server.port}/api/graph/{graph_id}` |
+
+The graph's REST endpoint as a gateway reaches it; `{graph_id}` is replaced by the graph that asks. It is the URL
+of the resume link in a question. A URL that holds a user id and a password is refused.
+
+### `ask.topic.question`
+
+| Type | Default |
+|------|---------|
+| `String` | `ask-person` |
+
+The topic that a question is published to when the node names none.
+
+### `ask.topic.notify`
+
+| Type | Default |
+|------|---------|
+| `String` | `notify-person` |
+
+The topic that an answer and a notification are published to when the node names none.
+
+### `ask.publish.route`
+
+| Type | Default |
+|------|---------|
+| `String` (route) | `simple.kafka.notification` |
+
+The function that publishes: it receives the topic in a `topic` header and the message as a JSON body, and
+answers when the record is acknowledged. The default is the `minimalist-kafka` library's function, which the
+application adds as a dependency of its own. An installation without Kafka names a function with the same
+contract.
+
+---
+
 ## Serialization & Content Types
 
 ### `custom.content.types`

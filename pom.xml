@@ -62,6 +62,7 @@
         <module>extensions/minigraph-deploy-redis</module>
         <module>extensions/distributed-cache</module>
         <module>extensions/agent-loop</module>
+        <module>extensions/ask-person</module>
         <module>extensions/log-masking</module>
 
         <!-- Core cloud libraries -->

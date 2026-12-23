@@ -68,12 +68,15 @@ to avoid breaking the system unintentionally.
 | v1.redis.persist.model       | Redis store for graph suspend (SETEX with native expiry)      | minigraph-state-redis |
 | v1.redis.retrieve.model      | Redis store for graph resume (atomic consume-on-retrieve)     | minigraph-state-redis |
 | llm.run                      | The agent loop: model turns through `llm.chat`, tools by route | agent-loop |
+| ask.person                   | Publish a question for a person, with its signed resume link (RFC-0022) | ask-person |
+| ask.answer                   | Verify a reply to a question and publish the answer (RFC-0022) | ask-person |
+| notify.person                | Publish a notification for a person (RFC-0022)                 | ask-person |
 | graph.progress.*             | The relay of one node of a watched graph run: its progress events to the caller | minigraph |
 | graph.run.socket.reply       | The flow reply of a graph run started from a WebSocket session (`/ws/graph-run/{graph_id}`) | minigraph |
 
 Routes from the last rows belong to **opt-in extension modules** (`minimalist-kafka`,
-`sync-over-async`, `minigraph-state-redis`, `agent-loop`) and the knowledge graph engine: they are reserved only
-when that module is on the classpath. `sync.prepare` and `sync.await` are the ready-made facade
+`sync-over-async`, `minigraph-state-redis`, `agent-loop`, `ask-person`) and the knowledge graph engine: they
+are reserved only when that module is on the classpath. `sync.prepare` and `sync.await` are the ready-made facade
 tasks an application wires into its own `sync-to-async` flow (see
 [Event Script Syntax](event-script/syntax.md)); like every reserved route, do not register your own
 function under these names. The knowledge graph additionally reserves the node **alias**
@@ -162,6 +165,14 @@ records what it did for a transaction gets the graph and the node without the au
 packs' LLM helper writes both into its transcript audit store (RFC-0012), and `llm.run` copies them onto each
 `llm.chat` request for it. A caller that sends neither (a direct call, an older engine) leaves them absent, and the
 trace path still names the entry that started the transaction.
+
+A request that is one iteration of a `for_each` also carries `x-iteration-index`, the position of the iteration
+from zero, as text. There are two forms. On a node with its own `for_each` it is the position of the element. On a
+node of a subgraph that a parent's `graph.extension` node runs for each element it is the position of that run,
+which the subgraph also reads as `model.iteration_index`. When both apply, the node's own element is the value. Any
+other request carries no such header, and a value that the node's input mapping gives it is removed, so the header's
+presence says that the request is one of several. `ask.person` refuses such a request (RFC-0022), since one
+suspension holds one question.
 
 ## Reserved HTTP header names
 
