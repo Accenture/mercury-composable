@@ -1,9 +1,10 @@
 - [ ] **Ask a person, the protocol - the engine asks over a topic and is resumed through a signed link; gateways
   deliver, collect and record (RFC-0022, raised 2026-12-22 on the maintainer's word: "Please proceed to draft the
   specs in the "draft-design-specs" and a summary as RFC-0022"; the design record is
-  `draft-design-specs/ask-a-person-protocol.md`, round 2; nothing is built; round 1 raised the same day as #761,
+  `draft-design-specs/ask-a-person-protocol.md`, round 2; round 1 raised the same day as #761,
   squash `1ac949126`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, squash
-  `847702624`, MERGED the same day).** The redesign of ADR-0039 after its use, to streamline and
+  `847702624`, MERGED the same day; the build was ordered on 2026-12-23: "Please proceed with the build of
+  RFC-0022").** The redesign of ADR-0039 after its use, to streamline and
   standardize it, from the maintainer's design note and architecture diagram of 2026-12-22. An elective engine
   extension `ask-person` holds three functions reached with `graph.task`: `ask.person` issues a signed token and
   publishes a question with the resume link to a topic, `ask.answer` verifies a reply on the graph's own endpoint and
@@ -34,8 +35,18 @@
     both engines, the one addition to the engine core. He chose the function at run time over the deploy gate,
     which would name an extension's route in the core and see one literal shape. Two ask nodes before one hold
     stay a declared limit.
-  - **Left:** the build in the order of the spec's section 23;
+  - **The build, its first change (2026-12-23; raised as #764, one commit `4f91098fc`, OPEN):** the
+    contract's vector file, 105 cases, and the Java extension `extensions/ask-person` - the three functions over
+    one protocol class behind a publisher, a clock and a source of ids - with `x-iteration-index` in the graph
+    context of `graph.task`, which the engine alone sets. 115 tests in the extension, 403 in the engine module.
+    The vector file is written by a second implementation, kept as `scripts/generate-ask-person-vectors.py` on
+    the maintainer's word, and the first run of the two found three cases that the generator had wrong. What
+    the build settled beyond the spec is its section 24.
+  - **Left:** the second half of step 2 - the Playground's graphs on the new hold path, a deterministic
+    reference graph and the guide's draft; the new graphs are added beside the shipped ones until the live
+    drive and swapped at the retirement step (the maintainer, 2026-12-23: "agree"); then steps 3 to 9 of the
+    spec's section 23;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-23 | uses: 3 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-23 | uses: 4 | tier: working | origin: 2026-12-22-194741 -->

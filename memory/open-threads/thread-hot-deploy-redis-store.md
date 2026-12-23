@@ -9,4 +9,4 @@
   - origin: 2026-12-17-235844
   → proposal: RFC-0021
   → serves: vision-mercury-composable
-  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 14 | tier: active | origin: 2026-12-17-235844 -->
+  <!-- id: hot-deploy-redis-store | created: 2026-12-17 | last_used: 2026-12-18 | uses: 14 | tier: archive-candidate | origin: 2026-12-17-235844 -->
