@@ -1,8 +1,8 @@
 # The transcript in one store - the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working store is retired - design spec
 
-**Status:** ROUND 1, a draft for review - written 2026-12-22 (Claude Code for the maintainer) from the maintainer's
-design note of that day and the scope he agreed for the sprint. Nothing is built. Raised as RFC-0023 in
-[`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
+**Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
+note of that day and the scope he agreed for the sprint. Round 2, 2026-12-23, records his review of round 1 (section
+13). Nothing is built. Raised as RFC-0023 in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (Track 2, the graph as AI SDLC).
 **Supersedes on acceptance:** [ADR-0035](../docs/arch-decisions/ADR.md#adr-0035) (RFC-0012; its design record is
 [`transcript-audit-store.md`](./transcript-audit-store.md)) in its two stores and its asynchronous writer. Its
@@ -72,7 +72,7 @@ no second copy. The published schema is the store's schema, with one column adde
    rebuilds the message list from them. The checks are today's, with today's answers: no row is 404; a `status` other
    than `open` is 409, `has ended - start a new one`; a turn count other than N - 1 is 409, `holds turn X, not Y`; a
    model other than the pinned one is 400; a conversation past its time to live is 404 (3.3).
-2. **Call the model.**
+2. **Call the model,** with the message list in the form of section 3.9.
 3. **Write, in one transaction.** The turn row is inserted, the conversation row is inserted or updated, and its
    totals are recomputed from the turn rows - the three statements the audit runs today. The turn row's primary key
    `(conversation, turn)` is the compare-and-set: an insert that finds the row lost the race, the transaction is
@@ -98,9 +98,19 @@ a closed conversation.
 
 A call without tools is recorded as a conversation of one turn when `llm.transcript.audit.single` is on (RFC-0015).
 Today it is saved to the working store by a background task and brought to the audit by a check. With one store the
-helper writes its two rows directly, after the model answered and without making the reply wait. A failed write is
-logged by type and never fails the call, which is ADR-0035's rule for an audit. What is lost is the repair: today a
-sweep writes the rows that an outage deferred, and without a working store nothing holds them (Q3).
+helper writes its two rows directly. What is lost is the repair: today a sweep writes the rows that an outage
+deferred, and without a working store nothing holds them.
+
+Ruled on 2026-12-23 (R3): the transcript database is an audit trail, so a call that is to be recorded is refused
+when the database is not available. The refusal has one possible place. A streamed call has delivered its text by
+the time the model ends, so a write that fails afterwards cannot take the answer back.
+
+- **Before the model is called,** a recorded single call asks the store whether it can be reached - one statement on
+  a pooled connection - and is refused with 503, `transcript store unreachable`, before a token is spent.
+- **After the model answered,** the two rows are written without making the reply wait, as today. If the database
+  went away while the model answered, the answer is delivered and the loss is logged by type, with the correlation
+  id. That window is declared (section 11).
+- **A call that is not recorded** - the switch is off, or the store is `memory` - asks nothing and is never refused.
 
 ### 3.5 Development and tests
 
@@ -128,7 +138,7 @@ store accepts a turn row only if none exists for that conversation and turn, and
 | --- | --- |
 | `llm.transcript.store` | `memory` or `postgres`; `redis` is refused at start |
 | `llm.transcript.ttl` | stays: the default time to live of a turn that names none |
-| `llm.transcript.audit.postgres.*` | stays: the connection, now the store's (Q4 asks whether to rename it) |
+| `llm.transcript.audit.postgres.*` | stays: the connection, now the store's; not renamed (R4) |
 | `llm.transcript.audit.retention`, `llm.transcript.audit.single` | stay |
 | `llm.transcript.audit` | no longer selects anything: the store is the audit. `postgres` and unset are accepted |
 | `llm.transcript.redis.*`, `llm.transcript.retention`, `llm.transcript.audit.grace`, `llm.transcript.audit.sweep.ms` | retired; a retired key that is set is named in a warning at start |
@@ -141,6 +151,31 @@ and sets the default.
 
 One health function for the store, `llm.transcript.health`, which asks the database. `llm.audit.health` answers the
 same for one release and is then removed.
+
+### 3.9 The request's bytes
+
+The provider's prompt cache reads a prefix only when it is the same bytes as before, and the provider's
+documentation names a reordered key of an object among the changes that end a prefix. With the rows as the record, a
+message is sent once as the helper built it and from the next turn on as its row returns it. `jsonb` returns an
+object's keys in an order of its own - by length, then by bytes - so a tool result that was built as `type`,
+`tool_use_id`, `content` comes back as `type`, `content`, `tool_use_id`.
+
+Ruled on 2026-12-23 (R2): the order of the database is accepted, with an enhancement that the maintainer asked to
+have reviewed - the keys sorted in ascending order when a row is read. The review found where it has an effect.
+Sorting when a row is read changes nothing that the row does not give already, because a row returns the same order
+on every read. The difference is between a message's first send and its later ones. So the helper sorts when it
+**builds the request**: every object of the message list has its keys in ascending order, the messages read from
+rows and the turn's new message alike.
+
+- What is sent then depends on neither the database, nor the store, nor the pack that serves the turn, and the
+  vector file states one expected message list.
+- The system prompt, the tools and the parameters are not stored. They are sent as the caller gave them, as today.
+- The rows are written as today. Only what is sent is sorted.
+- **Not established:** whether the provider's cache counts a reordered key of a typed block as a change. The live
+  drive measures `cache_read_input_tokens` on a later turn with the sort and without it, which is the evidence the
+  ruling asks for.
+- **Keys that read as integers.** The JavaScript runtime orders such keys of an object by number, whatever order is
+  asked for. The vector file holds the case, and the build settles one order that both packs give.
 
 ## 4. What goes away
 
@@ -164,7 +199,8 @@ same for one release and is then removed.
   beside a model call that takes seconds. The live drive measures it on both packs.
 - **Redis does not leave the installation by this proposal.** The engine's suspended graphs are kept in its state
   store, Redis as shipped, and ADR-0042 recommends Redis for hot deployment in production. What ends is the helper's
-  use of it.
+  use of it. A follow-up sprint builds a PostgreSQL store for suspend and resume and one for hot deployment, so that
+  a field installation selects either and writes no store adapter of its own (R5).
 
 ## 6. The way over
 
@@ -188,32 +224,38 @@ the two events and the check; the release of a record after its check; the sweep
 
 ## 8. Defaults set without a ruling
 
-- The rows are the record, with no working copy in a table of its own (Q1).
 - The column's name, `resume_until`, and a null read as `updated_at` plus `llm.transcript.ttl`.
 - `retention` accepted and ignored.
 - `llm.transcript.audit` accepted and without effect.
-- A single call written off the reply's path (Q3).
+- Round 2: a recorded single call's check before the model call is one statement on a pooled connection, and its
+  refusal has the loop's text.
+- Round 2: the sort covers the message list, and not the system prompt, the tools or the parameters.
 - `llm.audit.health` kept for one release.
 - No mixed fleet during an upgrade.
 
-## 9. Questions for the review
+## 9. The questions of round 1, and their answers
+
+Answered by the maintainer on 2026-12-23. The rulings are R1 to R5 of section 13.
 
 - **Q1 - The rows as the record, or a working copy in a table.** Proposed: the rows. The alternative keeps today's
   record as one row of text in a table of its own, written in the same transaction as the turn row and deleted when
-  the run ends. It changes less of the helper and holds the content twice while a run is open.
+  the run ends. It changes less of the helper and holds the content twice while a run is open. **Ruled (R1): the
+  rows.**
 - **Q2 - `jsonb` and the order of keys.** The helper stores the assistant's blocks "exactly so" and sends them back
   as stored. The rows are `jsonb`, which keeps the values and not the order of an object's keys. The order it gives
   is the same on every read, so every later turn sends the same history. Proposed: accept it, and have the live
   drive show that the provider's prompt cache still reads on a later turn - the row's own
-  `cache_read_input_tokens` is the evidence. If it does not, Q1's alternative is the fix.
+  `cache_read_input_tokens` is the evidence. If it does not, Q1's alternative is the fix. **Ruled (R2): accepted,
+  with the sort of section 3.9.**
 - **Q3 - A single call's rows during an outage.** Proposed in 3.4: written off the reply's path, and lost when the
   database is down. The alternative makes the reply wait for the write and fail with it, as a loop's turn does.
-  RFC-0015 left the same question open.
+  RFC-0015 left the same question open. **Ruled (R3): refused before the model is called (3.4).**
 - **Q4 - The connection's keys.** Proposed: `llm.transcript.audit.postgres.*` stays, so that an installation changes
   one value. The alternative renames it to `llm.transcript.postgres.*` and reads the old names for one release.
+  **Ruled (R4): the keys stay.**
 - **Q5 - The engine's state store.** This proposal ends the helper's Redis and no other. Whether the engine's
   suspended graphs should have a PostgreSQL store, so that an installation without hot deployment runs no Redis at
-  all, is a proposal of its own. Is it wanted?
+  all, is a proposal of its own. Is it wanted? **Ruled (R5): a follow-up sprint.**
 
 ## 10. Alternatives considered
 
@@ -229,16 +271,19 @@ the two events and the check; the release of a record after its check; the sweep
 
 - A turn fails when the database cannot be reached, and the model's answer to that turn is lost. The same holds for
   Redis today.
-- A single call's rows are lost during an outage (Q3).
-- The order of an object's keys in a stored block is the database's (Q2).
+- A single call that the model answered while the database went away is delivered and not recorded; the log says so
+  (3.4).
+- The order of an object's keys in a stored block is the database's, and what is sent is sorted (3.9). A reader of
+  the rows does not find the order in which the model wrote a block.
 - A closed conversation answers 409 where a deleted record answered 404.
 - An upgrade of a helper that ran without the audit store ends its open conversations.
 
 ## 12. Build plan
 
 1. **The vectors.** The loop's shared vector file gains the cases of a conversation rebuilt from rows: the message
-   list, the pending calls, the five refusals, the lost race, the time to live. The audit's vector file keeps its
-   cases for a single call.
+   list with its keys sorted, an object whose keys read as integers, the pending calls, the five refusals, the lost
+   race, the time to live. The audit's vector file keeps its cases for a single call and gains the refusal before
+   the model is called.
 2. **The Python helper:** the store interface reduced to load, accept a turn and ping; the PostgreSQL and memory
    stores; the turn's path; the single call; the configuration with its refusals and warnings; the Redis store and
    the asynchronous path removed, with their tests.
@@ -246,5 +291,25 @@ the two events and the check; the release of a record after its check; the sweep
 4. **The schema page and the guides** here; the packs' READMEs and their schema and purge files.
 5. **The live drive,** controls first, with the released helper as the control: a loop of several turns on each pack,
    a resume served by the other pack, a wait across a restart, two replicas that race for one turn, a stopped
-   database, an expired conversation, the prompt cache on a later turn, an upgrade with a conversation open, and the
-   pool under load. The promotion of RFC-0023 follows the drive.
+   database, a single call refused while the database is stopped, an expired conversation, the prompt cache on a
+   later turn with the sort and without it, an upgrade with a conversation open, and the pool under load. The
+   promotion of RFC-0023 follows the drive.
+
+## 13. The review of 2026-12-23
+
+The maintainer's answers to the five questions of round 1. R3 could be read two ways and was settled the same day,
+after the review was read back to him.
+
+- **R1 (Q1).** The rows are the record.
+- **R2 (Q2).** The order of `jsonb` is accepted, with a minor enhancement to review: the keys sorted in ascending
+  order when a row is read, "to see if it helps". The review placed the sort where the request is built (3.9), and
+  the drive measures it.
+- **R3 (Q3).** Acceptable, "because transcript database is an audit trail. The system can reject a llm.chat request
+  when the database is not available." A recorded single call is refused before the model is called, and a loss in
+  the window after it is logged (3.4).
+- **R4 (Q4).** The connection's keys stay as they are.
+- **R5 (Q5).** A follow-up sprint creates a PostgreSQL store for suspend and resume and for hot deployment, "so that
+  a field installation can select from either of these, thus reducing the need to build custom store adapter in the
+  field". His first answer named the shape: a facade, so that suspend and resume and hot deployment can use another
+  data store, with the mini-scheduler's data stores as the precedent of such a contract. It is no part of this
+  proposal.
