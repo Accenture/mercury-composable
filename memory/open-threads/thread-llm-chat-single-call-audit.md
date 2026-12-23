@@ -32,4 +32,4 @@
     packs and the shared vector file. Left: the packs' schema file headers, the reader's filter, a live drive.
   → proposal: RFC-0015
   → serves: vision-mercury-composable
-  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-22 | uses: 4 | tier: working | origin: 2026-11-24-051753 -->
+  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-23 | uses: 5 | tier: working | origin: 2026-11-24-051753 -->

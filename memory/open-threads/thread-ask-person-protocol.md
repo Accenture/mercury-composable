@@ -1,8 +1,9 @@
 - [ ] **Ask a person, the protocol - the engine asks over a topic and is resumed through a signed link; gateways
   deliver, collect and record (RFC-0022, raised 2026-12-22 on the maintainer's word: "Please proceed to draft the
   specs in the "draft-design-specs" and a summary as RFC-0022"; the design record is
-  `draft-design-specs/ask-a-person-protocol.md`, round 1; nothing is built; raised the same day as #761, squash
-  `1ac949126`, MERGED 2026-12-22, so the entry is on `main`).** The redesign of ADR-0039 after its use, to streamline and
+  `draft-design-specs/ask-a-person-protocol.md`, round 2; nothing is built; round 1 raised the same day as #761,
+  squash `1ac949126`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, commit
+  `0b4a70593`, OPEN).** The redesign of ADR-0039 after its use, to streamline and
   standardize it, from the maintainer's design note and architecture diagram of 2026-12-22. An elective engine
   extension `ask-person` holds three functions reached with `graph.task`: `ask.person` issues a signed token and
   publishes a question with the resume link to a topic, `ask.answer` verifies a reply on the graph's own endpoint and
@@ -20,12 +21,21 @@
   - **A correction the study owed, made in the spec's Q1:** the study said the gate would leave the graphs once the
     engine verified a token. `graph.resume` decides fresh or resumed by the record alone, on purpose, and a request
     without a token is how a caller retries, so the proposal keeps the gate on the graph as one test of the token
-    header. A refinement of `graph.resume` is the alternative put to the review.
-  - **Left:** the maintainer's review of round 1 and his rulings on Q1 to Q8 (the gate, the packs' Kafka client,
-    the scope of the packs' extension, a `comment` message type, the sample sign-in, the meaning of `ai` beside
-    `both`, the suspension's time to live, the retirement of ADR-0039's extensions); the build in the order of the spec's section 23; the sprint's two other proposals,
-    raised together as #762: [[transcript-single-store]] and [[playground-ui-modules]]. The second refines this
-    spec's section 12.5 for a call that the engine relays: the dashboard resolves the person itself.
+    header. The review kept the gate (R9).
+  - **Reviewed on 2026-12-23 (the maintainer; the spec's section 18, R9 to R17):** the gate stays; the packs'
+    Kafka client is the librdkafka family; the packs' extension has the inbound and the outbound half, and the
+    declared omissions stay out; a comment travels, as a reserved fourth type that is built after the first
+    drive, and a consumer ignores a type it does not know; the sample sign-in is ADR-0039's code; `ai` and
+    `both` mean what the spec says; the suspension's time to live is declared; ADR-0039's extensions are retired
+    once the protocol is proven by its live drives, read as this spec's and the UI's.
+  - **One question for each suspension is enforced, on his instruction (R17):** `ask.person` refuses a request
+    that is one iteration of a `for_each`, the node's own or a parent's that runs the graph as a subgraph. A
+    function cannot tell an iteration today, so `graph.task` adds `x-iteration-index` to the graph context in
+    both engines, the one addition to the engine core. He chose the function at run time over the deploy gate,
+    which would name an extension's route in the core and see one literal shape. Two ask nodes before one hold
+    stay a declared limit.
+  - **Left:** the merge of #763, which is his; the build in the order of the spec's section 23;
+    the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-22 | uses: 2 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-23 | uses: 3 | tier: working | origin: 2026-12-22-194741 -->

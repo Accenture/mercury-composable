@@ -1,7 +1,8 @@
 - [ ] **The transcript in one store - the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working
   store is retired (RFC-0023, drafted 2026-12-22 on the maintainer's word, "Draft both"; the design record is
-  `draft-design-specs/transcript-single-store.md`, round 1; nothing is built; raised with RFC-0024 as
-  #762, commit `3730345aa`, OPEN).** The second proposal of the design sprint
+  `draft-design-specs/transcript-single-store.md`, round 2; nothing is built; round 1 raised with RFC-0024 as
+  #762, squash `680441ed9`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, commit
+  `0b4a70593`, OPEN).** The second proposal of the design sprint
   of 2026-12-22, from the maintainer's note: Redis is an intermediate store that the transcript data store makes
   unnecessary, and one less component reduces the complexity of a deployment. The rows are the record: a turn
   reads the conversation's rows, rebuilds the message list, calls the model and writes the turn row, the
@@ -18,10 +19,14 @@
     of 2026-12-18 brought to both topologies ([[redis-clients-regular-and-cluster]]), and the Redis half of
     RFC-0020 ([[llm-store-token-sign-in]]); a single call (RFC-0015, [[llm-chat-single-call-audit]]) writes its
     rows directly.
-  - **Left:** the maintainer's review and his rulings on Q1 to Q5 (the rows or a working copy in a table; `jsonb`
-    and the order of keys, with the prompt cache as the drive's evidence; a single call's rows during an outage;
-    the connection's keys; a PostgreSQL state store for the engine as a proposal of its own); the merge of #762, which is
-    his; the build in the order of the spec's section 12.
+  - **Reviewed on 2026-12-23 (the maintainer; the spec's section 13):** the rows are the record. The order of
+    `jsonb` is accepted, with the keys sorted: the review placed the sort where the request is built, since a
+    row's order is the same on every read and the difference is between a message's first send and its later
+    ones, and the drive measures the prompt cache with the sort and without it. A single call that is to be
+    recorded is refused with 503 before the model is called, because a streamed call has delivered its text
+    before a write can fail; a loss in the window after the call is logged. The connection's keys stay. A
+    PostgreSQL store for the engine is a follow-up sprint: [[engine-stores-postgres]].
+  - **Left:** the merge of #763, which is his; the build in the order of the spec's section 12.
   → proposal: RFC-0023
   → serves: vision-mercury-composable
-  <!-- id: transcript-single-store | created: 2026-12-22 | last_used: 2026-12-22 | uses: 1 | tier: working | origin: 2026-12-22-200822 -->
+  <!-- id: transcript-single-store | created: 2026-12-22 | last_used: 2026-12-23 | uses: 2 | tier: working | origin: 2026-12-22-200822 -->

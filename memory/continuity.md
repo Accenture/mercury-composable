@@ -415,7 +415,7 @@
   #470, merge `f5e55398`; both MERGED 2026-12-18). Not ruled: a record removed in the store by hand leaves the set's package and
   ownership entries there, and a sync does not clear them ([[deployment-store-record-removed-by-hand]]).
   (ADR-0042)
-  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-18 | uses: 3 | tier: active | origin: 2026-12-18-180029 -->
+  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-23 | uses: 4 | tier: active | origin: 2026-12-18-180029 -->
 
 - **Every Redis client of the family supports a regular Redis with replicas for failover and a Redis Cluster
   for sharding (the maintainer, 2026-12-18: "for consistency and deployment to different cloud operators, all
@@ -858,9 +858,12 @@
   **A design sprint opened on 2026-12-22 (the maintainer), after ask a person had been used:** it is redesigned to
   be streamlined and standardized - the engine issues the resume link and publishes to two Kafka topics, and
   gateways deliver, collect and record - as RFC-0022 ([[ask-person-protocol]]; #761, squash `1ac949126`, MERGED the same day), which
-  supersedes ADR-0039 on acceptance. The sprint's two further proposals are raised the same day as #762, open: the helper's transcript in PostgreSQL alone, RFC-0023 ([[transcript-single-store]]), and the
+  supersedes ADR-0039 on acceptance. The sprint's two further proposals were raised the same day as #762 (squash `680441ed9`, MERGED the same day): the helper's transcript in PostgreSQL alone, RFC-0023 ([[transcript-single-store]]), and the
   Playground UI built from modules with the Inbox dashboard as the module that also runs in production, RFC-0024
-  ([[playground-ui-modules]]).
+  ([[playground-ui-modules]]). **Reviewed by the maintainer on 2026-12-23:** round 2 of the three specs records his
+  answers (#763, raised the same day, open). One question for each suspension is enforced: `ask.person` refuses a `for_each` iteration, which it
+  knows by a header that `graph.task` adds to the graph context. A PostgreSQL store for suspend and resume and for
+  hot deployment is a follow-up sprint ([[engine-stores-postgres]]).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -876,7 +879,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-22 | uses: 53 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-23 | uses: 54 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;
