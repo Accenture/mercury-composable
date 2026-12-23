@@ -861,7 +861,7 @@
   supersedes ADR-0039 on acceptance. The sprint's two further proposals were raised the same day as #762 (squash `680441ed9`, MERGED the same day): the helper's transcript in PostgreSQL alone, RFC-0023 ([[transcript-single-store]]), and the
   Playground UI built from modules with the Inbox dashboard as the module that also runs in production, RFC-0024
   ([[playground-ui-modules]]). **Reviewed by the maintainer on 2026-12-23:** round 2 of the three specs records his
-  answers (#763, raised the same day, open). One question for each suspension is enforced: `ask.person` refuses a `for_each` iteration, which it
+  answers (#763, squash `847702624`, MERGED the same day). One question for each suspension is enforced: `ask.person` refuses a `for_each` iteration, which it
   knows by a header that `graph.task` adds to the graph context. A PostgreSQL store for suspend and resume and for
   hot deployment is a follow-up sprint ([[engine-stores-postgres]]).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a

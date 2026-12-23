@@ -2,8 +2,8 @@
   deliver, collect and record (RFC-0022, raised 2026-12-22 on the maintainer's word: "Please proceed to draft the
   specs in the "draft-design-specs" and a summary as RFC-0022"; the design record is
   `draft-design-specs/ask-a-person-protocol.md`, round 2; nothing is built; round 1 raised the same day as #761,
-  squash `1ac949126`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, commit
-  `0b4a70593`, OPEN).** The redesign of ADR-0039 after its use, to streamline and
+  squash `1ac949126`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, squash
+  `847702624`, MERGED the same day).** The redesign of ADR-0039 after its use, to streamline and
   standardize it, from the maintainer's design note and architecture diagram of 2026-12-22. An elective engine
   extension `ask-person` holds three functions reached with `graph.task`: `ask.person` issues a signed token and
   publishes a question with the resume link to a topic, `ask.answer` verifies a reply on the graph's own endpoint and
@@ -34,7 +34,7 @@
     both engines, the one addition to the engine core. He chose the function at run time over the deploy gate,
     which would name an extension's route in the core and see one literal shape. Two ask nodes before one hold
     stay a declared limit.
-  - **Left:** the merge of #763, which is his; the build in the order of the spec's section 23;
+  - **Left:** the build in the order of the spec's section 23;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable

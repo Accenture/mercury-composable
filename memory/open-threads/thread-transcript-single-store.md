@@ -1,8 +1,8 @@
 - [ ] **The transcript in one store - the LLM helper keeps a conversation in PostgreSQL alone, and the Redis working
   store is retired (RFC-0023, drafted 2026-12-22 on the maintainer's word, "Draft both"; the design record is
   `draft-design-specs/transcript-single-store.md`, round 2; nothing is built; round 1 raised with RFC-0024 as
-  #762, squash `680441ed9`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, commit
-  `0b4a70593`, OPEN).** The second proposal of the design sprint
+  #762, squash `680441ed9`, MERGED 2026-12-22; round 2 raised on 2026-12-23 as #763, squash
+  `847702624`, MERGED the same day).** The second proposal of the design sprint
   of 2026-12-22, from the maintainer's note: Redis is an intermediate store that the transcript data store makes
   unnecessary, and one less component reduces the complexity of a deployment. The rows are the record: a turn
   reads the conversation's rows, rebuilds the message list, calls the model and writes the turn row, the
@@ -26,7 +26,7 @@
     recorded is refused with 503 before the model is called, because a streamed call has delivered its text
     before a write can fail; a loss in the window after the call is logged. The connection's keys stay. A
     PostgreSQL store for the engine is a follow-up sprint: [[engine-stores-postgres]].
-  - **Left:** the merge of #763, which is his; the build in the order of the spec's section 12.
+  - **Left:** the build in the order of the spec's section 12.
   → proposal: RFC-0023
   → serves: vision-mercury-composable
   <!-- id: transcript-single-store | created: 2026-12-22 | last_used: 2026-12-23 | uses: 2 | tier: working | origin: 2026-12-22-200822 -->
