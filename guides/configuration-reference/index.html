@@ -4775,6 +4775,89 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ask-person" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ask a person (ask-person extension)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ask a person (ask-person extension)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#asktokenkey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.token.key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asktokenprevious-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.token.previous-key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#askresumeurl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.resume.url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asktopicquestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.topic.question
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asktopicnotify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.topic.notify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#askpublishroute" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.publish.route
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#serialization-content-types" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7578,6 +7661,89 @@
     <span class="md-ellipsis">
       
         redis.health.startup.grace
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ask-person" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ask a person (ask-person extension)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ask a person (ask-person extension)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#asktokenkey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.token.key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asktokenprevious-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.token.previous-key
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#askresumeurl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.resume.url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asktopicquestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.topic.question
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#asktopicnotify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.topic.notify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#askpublishroute" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ask.publish.route
       
     </span>
   </a>
@@ -11075,6 +11241,115 @@ safety net: completed or closed streams delete their keys eagerly.</p>
 </table>
 <p>Start-up grace period for <code>redis.health</code> - a placeholder healthy status while the client warms up, with the same lazy-config / waiting-on-credential semantics as <code>soa.redis.health.startup.grace</code>.</p>
 <p>All <code>redis.cache.*</code> and <code>redis.*</code> values support <code>${ENV_VAR:default}</code> substitution.</p>
+<hr />
+<h2 id="ask-person">Ask a person (<code>ask-person</code> extension)<a class="headerlink" href="#ask-person" title="Permanent link">&para;</a></h2>
+<p>The opt-in <code>ask-person</code> extension is the engine side of the ask-a-person protocol of RFC-0022, which is open: a
+graph publishes a question for a person to a topic with a signed resume link, and verifies the reply. Its three
+functions - <code>ask.person</code>, <code>ask.answer</code> and <code>notify.person</code> - register when the jar is on the classpath. The
+module's <code>README.md</code> is its reference.</p>
+<h3 id="asktokenkey"><code>ask.token.key</code><a class="headerlink" href="#asktokenkey" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The signing text of the resume token (HMAC-SHA256 under its UTF-8 bytes). <strong>Required:</strong> <code>ask.person</code> issues no
+token without it and fails with a status 500 that names the key. Every engine instance of an installation shares
+it. Keep it out of the configuration files: <code>ask.token.key=${ASK_TOKEN_KEY}</code>.</p>
+<h3 id="asktokenprevious-key"><code>ask.token.previous-key</code><a class="headerlink" href="#asktokenprevious-key" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>A signing text that still verifies a token, for a rotation: move the current text here, set the new one in
+<code>ask.token.key</code>, and remove this key once the questions issued under it have expired.</p>
+<h3 id="askresumeurl"><code>ask.resume.url</code><a class="headerlink" href="#askresumeurl" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code> (URL)</td>
+<td><code>http://127.0.0.1:${rest.server.port}/api/graph/{graph_id}</code></td>
+</tr>
+</tbody>
+</table>
+<p>The graph's REST endpoint as a gateway reaches it; <code>{graph_id}</code> is replaced by the graph that asks. It is the URL
+of the resume link in a question. A URL that holds a user id and a password is refused.</p>
+<h3 id="asktopicquestion"><code>ask.topic.question</code><a class="headerlink" href="#asktopicquestion" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code></td>
+<td><code>ask-person</code></td>
+</tr>
+</tbody>
+</table>
+<p>The topic that a question is published to when the node names none.</p>
+<h3 id="asktopicnotify"><code>ask.topic.notify</code><a class="headerlink" href="#asktopicnotify" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code></td>
+<td><code>notify-person</code></td>
+</tr>
+</tbody>
+</table>
+<p>The topic that an answer and a notification are published to when the node names none.</p>
+<h3 id="askpublishroute"><code>ask.publish.route</code><a class="headerlink" href="#askpublishroute" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code> (route)</td>
+<td><code>simple.kafka.notification</code></td>
+</tr>
+</tbody>
+</table>
+<p>The function that publishes: it receives the topic in a <code>topic</code> header and the message as a JSON body, and
+answers when the record is acknowledged. The default is the <code>minimalist-kafka</code> library's function, which the
+application adds as a dependency of its own. An installation without Kafka names a function with the same
+contract.</p>
 <hr />
 <h2 id="serialization-content-types">Serialization &amp; Content Types<a class="headerlink" href="#serialization-content-types" title="Permanent link">&para;</a></h2>
 <h3 id="customcontenttypes"><code>custom.content.types</code><a class="headerlink" href="#customcontenttypes" title="Permanent link">&para;</a></h3>

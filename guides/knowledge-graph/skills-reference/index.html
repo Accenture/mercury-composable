@@ -4455,6 +4455,8 @@ nothing and passes nothing, so a function that forwards its headers cannot leak 
 alias, set by the engine after the input mapping (see
 <a href="../../reserved-names-and-headers/#x-graph-id">the graph context headers</a>); <code>llm.run</code> copies both onto each
 <code>llm.chat</code> turn, so the LLM helper's transcript audit store records the graph and the node of every model turn.
+A request that is one iteration of a <code>for_each</code> - the node's own, or that of a parent whose <code>graph.extension</code> node
+runs this graph for each element - carries <code>x-iteration-index</code> as well, the position of the iteration from zero.
 The tools a loop's catalog names most often - a file in a workspace, a page of an allowed site, the clock - are
 served by the packs' agent-tools extension with published rows to copy: see <a href="../../agent-tools/">Built-in Agent Tools</a>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>create node investigate
