@@ -138,6 +138,54 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    script, Redis stopped and started, and the folder engine's own hot folder uploaded into the store.
    **Upgrade note:** none for an installation. A pipeline that tested for exit 1 after a mistyped flag gets 2.
 
+5. **`ask-person`, a new opt-in module: the engine side of the ask-a-person protocol - the contract and the Java
+   extension of RFC-0022's build plan.** RFC-0022 proposes that a graph which waits for a person publishes a
+   question in one standard format to a Kafka topic, with a signed link by which the answer comes back, and that
+   gateways deliver it and send the reply to the graph's own endpoint. The proposal is open and is decided after
+   its live drive; the released hold path stays ADR-0039's. This is the engine's part, in
+   `extensions/ask-person`, reached from a graph with `graph.task`:
+   - `ask.person` checks the node's input, issues the resume token and publishes one `question` message. It
+     returns the question without its resume link, so the token is not in what a graph keeps in its model. It
+     fails with 503 when the question could not be published, since a wait that nobody can answer must not begin.
+   - `ask.answer` verifies a reply - the token's signature, its graph and transaction, its expiry, its question,
+     who answered, the screening rule, every item answered once with a value that fits its kind - and publishes
+     the `answer` message before it returns. For the agent loop it also returns the decisions in the shape
+     `llm.run` takes. A request without a token is not a reply and publishes nothing.
+   - `notify.person` publishes one `notification` message.
+   - The token is `v1.<payload>.<mac>`, an HMAC-SHA256 under `ask.token.key` over the canonical JSON of the
+     graph, the transaction, the question and the expiry. `ask.token.previous-key` verifies during a rotation.
+   - The module links no Kafka client: it publishes through the route that `ask.publish.route` names, by default
+     `simple.kafka.notification` of `minimalist-kafka`. The other keys are `ask.resume.url`,
+     `ask.topic.question` and `ask.topic.notify`; the configuration reference lists the six.
+   - One question for each suspension: `ask.person` refuses a request that is one iteration of a `for_each`,
+     with 400 and before anything is published (item 6).
+   - No log line and no refusal holds the token, a text of the question, an answer or a person's id (ADR-0040).
+
+   The contract is the vector file `ask-person-vectors.json`, 105 cases: the token issued and verified, the
+   three functions with what each publishes and returns or the status and reason of its refusal, and what a
+   consumer does with a message. It is written by a second implementation,
+   `scripts/generate-ask-person-vectors.py`, which is kept for new cases, and the first run of the two against
+   each other found three cases that the generator had wrong - short-lived questions answered after their
+   expiry, which the Java check refused. The Rust crate will run the same file byte for byte, and the
+   language packs its messages. 115 tests: 108 over the vector file with a recorder as the publisher, and 7
+   through the platform, where every key is read from a configuration file and a token signed with the
+   previous text is accepted. The module's README is its reference. Not in this change: the Playground's graphs on
+   the new hold path, the guide, the Rust twin, the packs' Kafka extension and the gateways. **Upgrade note:**
+   none - an application that does not add the module is unchanged.
+
+6. **A task request that is one iteration of a `for_each` carries `x-iteration-index`.** The graph context that
+   `graph.task` sets on every request - `x-graph-id` and `x-node` - gains a third header for a request that is
+   one of several: the position of the element, from zero, on a node with its own `for_each`, and the position
+   of the run on a node of a subgraph that a parent's `graph.extension` node runs for each element (the value
+   of `model.iteration_index`). When both apply, the node's own element is the value. Any other request carries
+   no such header, and the engine removes a value that the node's input mapping gave it, so the header's
+   presence says that the request is an iteration. A function could not tell before; `ask.person` needs to
+   (item 5). `GraphContextIterationTest` holds four tests through the REST endpoint; without the header the two
+   iteration tests failed, and without the removal the test of an author's own mapping did. The headers guide
+   and the skills reference describe it. **Upgrade note:** none for a function that reads no such header. READ:
+   a function behind a `for_each` receives one more header, and a function that forwards all its headers
+   forwards it; a node whose input mapping set a header of this name no longer sends that value.
+
 ### Changed
 
 1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired

@@ -113,9 +113,21 @@ public class GraphTask extends GraphLambdaFunction {
      * what it did for a transaction (the language packs' LLM helper writes them into its transcript audit store,
      * RFC-0012 section 8) gets both without the author mapping anything - and the node's relay as
      * {@code x-return-path} for a node that carries {@code progress} in a watched run.
+     * <p>
+     * A request that is one iteration of a {@code for_each} also carries {@code x-iteration-index}, so that a
+     * function can tell (RFC-0022 section 4.1): here the index of the graph itself, when it runs as one iteration
+     * of a parent's fan-out, and in {@link #callTaskWithForkJoin} the position of the node's own element. The
+     * header is absent for any other request: the engine alone states an iteration, so a value that the node's
+     * input mapping gave the header is removed.
      */
     private EventEnvelope withGraphContext(EventEnvelope request, GraphInstance graphInstance, SimpleNode node) {
         request.setHeader(X_GRAPH_ID, graphInstance.graphId).setHeader(X_NODE, node.getAlias());
+        if (graphInstance.stateMachine.getElement(MODEL_NAMESPACE + ITERATION_INDEX) instanceof String index
+                && !index.isBlank()) {
+            request.setHeader(ITERATION_INDEX_HEADER, index.trim());
+        } else {
+            request.getHeaders().remove(ITERATION_INDEX_HEADER);
+        }
         var returnPath = returnPathFor(graphInstance, node);
         return returnPath == null? request : request.setHeader(ReturnChannel.X_RETURN_PATH, returnPath);
     }
@@ -232,7 +244,9 @@ public class GraphTask extends GraphLambdaFunction {
             for (var kv : paramSet.entrySet()) {
                 stateMachine.setElement(kv.getKey(), kv.getValue());
             }
-            stack.add(withGraphContext(buildTaskRequest(nodeName, route, mapping, stateMachine), graphInstance, node));
+            // the node's own element: its position wins over the index of a graph that is itself an iteration
+            stack.add(withGraphContext(buildTaskRequest(nodeName, route, mapping, stateMachine), graphInstance, node)
+                    .setHeader(ITERATION_INDEX_HEADER, String.valueOf(i)));
         }
         log.info("Call task {}, for each {}, parallel={}, ttl={}",
                 route, forEachMapping.keySet(), concurrency, timeout);
