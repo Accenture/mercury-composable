@@ -384,7 +384,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-23 | uses: 7 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-23 | uses: 8 | tier: active | origin: 2026-12-06-171610 -->
 
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
@@ -503,7 +503,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-23 | uses: 127 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-23 | uses: 128 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -649,7 +649,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-23 | uses: 64 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-23 | uses: 65 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -662,7 +662,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-23 | uses: 68 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-23 | uses: 69 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -746,7 +746,7 @@
   Maven decides by management is checked in the Gradle builds by a run, not by reading the pom.
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-18 | uses: 20 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-23 | uses: 21 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
@@ -799,11 +799,15 @@
   alone as the control. A switch and its options are siblings (`graph.hot.deploy`, `graph.hot.throttle`), or the
   switch has a name of its own inside the group (`rest.server.ssl-enabled` beside `rest.server.ssl.cert`). A key
   the engine reads gets one test that sets it in a configuration file. A system property is read by its whole
-  name before the files and does not show the conflict. The configuration reference states the rule (*Naming a
+  name before the files and does not show the conflict. A reference `${name}` in a file is resolved once, when
+  the configuration is first loaded: a test that gives the referenced value for the run gives it to the test
+  JVM before any class loads (surefire's `systemPropertyVariables`), since a value set in `@BeforeAll` arrives
+  only when that class is the first to load the configuration - the `ask-person` platform test failed 4 of 7 in
+  reverse class order (2026-12-23). The configuration reference states the rule (*Naming a
   key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin is mercury #463
   (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
-  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-23 | uses: 7 | tier: active | origin: 2026-12-18-002537 -->
+  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-23 | uses: 8 | tier: active | origin: 2026-12-18-002537 -->
 
 - **A test report is no entry of the site's navigation: it is listed on the Test Reports page (the maintainer,
   2026-12-18: "putting a "Test Reports" selection in the left navigation panel instead of all the individual
@@ -823,7 +827,7 @@
   made in both repositories, whose files are equal; a change to the site's navigation is looked at in a browser
   on the served site (`mkdocs serve` from the uv environment), on the page itself and on a page reached from it,
   and the built site is read page by page with the build without the change as the control.
-  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: active | origin: 2026-12-18-182808 -->
+  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: archive-candidate | origin: 2026-12-18-182808 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
@@ -866,8 +870,9 @@
   hot deployment is a follow-up sprint ([[engine-stores-postgres]]). **The build of RFC-0022 was ordered on 2026-12-23:** its
   first change - the contract's vector file and the Java extension `ask-person`, with `x-iteration-index` in the
   graph context of `graph.task` - is on `main` (#764, squash `c7c07615f`, MERGED 2026-12-23). The graphs of the
-  new hold path are added beside the shipped ones until the live drive (the maintainer, 2026-12-23); that change
-  is in progress.
+  new hold path are added beside the shipped ones until the live drive (the maintainer, 2026-12-23): the second
+  change, `contract-review`, `order-assistant-next` and `plan-assistant-next` in the Playground example with the
+  draft guide, is raised as #765 (OPEN).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -883,7 +888,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-23 | uses: 55 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-23 | uses: 56 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;

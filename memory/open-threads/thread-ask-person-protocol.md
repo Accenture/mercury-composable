@@ -42,11 +42,19 @@
     The vector file is written by a second implementation, kept as `scripts/generate-ask-person-vectors.py` on
     the maintainer's word, and the first run of the two found three cases that the generator had wrong. What
     the build settled beyond the spec is its section 24.
-  - **Left:** the second half of step 2 - the Playground's graphs on the new hold path, a deterministic
-    reference graph and the guide's draft; the new graphs are added beside the shipped ones until the live
-    drive and swapped at the retirement step (the maintainer, 2026-12-23: "agree"); then steps 3 to 9 of the
-    spec's section 23;
+  - **The build, its second change (2026-12-23; raised as #765, one commit `8db62ff63`, OPEN):** three
+    reference graphs in the Playground example on the new hold path -
+    `contract-review`, a deterministic graph that asks, and `order-assistant-next` and `plan-assistant-next`
+    beside the shipped graphs until the live drive (the maintainer, 2026-12-23: "agree") - with the draft guide
+    `docs/guides/ask-a-person-protocol.md`. The hold path the build settled: `gate`, `ask`, `hold`, `suspend`,
+    `answer`, `settle`, `refused`, and a report for a run that asked; a refused reply gets the refusal's status
+    and the reason in `message`, and holds again. A failed loop does not ask again, as ADR-0039's graphs did:
+    the loop runs an approved call before the next model turn. 12 tests on a recording publisher, 64 in the
+    example, and a smoke run by hand on a local broker and Redis. It also fixes an order dependency in #764's
+    platform test. The spec's section 24 holds the notes.
+  - **Left:** steps 3 to 9 of the spec's section 23, the Rust twin first; the `-next` graphs take the shipped
+    names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-23 | uses: 4 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-23 | uses: 5 | tier: working | origin: 2026-12-22-194741 -->
