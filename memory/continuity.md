@@ -865,8 +865,9 @@
   knows by a header that `graph.task` adds to the graph context. A PostgreSQL store for suspend and resume and for
   hot deployment is a follow-up sprint ([[engine-stores-postgres]]). **The build of RFC-0022 was ordered on 2026-12-23:** its
   first change - the contract's vector file and the Java extension `ask-person`, with `x-iteration-index` in the
-  graph context of `graph.task` - is raised as #764, OPEN. The graphs of the new hold path are added beside the
-  shipped ones until the live drive (the maintainer, 2026-12-23).
+  graph context of `graph.task` - is on `main` (#764, squash `c7c07615f`, MERGED 2026-12-23). The graphs of the
+  new hold path are added beside the shipped ones until the live drive (the maintainer, 2026-12-23); that change
+  is in progress.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

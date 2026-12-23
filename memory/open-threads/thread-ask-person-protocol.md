@@ -35,7 +35,7 @@
     both engines, the one addition to the engine core. He chose the function at run time over the deploy gate,
     which would name an extension's route in the core and see one literal shape. Two ask nodes before one hold
     stay a declared limit.
-  - **The build, its first change (2026-12-23; raised as #764, one commit `4f91098fc`, OPEN):** the
+  - **The build, its first change (2026-12-23; #764, squash `c7c07615f`, MERGED the same day):** the
     contract's vector file, 105 cases, and the Java extension `extensions/ask-person` - the three functions over
     one protocol class behind a publisher, a clock and a source of ids - with `x-iteration-index` in the graph
     context of `graph.task`, which the engine alone sets. 115 tests in the extension, 403 in the engine module.
