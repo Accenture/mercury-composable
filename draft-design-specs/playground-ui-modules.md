@@ -1,8 +1,9 @@
 # The Playground UI from modules - one bundle served by the engine in every environment, with the Inbox dashboard as the module that also runs in production - design spec
 
-**Status:** ROUND 1, a draft for review - written 2026-12-22 (Claude Code for the maintainer) from the maintainer's
-design note of that day and his rulings R5 and R6 on the ask-a-person protocol. Nothing is built. Raised as RFC-0024
-in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
+**Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
+note of that day and his rulings R5 and R6 on the ask-a-person protocol. Round 2, 2026-12-23, records his review of
+round 1 (section 17). Nothing is built. Raised as RFC-0024 in
+[`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (the collaboration foundation of both tracks, and
 Track 2's person in the loop).
 **Builds on:** RFC-0022, [`ask-a-person-protocol.md`](./ask-a-person-protocol.md): the Inbox dashboard's backend and
@@ -28,6 +29,10 @@ His ruling R5: the modules are built into one bundle, and the design is modular 
 template for the fields to implement their own UI dashboard". His ruling R6: the UI is not trusted and needs a login
 mechanism; the framework provides a sample and the field integrates its own identity provider.
 
+His review of 2026-12-23 refines R5 (section 17): what the field builds on is the Inbox dashboard's API, and no
+module is published as a template. The modular design serves the UI's own growth - the Playground is decomposed
+further in a later sprint - and a longer-term micro-frontend design is discussed in another sprint.
+
 ## 2. What exists
 
 - **One single-page application for the Playground** (React 19, React Router, Vite, Vitest; 61 test files). Its two
@@ -51,7 +56,7 @@ mechanism; the framework provides a sample and the field integrates its own iden
 - **P2 - Modules in one bundle.** The modules are composed when the bundle is built. The bundle stays one committed,
   reproducible build, deployed into both engines, as it is today.
 - **P3 - A module stands alone.** It imports from the shell's small interface and from shared kits, never from
-  another module. That is what makes one module a template: a field copies it and it still builds.
+  another module. That is what lets the Playground be decomposed further without touching the Inbox.
 - **P4 - The engine decides the mode; the UI reflects it.** A module that is absent from the page is a courtesy. The
   gate is on the server, where every development service is absent outside development, and that does not change.
 - **P5 - The browser is not trusted.** It signs in, it never holds a resume token, and it reaches the dashboard only
@@ -102,13 +107,17 @@ export interface Shell {
   imports another, or reaches into the shell past its interface. No lint dependency is added for it.
 - **Adding a module** is a folder and one line in the registry. The web application's own page on extending it says
   so, with the Inbox module as the worked example.
+- **The interface is internal.** It is the web application's own structure and not a published contract, so the
+  later sprint on the micro-frontend design may change it (ruled, Q1 and Q6). What the field builds on is the
+  dashboard's API.
 
 ## 6. The modules
 
 ### 6.1 The Playground, in development
 
 The two playgrounds are one component and one connection manager, so they are **one module with two entries**, the
-graph playground and the JSON-path playground (Q1). The move is of files, not of behaviour: today's `components`,
+graph playground and the JSON-path playground. Ruled on 2026-12-23 (Q1): two modules for now, and the Playground is
+decomposed into further modules in a later sprint. The move is of files, not of behaviour: today's `components`,
 `hooks`, `protocol`, `contexts` and the rest go under the module, and the connection manager moves from above the
 router into the module, so that a page in production opens no WebSocket. The 61 test files move with their code.
 The help pages and their rule - a help edit needs a bundle release in both engines - are unchanged.
@@ -152,19 +161,19 @@ The Inbox dashboard runs in a language pack. The browser calls the engine, and t
 
 ## 8. Sign-in
 
-- **The dashboard authenticates every call itself.** The relay forwards the `Authorization` header untouched. The
-  dashboard resolves it to a person through one identity function, on the relayed path and on its own HTTP path
-  alike, and that person is what it states as `answered_by`. The engine is told nothing it must be trusted for, so a
-  caller that reaches the pack's event endpoint without a valid token gets nowhere. This refines section 12.5 of
-  the protocol's spec, which names the hook on the dashboard's own entries only: a relayed call does not pass the
-  pack's `rest.yaml`, so the function resolves the person itself.
+- **The dashboard authenticates every call itself** (ruled, Q2). The relay forwards the `Authorization` header
+  untouched. The dashboard resolves it to a person through one identity function, on the relayed path and on its own
+  HTTP path alike, and that person is what it states as `answered_by`. The engine is told nothing it must be trusted
+  for, so a caller that reaches the pack's event endpoint without a valid token gets nowhere. A relayed call does not
+  pass the pack's `rest.yaml`, so the function resolves the person itself; section 12.5 of the protocol's spec says
+  the same since its round 2.
 - **The hook is two seams.** In the dashboard, the identity function: the field replaces it to integrate its
   identity provider. In the shell, a `SignIn` interface - who is signed in, sign in, sign out, the header for a
   request - of which the field replaces the implementation.
-- **The sample** is what ADR-0039's applications already hold, moved behind the two seams: an access token validated
-  against an issuer's published keys in the dashboard, Authorization Code with PKCE in the browser, the issuer and
-  the client named by `GET /api/inbox/config`, and a development realm in a container. In development the mode is
-  `none`: a name typed into the page.
+- **The sample** (ruled, Q3) is what ADR-0039's applications already hold, moved behind the two seams: an access
+  token validated against an issuer's published keys in the dashboard, Authorization Code with PKCE in the browser,
+  the issuer and the client named by `GET /api/inbox/config`, and a development realm in a container. In
+  development the mode is `none`: a name typed into the page.
 - **The Playground has no sign-in,** as today: it exists in development only.
 
 ## 9. The entry page
@@ -175,7 +184,10 @@ page. Whether the page is then a static file or stays behind `get.index.html` is
 module's route must return the entry page, in both engines.
 
 The two legacy WebSocket consoles and their links are older than the Playground and outside the maintainer's note.
-This paper proposes to retire them in the same change (Q4).
+They are retired in the same change (ruled, Q4): the pages `ws-graph.html` and `ws-json.html`, the function behind
+them, the `/api/ws/{id}` entry of the engine's and the example's `rest.yaml`, the two links in the navigation, and
+the sample of that entry in the AI agent guide. The Playground's own WebSocket paths are not touched. An endpoint
+that shipped is removed, so the release states it in its upgrade notes, in both engines.
 
 ## 10. The bundle
 
@@ -186,23 +198,27 @@ This paper proposes to retire them in the same change (Q4).
 - **The Node.js pack's subproject and the copies of its bundle in both packs are removed** when this module replaces
   them; the packs' static content service stays for the field's own applications.
 
-## 11. A template for the field
+## 11. What the field builds on
 
-Three ways, from the least work to the most, and the design keeps all three open:
+Ruled on 2026-12-23 (Q6): no starter module is published, under `templates/` or anywhere else. "The Inbox dashboard
+API is sufficient for the field to implement/integrate their own operational dashboard." So the template that R5
+means is the API, and this paper offers the field two things:
 
-1. **Call the API.** A field with an operational dashboard of its own calls the Inbox dashboard's API and writes no
-   module.
-2. **Replace the sign-in.** The two seams of section 8, with the shipped modules as they are.
-3. **Copy or add a module.** The Inbox module is a folder that builds alone against the shell's interface. A field
-   copies it to make its own dashboard, or adds a module beside it, builds the bundle and serves it from its own
-   application. How a field's bundle takes the place of the shipped one - the static content location is a setting -
-   is confirmed in the build.
+1. **The API.** A field with an operational dashboard of its own calls the Inbox dashboard's API (RFC-0022, section
+   12.3) on the pack's host and writes no module. The API is published as a contract on a page of its own.
+2. **The sign-in.** The two seams of section 8. The dashboard's identity function is what the field replaces for its
+   identity provider, whichever UI it uses; the shell's `SignIn` implementation is for a field that runs the shipped
+   UI.
+
+A field that changes the shipped UI works from its source. This paper designs nothing for that, and how a field's
+bundle would take the place of the shipped one is no longer a question for the build.
 
 ## 12. Build plan
 
 1. **The shell and the Playground as its first module.** The config call and its function in both engines, the
-   registry, the lazy load, the boundary test, the home view, the one entry page. In development nothing a user sees
-   changes; outside development the home view replaces the plain page. A release to both engines.
+   registry, the lazy load, the boundary test, the home view, the one entry page, and the legacy consoles removed
+   with their upgrade note. In development nothing else that a user sees changes; outside development the home view
+   replaces the plain page. A release to both engines.
 2. **The Inbox module** against the dashboard's API, with its tests on a stand-in for the backend.
 3. **The relay and the stream relay,** Java and Rust, behind `inbox.ui.enabled`.
 4. **The sign-in seams and the sample.**
@@ -210,34 +226,40 @@ Three ways, from the least work to the most, and the design keeps all three open
    dashboard behind it; a question asked, answered and confirmed in the page; two browsers on one question; a device
    that goes away and replays; an inbox of several hundred messages; the sign-in against the development realm; a
    reload on each route. The promotion of RFC-0024 follows the drive.
-6. **The guides,** the web application's own docs, and the removal of the Node.js pack's UI.
+6. **The guides,** the web application's own docs, and the removal of the Node.js pack's UI, which follows the
+   drives of this paper and of RFC-0022 (that paper's R16).
 
 Steps 2 to 5 need step 5 of RFC-0022's build plan, the dashboard's backend.
 
 ## 13. Defaults set without a ruling
 
 - The names: `GET /api/ui/config`, `inbox.ui.enabled`, the folders of section 5.
-- The dashboard, not the engine, authenticates a call (Q2).
+- Round 2: the module interface stated as internal, and the dashboard's API on a published page of its own.
 - One relay function for the requests and one for the stream, in the engine module.
 - The boundary enforced by a test.
 - Unread kept in the browser.
 - The home view in place of the plain page.
 
-## 14. Questions for the review
+## 14. The questions of round 1, and their answers
+
+Answered by the maintainer on 2026-12-23. His answers are in section 17.
 
 - **Q1 - Two modules or three.** The note names three. The two playgrounds are one component configured twice and
   share one connection manager, so the draft makes them one module with two entries. Splitting them means a shared
-  kit that both import and buys nothing a user sees. Agreed, or three?
+  kit that both import and buys nothing a user sees. Agreed, or three? **Ruled: two, for now.**
 - **Q2 - Where a call is authenticated.** Proposed in section 8: in the dashboard, with the engine as a relay. The
   alternative is an authentication function on the engine's entries, which must be local to the engine, so the
   field would write it in Java or Rust, and the dashboard would have to trust the engine for who the person is.
+  **Ruled: in the dashboard.**
 - **Q3 - The sample sign-in.** The same question as RFC-0022's Q5, seen from the browser: the OIDC code that exists,
-  or a simpler sample.
-- **Q4 - The legacy consoles.** Retire `ws-graph.html`, `ws-json.html` and `/api/ws/{id}` with this change?
+  or a simpler sample. **Ruled: the OIDC sample.**
+- **Q4 - The legacy consoles.** Retire `ws-graph.html`, `ws-json.html` and `/api/ws/{id}` with this change? **Ruled:
+  retired.**
 - **Q5 - The Inbox in a development engine.** Proposed: offered whenever `inbox.ui.enabled` is on, in development
-  too, so that a developer drives the whole chain from one page.
+  too, so that a developer drives the whole chain from one page. **Ruled: agreed.**
 - **Q6 - A field's own bundle.** Is "copy the web application, change a module, build and serve it" the template
-  that R5 means, or should the Inbox module also be published as a starter under `templates/`?
+  that R5 means, or should the Inbox module also be published as a starter under `templates/`? **Ruled: no
+  starter; the API is what the field builds on.**
 
 ## 15. Alternatives considered
 
@@ -259,3 +281,20 @@ Steps 2 to 5 need step 5 of RFC-0022's build plan, the dashboard's backend.
 - The mode that the config call reports is not a secret and is not a gate.
 - The streaming reply pool of REST automation bounds the number of browsers that hold a stream on one engine
   instance.
+- The module interface is the web application's own and is no contract for the field.
+
+## 17. The review of 2026-12-23
+
+The maintainer's answers to the six questions of round 1, named by their question: R5 and R6 in this paper are his
+rulings on the protocol.
+
+- **Q1.** Two modules in the short term. "The micro-frontend pattern proposal addresses not only the new Inbox
+  Dashboard UI but a longer term plan." The Playground is decomposed into further modules in future iterations, for
+  performance and usability, and that refactoring is discussed in another development sprint.
+- **Q2.** A call is authenticated in the dashboard.
+- **Q3.** The OIDC sample.
+- **Q4.** The legacy consoles are retired.
+- **Q5.** The Inbox is offered in a development engine too.
+- **Q6.** No starter module in the templates folder. "The Inbox dashboard API is sufficient for the field to
+  implement/integrate their own operational dashboard." A longer-term micro-frontend design is discussed in another
+  sprint.

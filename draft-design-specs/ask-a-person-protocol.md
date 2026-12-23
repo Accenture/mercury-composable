@@ -1,9 +1,9 @@
 # Ask a person, the protocol - the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record - design spec
 
-**Status:** ROUND 1, a draft for review - written 2026-12-22 (Claude Code for the maintainer) from the maintainer's
-design note and architecture diagram of that day, and from his rulings on the eight points that the study of the note
-raised (section 18). Nothing is built. Raised as RFC-0022 in
-[`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
+**Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
+note and architecture diagram of that day, and from his rulings on the eight points that the study of the note
+raised. Round 2, 2026-12-23, records his review of round 1: his answers to its eight questions and one instruction
+(section 18). Nothing is built. Raised as RFC-0022 in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (Track 2, the graph as AI SDLC).
 **Supersedes on acceptance:** [ADR-0039](../docs/arch-decisions/ADR.md#adr-0039) (raised as RFC-0014; its design
 record is [`ask-a-person-channel.md`](./ask-a-person-channel.md)). That design was built in both language packs,
@@ -15,9 +15,10 @@ are used as they are. ADR-0035 stands for this paper; its working store is the s
 alone, without the Redis working store; and the Playground UI built from modules, with the Inbox dashboard UI as one
 of them. This paper defines the Inbox dashboard's backend and its API, which is the seam the UI stands on.
 **Repo scope:** the engines (Java first, Rust in lockstep) - an elective extension `ask-person` with three functions,
-the Playground's reference graphs, an example application `simple-inbox`, the guide. The language packs (Python first,
-Node.js in lockstep) - an extension `minimalist-kafka` and the Inbox dashboard's backend, `inbox-dashboard`. Retired
-when this design is accepted: the packs' `ask-person`, `agent-question` and `agent-question-ui`.
+one header in the graph context of `graph.task`, the Playground's reference graphs, an example application
+`simple-inbox`, the guide. The language packs (Python first, Node.js in lockstep) - an extension `minimalist-kafka`
+and the Inbox dashboard's backend, `inbox-dashboard`. Retired once this design is proven by its live drives (R16):
+the packs' `ask-person`, `agent-question` and `agent-question-ui`.
 
 ---
 
@@ -58,7 +59,8 @@ heavier than it needs to be. The maintainer's reasons (2026-12-22):
   certified with the graph.
 - **P7 - A reply never starts a fresh run, and a fetch of the link never answers.** Both hold from ADR-0039.
 - **P8 - Limits are declared.** What the design does not cover is listed in section 22 and goes into the guide's
-  design rules; it is not engineered around.
+  design rules; it is not engineered around. One rule is enforced, on the maintainer's instruction: a question is
+  never asked from a `for_each` iteration (4.1).
 
 ## 3. The flow
 
@@ -84,8 +86,9 @@ heavier than it needs to be. The maintainer's reasons (2026-12-22):
 
 An elective extension, `extensions/ask-person` in the Java repository and the crate `mercury-ask-person` in the Rust
 port, as `llm.run` is the extension `agent-loop`. A graph reaches each function with `graph.task`. The engine core
-gains no code and no dependency: the extension publishes through a route name, by default the
-`simple.kafka.notification` function of `minimalist-kafka`, which the application adds as its own dependency.
+gains no dependency: the extension publishes through a route name, by default the `simple.kafka.notification`
+function of `minimalist-kafka`, which the application adds as its own dependency. It gains one header, by which a
+function can tell that a request is one iteration of a `for_each` (4.1).
 
 ### 4.1 `ask.person`
 
@@ -113,6 +116,23 @@ question that could not be published is a wait that nobody can answer, so the fu
 exception handler decides; the reference graphs stop with the error. It returns `{question_id, expires_at,
 question}`, where `question` is the message without its `resume` object. The graph keeps it in the model
 (`result -> model.ask`), where `ask.answer` reads it after the resume. The token is not kept in the model.
+
+**One question for each suspension, enforced** (R17). A `for_each` on the node would send one request for each
+element, so one question and one token for each, for a single suspension and a single place in the model for the
+question that waits. People would receive questions that no reply can answer. `ask.person` therefore refuses a
+request that is one iteration of a `for_each`, with status 400 and before it publishes anything.
+
+- **How it knows.** A function cannot tell an iteration from any other request today: `graph.task` sets `x-graph-id`
+  and `x-node`, and neither says so. The graph context gains `x-iteration-index`, the header that a subgraph iteration
+  already carries. `graph.task` sets it on a request when the node itself carries `for_each`, and when the graph
+  runs as one iteration of a parent's `for_each`, which the engine keeps as `model.iteration_index`. It is absent
+  otherwise. The header is generic: the engine learns nothing of this extension, and the rule stays in the function.
+- **Both forms are refused.** The second is a subgraph that asks, run by a parent's `for_each`. Each of its
+  iterations has a suspension of its own, but the resume link does not name the iteration, so a reply would find no
+  record. A link that named it would tie a person's answer to a position in an array, which the suspension guide
+  declares safe only while the array is appended to.
+- **The way out is in the refusal.** Several things to ask in one wait are the items of one question (section 9.2),
+  and a deterministic node maps `items` from a list. The refusal names the node and says so.
 
 ### 4.2 `ask.answer`
 
@@ -226,12 +246,13 @@ flowchart LR
     refused --> hold
 ```
 
-- **Ask, then hold, then suspend.** `ask` is a `graph.task` node on `ask.person`. `hold` is a checkpoint: it stages
-  the reply to the caller - `{type: "waiting", question_id, expires_at}`, without the token - and pauses. A resumed
-  run continues at `answer` and never runs `ask` again, so a question is published once.
-- **The gate tests one thing.** On the resume node's fresh path a request that carries `X-Resume-Token` is a reply
-  that found nothing waiting: it is answered 409 `already-answered` and starts nothing. A request without the header
-  is a new run. ADR-0039's gate probed the request's shape; this one reads a header.
+- **Ask, then hold, then suspend.** `ask` is a `graph.task` node on `ask.person`, without `for_each` (4.1). `hold` is
+  a checkpoint: it stages the reply to the caller - `{type: "waiting", question_id, expires_at}`, without the token -
+  and pauses. A resumed run continues at `answer` and never runs `ask` again, so a question is published once.
+- **The gate tests one thing,** and it stays on the graph (R9). On the resume node's fresh path a request that
+  carries `X-Resume-Token` is a reply that found nothing waiting: it is answered 409 `already-answered` and starts
+  nothing. A request without the header is a new run. ADR-0039's gate probed the request's shape; this one reads a
+  header.
 - **A refusal holds again.** `refused` stages the refusal's status and reason and returns to `hold`, which pauses
   again. So does a request without a token.
 - **What ADR-0039's hold path had and this one has not:** the call to a pack and its handler for a pack that is
@@ -263,14 +284,15 @@ contract, and the tests bind a recorder.
 ## 9. The standardized format
 
 One JSON object in UTF-8 for each Kafka record. Three types: `question` on the question topic, `answer` and
-`notification` on the notify topic. Field names are in snake case, as the event of ADR-0039 was.
+`notification` on the notify topic. A fourth, `comment`, is reserved (9.7). Field names are in snake case, as the
+event of ADR-0039 was.
 
 ### 9.1 The fields every message has
 
 | Field | Meaning |
 | --- | --- |
-| `spec` | `ask-person/1`: the format and its major version. A consumer ignores a field it does not know and refuses a major version it does not know |
-| `type` | `question`, `answer` or `notification` |
+| `spec` | `ask-person/1`: the format and its major version. A consumer ignores a field it does not know, ignores a message whose `type` it does not know, and refuses a major version it does not know |
+| `type` | `question`, `answer` or `notification`; `comment` is reserved (9.7) |
 | `id` | the message's own id, 32 hexadecimal characters. A redelivery repeats it |
 | `time` | when the engine built it, UTC, ISO 8601 with milliseconds |
 | `graph_id` | the graph, or a flow's id |
@@ -359,7 +381,7 @@ follows, when there is one.
 - `both` - an agent or a person, whoever answers first.
 
 The engine applies one rule: an answer whose `answered_by.kind` is `ai` is refused for a question screened `human`.
-A person may answer any question.
+A person may answer any question. The maintainer confirmed these meanings on 2026-12-23 (R14).
 
 ### 9.5 From the loop's approval block to items
 
@@ -385,6 +407,20 @@ Calls of the same turn that do not wait go into the question's `context`. A dete
 - **Nobody announces an expiry.** A question is expired when `expires_at` has passed; a consumer computes it.
 - **The content is the installation's data.** A question's text, an answer's free text and `answered_by.id` may be
   personal data. The engine does not redact them.
+
+### 9.7 A comment, reserved
+
+Ruled on 2026-12-23 (R12): a comment travels. A hand-over from the auto-pilot agent is a comment in a file on one
+machine, and a product owner works in the dashboard. The format reserves a fourth type, `comment`, which a gateway -
+not the engine - publishes to the question's notify topic, so that a comment or a hand-over written in one gateway
+shows in the others. The Inbox dashboard records every one of them, which serves the audit.
+
+- **It is built after the first live drive.** Until then a comment stays where it was written. A consumer of
+  version 1 ignores a type it does not know (9.1), so the type arrives without a new major version.
+- **Its shape, settled when it is built:** the fields of 9.1, with `time` as the gateway's own and without `node`;
+  the `question_id`; the `text`; `by`, in the shape of `answered_by`; and an optional `refer_to`, the person or the
+  agent asked to follow up.
+- **A comment answers nothing.** It carries no token, and the engine does not read it.
 
 ---
 
@@ -413,6 +449,11 @@ Ruled on 2026-12-22 (R4): each pack gains an extension `minimalist-kafka`, so th
 subscribes and publishes as an engine application does. It is an optional dependency of the pack, as the Redis and
 PostgreSQL clients are. Python first, Node.js in lockstep, from one vector file.
 
+Ruled on 2026-12-23: version 1 has the inbound and the outbound half (R11). The dashboard's intake needs the inbound
+half alone. The outbound half is built with it, so that the extension serves any other use of Kafka in a pack
+application, and the dashboard itself publishes once a comment travels (9.7). The client is the librdkafka family
+(R10).
+
 - **Inbound.** `kafka-flow-adapter.yaml` in the engines' grammar, read from `yaml.kafka.flow.adapter`. A pack runs no
   flows, so a binding names its function through the routing rules: `flows: ['default -> task://inbox.intake']`. A
   `flow` binding or a `flow://` target is refused by name at load, as REST automation in the packs refuses a flow
@@ -425,13 +466,13 @@ PostgreSQL clients are. Python first, Node.js in lockstep, from one vector file.
 - **Client configuration and health** follow the engines: the `kafka.consumer.properties` and
   `kafka.producer.properties` templates, `group.protocol`, and a `kafka.health` function.
 - **Declared out of version 1,** each refused by name at load: the Schema Registry and field-level encryption, a
-  `topic-pattern`, partition pinning and auto-commit.
-- **The client library** is put to the review (Q2). Proposed: the librdkafka family in both packs -
-  `confluent-kafka` for Python, with its asyncio consumer and producer, and `@confluentinc/kafka-javascript` for
-  Node.js. The Rust engine's `rdkafka` is the same core, so the client properties, the security settings and the
-  consumer protocol of KIP-848, which both libraries state as generally available, are the same in three of the four
-  runtimes. The cost is a native library in an optional extra, where the packs' own dependencies are pure Python and
-  pure JavaScript. The state of the pure-language clients was not established in this round.
+  `topic-pattern`, partition pinning and auto-commit. The ruling for both halves does not lift them.
+- **The client library** is the librdkafka family in both packs (R10): `confluent-kafka` for Python, with its
+  asyncio consumer and producer, and `@confluentinc/kafka-javascript` for Node.js. The Rust engine's `rdkafka` is the
+  same core, so the client properties, the security settings and the consumer protocol of KIP-848, which both
+  libraries state as generally available, are the same in three of the four runtimes. The cost is a native library in
+  an optional extra, where the packs' own dependencies are pure Python and pure JavaScript. The state of the
+  pure-language clients was not established, and the ruling does not depend on it.
 
 ## 12. The Inbox dashboard
 
@@ -510,7 +551,10 @@ CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id,
 - **The token leaves the row with the wait.** A question's `message` holds the `resume` object while the question is
   `open` or `pending`, because the dashboard needs it to answer. The intake removes it when the question is answered
   or expired. No call of the API returns it.
-- **Comments are a second table** (R7). They are the dashboard's own and are not messages.
+- **Comments are a second table** (R7). In version 1 they are the dashboard's own and are not messages. When the
+  `comment` type is built (9.7), a comment written here is also published, and a comment that arrives from another
+  gateway is saved to the same table under its message id, so that the table holds the comments of every gateway.
+  That change is a schema version of its own.
 - **ADR-0039's `question` table is left as it is.** It stays readable for the history of the earlier flow, and
   nothing is migrated.
 
@@ -518,6 +562,8 @@ CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id,
 
 Each call is a function of the dashboard and an entry of its `rest.yaml`. A field installation that integrates the
 dashboard into an operational dashboard of its own calls the same entries, and the UI reaches the same functions.
+Ruled on 2026-12-23 (RFC-0024, its Q6): this API is what the field builds on, and no UI module is published as a
+template. The API is therefore published as a contract on a page of its own, as the transcript audit schema is.
 
 | Call | Does |
 | --- | --- |
@@ -535,17 +581,22 @@ The list is paged because an inbox that nobody answers grows to hundreds of mess
 
 A person adds a comment or further context to a question, and may ask another product expert to follow it up (R7).
 The comment is kept with the question, the named person sees the question as assigned to them, and anyone who may
-answer the question may still answer it. In version 1 a comment stays inside the gateway where it was written; a
-comment that travels between gateways is question Q4.
+answer the question may still answer it. In version 1 a comment stays inside the gateway where it was written. A
+comment travels between gateways once the reserved type of 9.7 is built (R12), and the dashboard then records the
+comments of every gateway.
 
 ### 12.5 Sign-in
 
 A gateway is trusted and a browser is not (R6). Every entry of the API except `config` names an authentication
 function, which is REST automation's own hook: the function decides whether the request passes and supplies the
 person's id, and the dashboard states that id as `answered_by.id`. The framework ships a sample. The field replaces
-the function to integrate its own identity provider. The sample proposed (Q5) is the code that ADR-0039's
-applications already hold: an access token validated against an issuer's published keys, a sign-in by Authorization
-Code with PKCE in the browser, a development realm in a container, and `none` for local development.
+the function to integrate its own identity provider. The sample (R13) is the code that ADR-0039's applications
+already hold: an access token validated against an issuer's published keys, a sign-in by Authorization Code with
+PKCE in the browser, a development realm in a container, and `none` for local development.
+
+A call that the engine relays for the UI does not pass the pack's `rest.yaml`. The dashboard therefore resolves the
+person through one identity function on both paths, its own entries and the relayed call (RFC-0024, section 8, ruled
+with its Q2).
 
 ## 13. The Simple inbox
 
@@ -642,13 +693,15 @@ there. This paper builds none of them; the message format and the reply are ever
 | The reply | the pack's reply endpoint, then an allowlist of graph entries | a request on the engine |
 | The acknowledgement | an advice that the graph wires | the answer message |
 | The record | the `question` table, written by the pack's recorder | the `inbox` table, written by the dashboard from the two topics |
-| Engine code | none | the `ask-person` extension, three functions |
+| Engine code | none | the `ask-person` extension, three functions; one header of the graph context |
 | Pack code | `ask-person`, `agent-question`, the UI | `minimalist-kafka`, `inbox-dashboard` |
 
 A graph moves by rewiring its hold path; the two designs do not serve one graph together. The release that carries
 this design states the action for an installation that runs ADR-0039's flow: the Event-over-HTTP entry for
 `person.ask` goes, the application adds `minimalist-kafka` and the two topics, and the pack applications are
-replaced. ADR-0039's extensions stay in the packs until the new chain is driven and the dashboard has a UI (Q8).
+replaced. ADR-0039's extensions stay in the packs until the new protocol is proven by its live drives - this
+paper's and the UI's (RFC-0024), since ADR-0039's React application is the only UI until the Inbox module replaces
+it - and are retired then (R16).
 
 ## 18. The rulings of 2026-12-22
 
@@ -670,6 +723,24 @@ The maintainer's answers to the eight points of the study, in his order:
   user adds a comment or context to a question and may ask another product expert to follow it up.
 - **R8.** Three proposals: this protocol, the helper's single store, and the UI.
 
+### The review of 2026-12-23
+
+The maintainer's answers to the eight questions of round 1 (section 20) and one instruction. Where R17 is enforced,
+and its second form, were put to him after the review was read back, and agreed the same day.
+
+- **R9 (Q1).** The gate stays on the graph.
+- **R10 (Q2).** The packs' Kafka client is the librdkafka family.
+- **R11 (Q3).** The dashboard needs only the inbound path. The inbound and the outbound capability are both built,
+  for completeness, so that the extension is reused wherever a pack application needs Kafka.
+- **R12 (Q4).** A comment travels: "the Inbox dashboard can record it, thus serving audit purpose".
+- **R13 (Q5).** The sample sign-in is ADR-0039's code behind the hook.
+- **R14 (Q6).** `ai` and `both` mean what section 9.4 says.
+- **R15 (Q7).** The suspension's time to live is declared as it is.
+- **R16 (Q8).** ADR-0039's extensions are retired "once the new ask-a-person protocol is proven with live drives".
+- **R17.** One question for each suspension is enforced and not stated as a limit: for integrity and simplicity, a
+  `for_each` iteration is rejected for the `ask.person` node. The function refuses at run time, by a header of the
+  graph context, and it refuses a subgraph that a parent's `for_each` runs as well (4.1).
+
 ## 19. Defaults set without a ruling
 
 - The function names `ask.person`, `ask.answer` and `notify.person`, and the extension's name.
@@ -682,42 +753,50 @@ The maintainer's answers to the eight points of the study, in his order:
 - The item kinds `yes_no`, `choice` and `text`; a choice is a single choice.
 - No record key and no partition on a publish.
 - The dashboard removes the `resume` object from a row whose wait is over, and its API never returns it.
-- A comment stays inside its gateway (Q4).
+- A comment stays inside its gateway until the reserved type is built (R12).
 - The Simple inbox's counter for a file name that exists, and its mark on an answered file.
+- Round 2: status 400 for the refusal of an iteration, and the name `x-iteration-index` for a node's own `for_each`
+  as for a subgraph iteration.
+- Round 2: the fields of a comment in 9.7, and a later schema version for the comments of other gateways.
+- Round 2: the dashboard's API on a published page of its own (12.3).
 
-## 20. Questions for the review
+## 20. The questions of round 1, and their answers
+
+Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 18.
 
 - **Q1 - The gate stays on the graph.** The study said that an engine which verifies a token could answer "already
   answered" by itself and that the gate would leave the graphs. The code says otherwise: `graph.resume` decides fresh
   or resumed by the record alone, on purpose, and a request without a token is how a caller retries and how every
   other suspension is resumed. Proposed: the gate stays, as one test of the token header (section 7). The alternative
   is a refinement of `graph.resume` in both engines, so that a request that presents a token never starts a fresh
-  run.
+  run. **Ruled (R9): the gate stays.**
 - **Q2 - The Kafka client of the packs.** Proposed in section 11: the librdkafka family. Agreed, or a pure-language
-  client in each pack?
+  client in each pack? **Ruled (R10): the librdkafka family.**
 - **Q3 - The packs' extension, version 1.** Inbound and outbound as section 11 lists them, with the declared
   omissions. The dashboard needs only the inbound half; the outbound half is there for the field's own applications
-  and for Q4. Agreed?
+  and for Q4. Agreed? **Ruled (R11): both halves, and the declared omissions stay.**
 - **Q4 - A comment that travels.** A hand-over from the auto-pilot agent is a comment in a file on one machine, and a
   product owner works in the dashboard. Proposed: the format reserves a fourth type, `comment`, published by a
   gateway to the notify topic, so that a comment or a hand-over written in one gateway shows in the others. It is
-  built after the first live drive. Agreed, or do comments stay local?
+  built after the first live drive. Agreed, or do comments stay local? **Ruled (R12): a comment travels (9.7).**
 - **Q5 - The sample sign-in.** Proposed in 12.5: ADR-0039's code as the sample behind the authentication hook.
-  Agreed, or a simpler sample?
+  Agreed, or a simpler sample? **Ruled (R13): ADR-0039's code.**
 - **Q6 - `ai` and `both`.** As proposed in 9.4, `ai` means that the agent screens first and a person answers after a
-  hand-over, and `both` means whoever is first. A person is never refused. Is that the meaning?
+  hand-over, and `both` means whoever is first. A person is never refused. Is that the meaning? **Ruled (R14): it
+  is.**
 - **Q7 - The suspension's time to live.** `graph.suspend` takes its `ttl` as written, so a hold after a refusal waits
   for a fresh period while the token keeps its expiry. ADR-0039 declared the same. Proposed: declared again; keeping
-  the first expiry across a re-suspend stays an engine refinement of its own.
+  the first expiry across a re-suspend stays an engine refinement of its own. **Ruled (R15): declared.**
 - **Q8 - The retirement of ADR-0039's extensions.** Proposed: they stay in the packs until the new chain is driven
-  live and the dashboard has its UI, and are removed in the release that carries the UI.
+  live and the dashboard has its UI, and are removed in the release that carries the UI. **Ruled (R16): retired
+  once the protocol is proven by its live drives, this paper's and the UI's.**
 
 ## 21. Alternatives considered
 
 - **A - The pack issues the link (ADR-0039).** Set aside by the redesign: the pack then knows of suspend and resume.
 - **B - `ask.person` as a skill of the engine core.** Ruled a function (R2): the core stays free of the topic, the
   token and the format, and the publisher is a route.
-- **C - The engine refuses a reply that finds nothing.** A change of `graph.resume`; see Q1.
+- **C - The engine refuses a reply that finds nothing.** A change of `graph.resume`; set aside (R9).
 - **D - A reply topic.** An answer needs a refusal that the sender sees at once - already answered, expired, does not
   fit - and at most one acceptance. A request gives both; a topic gives neither.
 - **E - One topic for the three types.** The question carries the token and the other two do not, so two topics let
@@ -731,6 +810,9 @@ The maintainer's answers to the eight points of the study, in his order:
   answered one, and it changes the state store's contract.
 - **I - A CloudEvents envelope.** A dependency on a second specification for four fields; a field that standardizes
   on it wraps the message, whose `id`, `type` and `time` map onto it.
+- **J - The deploy gate refuses a `for_each` on an ask node.** It is the earliest point, but the engine core would
+  name an extension's route, and the gate sees that one literal shape and not a subgraph that a parent's `for_each`
+  runs. The function refuses at run time instead (R17).
 
 ## 22. Declared limits
 
@@ -740,27 +822,39 @@ The maintainer's answers to the eight points of the study, in his order:
 - **A refused reply reads the record.** `graph.resume` consumes the record before `ask.answer` can refuse the reply,
   and the graph suspends again at once. A reply that arrives in that instant is told `already-answered` and can be
   sent again; the question stays open until its answer message arrives.
-- **The time to live** of a suspension is renewed by a hold after a refusal (Q7).
-- **One question for each suspension.** A question inside a `for_each` iteration is not covered.
+- **The time to live** of a suspension is renewed by a hold after a refusal (R15).
+- **Two questions before one hold.** One question for each suspension is enforced against a `for_each` iteration
+  (4.1). A graph that runs two `ask` nodes before one hold publishes two questions and keeps one. Neither the
+  function nor the gate sees that shape, and a reply to the other question is told 409. An iteration that reaches a
+  graph through a flow is outside the suspension guide's rules already, and its header does not survive the hop.
 - **Who answered is a statement** of the gateway. The engine does not verify it.
 - **Infrastructure.** Asking a person needs a broker, or another publisher bound to `ask.publish.route`. The engine's
-  suspended graphs stay in its state store, Redis as shipped.
+  suspended graphs stay in its state store, Redis as shipped; a PostgreSQL store for it is a follow-up sprint
+  (RFC-0023, its Q5).
 - **Personal data** in a question or an answer is on the topics and in the inbox table as written.
 
 ## 23. Build plan
 
-1. **The contract.** The vector file `ask-person-vectors.json` - the token's cases and the three message types, valid
-   and refused - in the Java repository, copied byte for byte to the Rust port and, for the messages, to the packs.
-2. **The Java extension** `ask-person` with its tests on a recording publisher; the Playground's graphs rewired, with
-   a deterministic reference graph; the guide's draft.
+1. **The contract.** The vector file `ask-person-vectors.json` - the token's cases, the three message types, valid
+   and refused, and a message of a type that a consumer ignores - in the Java repository, copied byte for byte to
+   the Rust port and, for the messages, to the packs.
+2. **The Java extension** `ask-person` with its tests on a recording publisher; `x-iteration-index` in the graph
+   context of `graph.task`, with the refusal of both forms of an iteration; the Playground's graphs rewired, with a
+   deterministic reference graph; the guide's draft.
 3. **The Rust twin.**
-4. **The packs' `minimalist-kafka`,** Python then Node.js, on the client that Q2 settles, with its vector file.
-5. **The Inbox dashboard's backend,** Python then Node.js, with the schema and the published store contract.
+4. **The packs' `minimalist-kafka`,** Python then Node.js, inbound and outbound on the librdkafka family, with its
+   vector file.
+5. **The Inbox dashboard's backend,** Python then Node.js, with the schema, the published store contract and the
+   published page of its API.
 6. **The Simple inbox,** Java and Rust.
 7. **The live drive,** controls first, on both engines and both packs with a broker and the two gateways running
    together: a question answered through each, two replies to one question, an expired token, a refused reply, a
-   gateway that is down and catches up, an auto-pilot hand-over. Its record is a test report; the promotion of
-   RFC-0022 follows the drive.
-8. **The retirement** of ADR-0039's extensions as Q8 settles it, the guides, and the release's upgrade notes.
+   gateway that is down and catches up, an auto-pilot hand-over, and an ask node under `for_each` and in a subgraph
+   iteration, each refused before a question is published. Its record is a test report; the promotion of RFC-0022
+   follows the drive.
+8. **The comment type** (9.7), in the dashboard and the Simple inbox, with the schema version for the comments of
+   other gateways.
+9. **The retirement** of ADR-0039's extensions after this drive and the UI's (R16), the guides, and the release's
+   upgrade notes.
 
 The UI proposal builds on step 5. The helper's single store is independent of every step here.

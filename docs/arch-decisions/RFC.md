@@ -47,7 +47,7 @@
 rulings on the ask-a-person protocol (RFC-0022): the modules of the UI are built into one bundle, modular because
 the design is the template from which the field implements a UI dashboard of its own; the UI is not trusted and
 signs in, with a sample from the framework and the field's own identity provider behind a hook. The design record is
-`draft-design-specs/playground-ui-modules.md`, round 1. Nothing is built.
+`draft-design-specs/playground-ui-modules.md`, round 2. Nothing is built.
 
 Today there are two web applications. The Playground is one single-page application in this repository, served by
 the engine in development only; outside development the engine serves a plain service page, chosen on the server.
@@ -88,9 +88,13 @@ the person is. (F) A WebSocket for the Inbox's events - REST automation's authen
 WebSocket path. (G) Flows in place of the relay function - a flow reaches a remote function without code, but hands
 it the flow's dataset and not the request as REST automation built it.
 
-**Open for the review (the spec's section 14).** Two modules or three; where a call is authenticated; the sample
-sign-in; whether the two legacy WebSocket consoles are retired with this change; the Inbox in a development engine;
-whether the Inbox module is also published as a starter template.
+**Review, 2026-12-23 (the maintainer, on the six questions of round 1; the spec's section 17).** Two modules for
+now: the micro-frontend pattern is a longer-term plan, and the Playground is decomposed into further modules in a
+later sprint. A call is authenticated in the dashboard. The sample sign-in is the OIDC code. The two legacy
+WebSocket consoles are retired with this change, which removes a shipped endpoint and so carries an upgrade note.
+The Inbox is offered in a development engine too. No starter module is published: the Inbox dashboard's API is what
+the field builds on, so that API is published as a contract and the module interface stays the web application's
+own. This refines the reason that the first paragraph gives for the modular design.
 
 **Resolution.**
 
@@ -103,7 +107,7 @@ whether the Inbox module is also published as a starter template.
 **Proposal.** The second proposal of the design sprint of 2026-12-22. The maintainer's note: the helper "will record
 the transcript in the transcript data store. The current design uses Redis as an intermediate store - we can
 eliminate this since we use PostgreSQL as the transcript data store. One less infrastructure component reduces
-complexity of deployment." The design record is `draft-design-specs/transcript-single-store.md`, round 1. Nothing
+complexity of deployment." The design record is `draft-design-specs/transcript-single-store.md`, round 2. Nothing
 is built.
 
 ADR-0035 gives a transcript two stores. The working store - Redis, or memory - holds the conversation between turns
@@ -140,11 +144,15 @@ run is open; it is the fallback if the review's second question fails in the dri
 process and the row written behind the turn - a conversation would live in one instance, which ADR-0033 ruled out.
 (E) Redis alone - no index for people, no retention policy, no schema to publish.
 
-**Open for the review (the spec's section 9).** The rows or a working copy; whether `jsonb`, which keeps an object's
-values and not the order of its keys, is acceptable for blocks that are sent back as stored - the live drive shows
-whether the provider's prompt cache still reads on a later turn; a single call's rows during an outage; whether the
-connection's keys are renamed; whether the engine's state store should have a PostgreSQL implementation, a proposal
-of its own.
+**Review, 2026-12-23 (the maintainer, on the five questions of round 1; the spec's section 13).** The rows are the
+record. The order that `jsonb` gives an object's keys is accepted, and the helper sorts the keys of every message
+when it builds a request, so that a message is sent with the same bytes on its first turn and on every later one;
+the live drive measures the provider's prompt cache with the sort and without it. The transcript database is an
+audit trail, so a single call that is to be recorded is refused with 503 before the model is called when the
+database cannot be reached; an answer that the model gave while the database went away is delivered, and the loss
+is logged. The connection's keys keep their names. A PostgreSQL store for the engine's suspend and resume and for
+hot deployment is a follow-up sprint, so that a field installation selects a store and writes no adapter of its
+own; it is no part of this proposal.
 
 **Resolution.**
 
@@ -163,7 +171,7 @@ language packs should have no knowledge of suspend/resume"; a Kafka topic decoup
 a question; and one standardized message format lets the field write a gateway for a chat, mail or a ticketing
 system. This entry is his design note and architecture diagram of that day as the study of the same sitting read them
 against the code of both engines and both packs, with his rulings on the eight points the study raised. The design
-record is `draft-design-specs/ask-a-person-protocol.md`, round 1. Nothing is built.
+record is `draft-design-specs/ask-a-person-protocol.md`, round 2. Nothing is built.
 
 **The engine asks and accepts the answer.** An elective extension, `ask-person` (Java first, the Rust crate in
 lockstep), holds three functions that a graph reaches with `graph.task`. `ask.person` builds the question, issues a
@@ -174,9 +182,9 @@ graph's own REST endpoint with two headers, the correlation id and the token. A 
 node at which the resumed run continues calls `ask.answer`, which verifies the token and the answer, publishes one
 answer message to a second topic, `notify-person`, and hands the answer to the graph - in the shape `llm.run` takes
 when the question came from the loop's approval block. `notify.person` publishes a notification that asks for
-nothing. The engine core gains no code and no dependency. The first reply wins: the state store gives the suspended
-record to one request, and a later reply is told `already-answered`. The answer message is the only confirmation that
-a question is answered.
+nothing. The engine core gains no dependency, and one header of the graph context (the review, below). The first
+reply wins: the state store gives the suspended record to one request, and a later reply is told `already-answered`.
+The answer message is the only confirmation that a question is answered.
 
 **The messages are one format,** `ask-person/1`: a JSON object for each Kafka record, of type `question`, `answer` or
 `notification`, each with its own id, its time, the graph, the correlation id and the node. A question carries a
@@ -209,8 +217,8 @@ design is driven; it keeps knowledge of suspend and resume in the pack and a cha
 (C) `ask.person` as a skill of the engine core - ruled a function, so that the core stays free of the topic, the
 token and the format. (D) An engine that refuses by itself a reply that finds nothing waiting, through a refinement of
 `graph.resume` - the study suggested it; the code shows that `graph.resume` decides fresh or resumed by the record
-alone, on purpose, so the proposal keeps the gate on the graph as one test of the token header, and puts the
-refinement to the review. (E) A reply topic in place of the HTTP reply - an answer needs a refusal that the sender
+alone, on purpose, so the proposal keeps the gate on the graph as one test of the token header, and the review
+kept it there. (E) A reply topic in place of the HTTP reply - an answer needs a refusal that the sender
 sees at once and at most one acceptance, which a request gives and a topic does not. (F) One topic for the three
 types - the question carries the token and the others do not, so two topics let the second have a wider audience.
 (G) No Kafka client in the packs, an engine adapter forwarding to a pack function - ruled otherwise: a pack
@@ -227,10 +235,17 @@ human or both, defined at design time; the auto-pilot agent that cannot answer f
 question to a person by a comment, a person delegates to the agent the same way, and a dashboard user may ask another
 product expert to follow up. Three proposals for the sprint.
 
-**Open for the review (the spec's section 20).** Whether the gate stays on the graph; the Kafka client of the packs,
-where the librdkafka family is proposed; the scope of the packs' extension in version 1; a `comment` message type so
-that a hand-over written in one gateway shows in the others; the sample sign-in; the meaning of `ai` beside `both`;
-the suspension's time to live across a hold after a refusal; when ADR-0039's extensions are retired.
+**Review, 2026-12-23 (the maintainer, on the eight questions of round 1 and with one instruction; the spec's section
+18).** The gate stays on the graph. The packs' Kafka client is the librdkafka family. The packs' extension has the
+inbound and the outbound half, so that it serves any use of Kafka in a pack application. A comment travels: the
+format reserves a fourth type, `comment`, that a gateway publishes and the dashboard records, built after the first
+live drive, and a consumer of version 1 ignores a type it does not know. The sample sign-in is ADR-0039's code. `ai`
+means that the agent screens first and `both` means whoever is first, and a person is never refused. The
+suspension's time to live is declared as it is. ADR-0039's extensions are retired once the protocol is proven by its
+live drives. **One question for each suspension is enforced and not declared:** `ask.person` refuses a request that
+is one iteration of a `for_each`, the node's own or a parent's that runs the graph, before it publishes anything. It
+knows an iteration by `x-iteration-index`, a header that `graph.task` adds to the graph context in both engines; the
+engine learns nothing of the extension.
 
 **Resolution.**
 
