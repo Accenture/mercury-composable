@@ -268,7 +268,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-18 | uses: 65 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-18 | uses: 65 | tier: archive-candidate | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -476,7 +476,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 187 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 187 | tier: archive-candidate | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -503,7 +503,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-24 | uses: 129 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-24 | uses: 130 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -770,9 +770,19 @@
   compatibility is shown by a run: the Kafka client writes and reads records with `compression.type=zstd` on
   the old version, on the new one and without the codec. An index page of Maven Central can trail the
   repository's own `maven-metadata.xml`, which is the one to read.
+  **What that round missed, found the same day by the maintainer in his IDE's dependency scanner ("we missed
+  the mongodb security vulnerability in the last OSS update PR"):** `mongodb.version` stayed at 5.14.0 in
+  `helpers/mongodb-standalone` and `examples/scheduler-example`, since it was ahead of Boot's 5.13.0 and the
+  review compared each version with Boot's alone. The driver had three advisories fixed in 5.15.0 and a
+  fourth named in its own release notes for 5.16.0; it is 5.17.0 (#767, commit `e067ac957`, raised
+  2026-12-24, open). (4) A version ahead of Boot can still be behind its own fix: a review compares every version the
+  poms declare with the newest release in the repository's `maven-metadata.xml`, by a script, reads the
+  release notes of each library that is behind, and asks the maintainer for his scanner's reading of those
+  poms. OSV and GitHub's advisories listed nothing for the driver at 5.14.0, as they had listed nothing for
+  `commons-codec` 1.22.1: an empty answer from them is no evidence that a version is clean.
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-24 | uses: 22 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-24 | uses: 23 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
