@@ -40,7 +40,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
     </parent>
 
     <properties>
@@ -48,8 +48,8 @@
         <java.version>21</java.version>
         <netty.version>4.2.22.Final</netty.version>
         <gson.version>2.15.0</gson.version>
-        <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
-        <jackson-bom.version>3.3.0</jackson-bom.version>
+        <jackson-2-bom.version>2.23.1</jackson-2-bom.version>
+        <jackson-bom.version>3.3.1</jackson-bom.version>
         <oneagent.sdk.version>1.9.0</oneagent.sdk.version>
     </properties>
 

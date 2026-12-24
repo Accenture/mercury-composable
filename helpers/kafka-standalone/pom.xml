@@ -40,16 +40,16 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <tomcat.version>11.0.29</tomcat.version>
+        <tomcat.version>11.0.30</tomcat.version>
         <netty.version>4.2.22.Final</netty.version>
-        <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
-        <jackson-bom.version>3.3.0</jackson-bom.version>
+        <jackson-2-bom.version>2.23.1</jackson-2-bom.version>
+        <jackson-bom.version>3.3.1</jackson-bom.version>
         <gson.version>2.15.0</gson.version>
         <java.version>21</java.version>
     </properties>
@@ -66,7 +66,7 @@
             <dependency>
                 <groupId>io.projectreactor</groupId>
                 <artifactId>reactor-bom</artifactId>
-                <version>2026.0.0</version>
+                <version>2026.0.1</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -100,6 +100,17 @@
                     <groupId>org.xerial.snappy</groupId>
                     <artifactId>snappy-java</artifactId>
                 </exclusion>
+                <!-- CVE-2026-150713 to CVE-2026-150716 (races on a shared compression context or buffer in
+                     zstd-jni's native code): fixed in zstd-jni 1.6.0-2, while kafka-clients 4.4.0 - the
+                     newest release - declares 1.5.7-17. A fixed version exists, so this codec is pinned
+                     rather than excluded like the two above: the version Kafka declares is excluded here,
+                     and 1.6.0-2 is a direct dependency of minimalist-kafka, kafka-connector and
+                     kafka-standalone. Drop this exclusion and that dependency once kafka.version brings
+                     1.6.0-2 or later. -->
+                <exclusion>
+                    <groupId>com.github.luben</groupId>
+                    <artifactId>zstd-jni</artifactId>
+                </exclusion>
                 <exclusion>
                     <groupId>commons-collections</groupId>
                     <artifactId>commons-collections</artifactId>
@@ -121,6 +132,16 @@
                     <artifactId>commons-logging</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+
+        <!-- zstd-jni at a fixed version, in place of the one kafka-clients declares (see the exclusion
+             above). The codec stays on the class path, so an application that produces or consumes
+             zstd-compressed records needs no change. Runtime scope, as kafka-clients declares it. -->
+        <dependency>
+            <groupId>com.github.luben</groupId>
+            <artifactId>zstd-jni</artifactId>
+            <version>1.6.0-2</version>
+            <scope>runtime</scope>
         </dependency>
 
         <!-- KRaft storage Formatter (org.apache.kafka.metadata.storage.Formatter). It ships transitively
