@@ -247,6 +247,13 @@ is one iteration of a `for_each`, the node's own or a parent's that runs the gra
 knows an iteration by `x-iteration-index`, a header that `graph.task` adds to the graph context in both engines; the
 engine learns nothing of the extension.
 
+**Amended at the build, 2026-12-24 (the maintainer; the spec's sections 11, 18 and 24).** The Node.js pack's Kafka
+client is one written in JavaScript, `@platformatic/kafka`; the Python pack's stays the librdkafka family. The Node.js
+package of that family is unpacked by an installer whose archive library has findings in a vulnerability database,
+with no fixed version that the installer works with: "find an alternative for tar", and, with the alternatives
+measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
+share are unchanged.
+
 **Resolution.**
 
 ---
