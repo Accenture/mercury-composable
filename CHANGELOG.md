@@ -438,6 +438,22 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    own declaration can bring the 1.5.7-17 that Kafka declares. Spring Boot 4.2.1 is a patch release of Spring
    Boot: nothing changes in Mercury's API or behaviour.
 
+6. **The MongoDB Java driver is 5.17.0, for four advisories.** `mongodb.version` moves from 5.14.0 to 5.17.0 in the
+   two poms that set it, `helpers/mongodb-standalone` and `examples/scheduler-example`. The item above left it
+   where it was, since it compared each version with what Spring Boot manages, and the property was ahead of
+   Boot's. A vulnerability database lists CVE-2026-129931 (database or proxy credentials in the text of the
+   driver's errors), CVE-2026-129932 (the host check of a DNS seed list) and CVE-2026-129933 (the SASL PLAIN
+   message) for every release before 5.15.0, and the driver's release notes for 5.16.0 name CVE-2026-141347, a
+   class named by a stored document and loaded when a POJO is decoded. 5.17.0 is the newest release. The
+   property also sets the version of the driver's core, `bson` and `bson-record-codec`, which Spring Boot 4.2.1
+   manages at 5.13.0: `dependency:tree -Dverbose` shows 5.17.0 for the four artifacts in both modules and no
+   version that lost a conflict. Both modules pass their tests on it against the embedded server,
+   `mongo-java-server` 1.47.0, which is its newest release: 5 tests in the helper and 15 in the example. No
+   Mercury library depends on the driver.
+   **Upgrade note:** none for an application that uses Mercury's libraries. READ: an application that keeps its
+   scheduler state in MongoDB as the scheduler example does sets `mongodb.version` to `5.17.0` in its own pom,
+   since Spring Boot 4.2.1 manages 5.13.0.
+
 ### Documentation
 
 1. **The ADR ledger lists only the decisions in force; superseded entries move to `docs/arch-decisions/ARCHIVE.md`.**
