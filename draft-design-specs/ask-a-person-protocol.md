@@ -460,7 +460,7 @@ PostgreSQL clients are. Python first, Node.js in lockstep, from one vector file.
 Ruled on 2026-12-23: version 1 has the inbound and the outbound half (R11). The dashboard's intake needs the inbound
 half alone. The outbound half is built with it, so that the extension serves any other use of Kafka in a pack
 application, and the dashboard itself publishes once a comment travels (9.7). The client is the librdkafka family
-(R10).
+in the Python pack (R10) and a client written in JavaScript in the Node.js pack (R18).
 
 - **Inbound.** `kafka-flow-adapter.yaml` in the engines' grammar, read from `yaml.kafka.flow.adapter`. A pack runs no
   flows, so a binding names its function through the routing rules: `flows: ['default -> task://inbox.intake']`. A
@@ -475,12 +475,17 @@ application, and the dashboard itself publishes once a comment travels (9.7). Th
   `kafka.producer.properties` templates, `group.protocol`, and a `kafka.health` function.
 - **Declared out of version 1,** each refused by name at load: the Schema Registry and field-level encryption, a
   `topic-pattern`, partition pinning and auto-commit. The ruling for both halves does not lift them.
-- **The client library** is the librdkafka family in both packs (R10): `confluent-kafka` for Python, with its
-  asyncio consumer and producer, and `@confluentinc/kafka-javascript` for Node.js. The Rust engine's `rdkafka` is the
-  same core, so the client properties, the security settings and the consumer protocol of KIP-848, which both
-  libraries state as generally available, are the same in three of the four runtimes. The cost is a native library in
-  an optional extra, where the packs' own dependencies are pure Python and pure JavaScript. The state of the
-  pure-language clients was not established, and the ruling does not depend on it.
+- **The client library of the Python pack** is the librdkafka family (R10): `confluent-kafka`, with its asyncio
+  consumer and its ordinary producer, since its asyncio producer sends no headers. The Rust engine's `rdkafka` is
+  the same core, so the client properties, the security settings and the consumer protocol of KIP-848 are the same
+  in the Rust engine and the Python pack. The cost is a native library in an optional extra, where the pack's own
+  dependencies are pure Python.
+- **The client library of the Node.js pack** is `@platformatic/kafka`, a client written in JavaScript (R18, which
+  amends R10 for this pack). The Node.js package of the librdkafka family is unpacked by an installer whose archive
+  library has findings in a vulnerability database, and no fixed version of that library works with the installer.
+  The templates keep Kafka's property names; the extension gives the client the keys that its guide lists, each as
+  the client's option, and refuses any other by name. The contract of this section and the packs' shared vector
+  file are the same for both packs (section 24).
 
 ## 12. The Inbox dashboard
 
@@ -749,6 +754,15 @@ and its second form, were put to him after the review was read back, and agreed 
   `for_each` iteration is rejected for the `ask.person` node. The function refuses at run time, by a header of the
   graph context, and it refuses a subgraph that a parent's `for_each` runs as well (4.1).
 
+### The build of step 4, 2026-12-24
+
+The Node.js twin of the packs' extension was first built on the librdkafka family's package, as R10 says. Its
+dependency tree then held findings of a vulnerability database in the archive library of the package's installer.
+The maintainer: "find an alternative for tar", and, with the alternatives measured (section 24), "Pure JavaScript
+client".
+
+- **R18.** The Node.js pack's Kafka client is written in JavaScript. R10 stands for the Python pack.
+
 ## 19. Defaults set without a ruling
 
 - The function names `ask.person`, `ask.answer` and `notify.person`, and the extension's name.
@@ -779,7 +793,8 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
   is a refinement of `graph.resume` in both engines, so that a request that presents a token never starts a fresh
   run. **Ruled (R9): the gate stays.**
 - **Q2 - The Kafka client of the packs.** Proposed in section 11: the librdkafka family. Agreed, or a pure-language
-  client in each pack? **Ruled (R10): the librdkafka family.**
+  client in each pack? **Ruled (R10): the librdkafka family.** Amended at the build for the Node.js pack (R18): a
+  client written in JavaScript.
 - **Q3 - The packs' extension, version 1.** Inbound and outbound as section 11 lists them, with the declared
   omissions. The dashboard needs only the inbound half; the outbound half is there for the field's own applications
   and for Q4. Agreed? **Ruled (R11): both halves, and the declared omissions stay.**
@@ -850,8 +865,8 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
    context of `graph.task`, with the refusal of both forms of an iteration; the Playground's graphs rewired, with a
    deterministic reference graph; the guide's draft.
 3. **The Rust twin.**
-4. **The packs' `minimalist-kafka`,** Python then Node.js, inbound and outbound on the librdkafka family, with its
-   vector file.
+4. **The packs' `minimalist-kafka`,** Python then Node.js, inbound and outbound, on the librdkafka family in the
+   Python pack and on a client written in JavaScript in the Node.js pack (R18), with its vector file.
 5. **The Inbox dashboard's backend,** Python then Node.js, with the schema, the published store contract and the
    published page of its API.
 6. **The Simple inbox,** Java and Rust.
@@ -950,3 +965,48 @@ the guide's draft.
   notification; the application's log held no token. `simple.kafka.notification` writes the JSON value over
   several lines, so a consumer parses a record's whole value. It is not the live drive of step 7: one engine, no
   gateway, no language pack.
+
+### Step 4, the packs' `minimalist-kafka` (2026-12-24)
+
+- **One vector file holds both packs.** The Python pack's generator writes it, the Node.js pack holds it byte for
+  byte, and each pack's tests pin its digest: 206 cases - the adapter file's grammar with every refusal, the
+  routing rules, the dataset of a record, the record of a publish, the client's settings and the outcome of a
+  delivery. They passed in the Node.js pack on the first run, and again after its client was changed, without a
+  change to the file. What the file holds is the half that is the same whatever the client is. A 207th case came
+  with the probe's fix, below.
+- **The Python pack's producer is the client's ordinary one.** The asyncio producer of `confluent-kafka` sends no
+  headers, and the contract's record carries its type, its correlation id and its trace in headers. The consumer
+  is the asyncio one.
+- **What a stand-in for the client passes, a run without a working broker finds.** In the Python pack three runs
+  found defects that every test on a stand-in had passed: the asyncio consumer awaits its error callback, a
+  consumer with no broker reports about twenty times a second, and a broker without the consumer protocol is
+  reported as a fatal error with the reason in its text. In the Node.js pack the same kind of run decided most of
+  the runtime half.
+- **The alternatives for the Node.js client, as measured.** The installer of the librdkafka family's package does
+  not unpack with the fixed version of its archive library, and no release of the package or of the installer asks
+  for it. The package built from source needs no installer and builds its libraries for minutes. A second package
+  of the same family has no archive library, compiles when it is installed and links what the machine has; a round
+  trip with it on a broker read nothing. A client written in JavaScript has no native part, no install script and
+  no finding, and a probe of it passed on a broker with the consumer protocol and on one without.
+- **What the JavaScript client changes in the Node.js pack,** each read from a run. Its options are not Kafka's
+  property names, and it accepts an option that it does not know: the extension reads every key of a template and
+  refuses one that it does not serve. Its idempotent producer does not end a send to a cluster that does not answer:
+  a publish first asks for the topic's partitions, a cluster that does not answer is status 503, and every send has
+  `delivery.timeout.ms` as its deadline. It takes a partition number modulo the topic's partitions: the extension
+  hands over the hash of a key as it is, which is the Java client's choice for the key, and refuses a partition
+  that the topic does not have. It heartbeats beside the function, so `max.poll.interval.ms` is the group's
+  rebalance timeout and no limit on a function's time. A consumer that is used again after its broker came back
+  without its groups fails without an end: a binding has a new consumer each time it joins. Its close ends the
+  sends on their way: the extension waits for them first.
+- **The health probe takes the switch for the certificate's verification.** A pack's probe reads how the cluster
+  is reached from the client template by the names of the keys: the servers, the client's name, and the keys that
+  begin with `security.`, `sasl.` and `ssl.`. `enable.ssl.certificate.verification` begins with none of them, so
+  a template that switched the verification off had consumers that reached the cluster and a probe that verified:
+  the health check reported a working cluster as down. Found at the build of the Node.js twin and fixed on the
+  maintainer's word ("please fix as per your recommendation") with a case of the shared file, in mercury-python
+  #122 and mercury-nodejs #177. The list of names is the Rust engine's, which applies it to the template of an
+  application that only produces and takes a consumer's whole template otherwise; its fix is mercury #472. The
+  Java client has no such setting.
+- **Not run in either pack:** SASL and TLS against a secured cluster, and a record between an engine and a pack,
+  which is the live drive of step 7. In the Node.js pack, also the `snappy` and `lz4` codecs, which the helper
+  broker does not carry.
