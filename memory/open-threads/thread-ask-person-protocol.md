@@ -110,7 +110,8 @@
     with the classic protocol only), with `npm audit` at nothing and no `tar` in the tree; the pack's suite,
     41 negative controls and the analyzer's scan passed. **On his word "Open both PRs":** the extension as
     mercury-nodejs #176, which he merged the same day, and the spec's ruling R18, which amends R10 for the
-    Node.js pack, with step 4's build notes and the sentence on the Python pack's producer, as #768 (open).
+    Node.js pack, with step 4's build notes and the sentence on the Python pack's producer, as #768 (squash
+    `bc5fc0d7c`, MERGED 2026-12-24).
   - **The health probe's fix (2026-12-24, on the maintainer's word: "from your notes about "a gap in the shared
     contract", please fix as per your recommendation"):** a pack's probe reads how the cluster is reached from
     the template by the names of the keys, and `enable.ssl.certificate.verification` begins with none of its
@@ -123,8 +124,9 @@
     probe takes the consumer's whole template. Its source was read to the end only when the fix was begun,
     and the packs' records were corrected the same hour. The Java client has no such setting. The fix was
     being added to #176's branch when #176 was merged, so the Node.js pack's is a pull request of its own.
-  - **Left:** the merges of #768 and mercury #472, each the maintainer's, then steps 5 to 9 of the spec's
-    section 23;
+  - **Left:** the merge of mercury #472, the maintainer's - its first CI run failed on a test of another
+    crate, a failure that the Rust repository's open thread `redis-bounce-test-unanswered-command`
+    describes, and was not run again - then steps 5 to 9 of the spec's section 23;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022

@@ -915,7 +915,8 @@
   first run, the header and the three graphs. The packs' `minimalist-kafka`: the Python extension is on its
   `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin, from the same vector
   file, is on its `main` (mercury-nodejs #176, merge `abad3b6`, MERGED 2026-12-24) - on a Kafka client written in
-  JavaScript, the maintainer's choice of 2026-12-24, which the spec records as R18 (#768, open). The packs' health
+  JavaScript, the maintainer's choice of 2026-12-24, which the spec records as R18 (#768, squash `bc5fc0d7c`,
+  MERGED 2026-12-24). The packs' health
   probe has the switch for the certificate's verification since mercury-python #122 (merge `e79381e`) and
   mercury-nodejs #177 (merge `e98b078`), both MERGED 2026-12-24; the Rust engine's probe of an application that
   only produces gains it in mercury #472 (open).
