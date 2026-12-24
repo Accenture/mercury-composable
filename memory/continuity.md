@@ -916,8 +916,9 @@
   `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin, from the same vector
   file, is on its `main` (mercury-nodejs #176, merge `abad3b6`, MERGED 2026-12-24) - on a Kafka client written in
   JavaScript, the maintainer's choice of 2026-12-24, which the spec records as R18 (#768, open). The packs' health
-  probe gains the switch for the certificate's verification in mercury-python #122 and mercury-nodejs #177, and
-  the Rust engine's probe of an application that only produces in mercury #472 (each open).
+  probe has the switch for the certificate's verification since mercury-python #122 (merge `e79381e`) and
+  mercury-nodejs #177 (merge `e98b078`), both MERGED 2026-12-24; the Rust engine's probe of an application that
+  only produces gains it in mercury #472 (open).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
