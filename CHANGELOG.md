@@ -405,6 +405,38 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    reads on across a line break, which is how one row was reported twice. The two rows, and the `redis:` row of
    the same form, are now one row that names the schemes. The literal forms stay where the rule is tested, in
    the shared vector file `mask-url-vectors.json`, which is unchanged. Nothing in a shipped module changed.
+5. **Spring Boot 4.2.1 with the libraries the poms pin beside it, and `zstd-jni` 1.6.0-2 for four advisories.** A
+   dependency round for security fixes. The parent of every pom that has one moves from Spring Boot 4.2.0 to 4.2.1
+   (48, the lab's two, `api-playground` and `pg-example` among them), and the starter templates' Gradle builds
+   apply the Spring Boot plugin 4.2.1. Boot 4.2.1 brings Spring Framework 7.1.1. The versions the poms set
+   themselves move with it, each at or above what Boot 4.2.1 manages: `tomcat.version` 11.0.29 → 11.0.30 (31
+   poms), `jackson-bom.version` 3.3.0 → 3.3.1 and `jackson-2-bom.version` 2.23.0 → 2.23.1 (45), and the Reactor
+   BOM a pom imports itself 2026.0.0 → 2026.0.1 (35; Reactor Core 3.9.1 and Reactor Netty 1.4.1). `platform-core`
+   declares Vert.x 5.2.5 (from 5.2.3), and `minimalist-kafka` declares Guava 33.8.0-jre (from 33.7.2-jre), whose
+   `failureaccess` is still 1.0.3.
+   **`tomcat.version` and `netty.version` stay in the poms, although Boot 4.2.1 manages the same versions,**
+   11.0.30 and 4.2.22.Final. Fixes for these two libraries come often and a Spring Boot release does not always
+   carry the newest one, so the property stays as the place where the next fix goes.
+   **`zstd-jni` is 1.6.0-2 in the Kafka modules.** CVE-2026-150713 to CVE-2026-150716 are races on a shared
+   compression context or buffer in the library's native code, fixed in 1.6.0-2. `kafka-clients` 4.4.0, the newest
+   release and the one Boot manages, declares 1.5.7-17. `minimalist-kafka`, `kafka-connector` and
+   `kafka-standalone` declare 1.6.0-2 themselves, in runtime scope, and the version Kafka declares is excluded on
+   the six declarations of `kafka-clients` and of the embedded broker: the direct pin that 4.12.31 retired is back
+   for a newer finding. The codec is pinned, where lz4 and snappy are excluded, because a fixed version exists: an
+   application that produces or consumes zstd-compressed records needs no change. The Kafka 4.4.0 client wrote 300
+   records with `compression.type=zstd` and read them back intact on 1.5.7-17, on 1.6.0-2 and on 1.6.0-3; without
+   the codec on the class path its producer is not constructed.
+   Every module of the reactor, the lab, `api-playground` and `pg-example` builds and passes its tests, and
+   `dependency:tree -Dverbose` over them shows one version of each: Tomcat 11.0.30, Jackson 3.3.1 and 2.23.1,
+   Reactor Core 3.9.1, Reactor Netty 1.4.1, Netty 4.2.22.Final, Vert.x 5.2.5, Guava 33.8.0-jre, commons-codec
+   1.23.0, kafka-clients 4.4.0 and `zstd-jni` 1.6.0-2, and 1.5.7-17 nowhere.
+   **Upgrade note:** an application whose parent is `spring-boot-starter-parent` moves it to 4.2.1 and sets
+   `jackson-bom.version` to `3.3.1`, `jackson-2-bom.version` to `2.23.1` and `tomcat.version` to `11.0.30` where
+   it set them before; one that imports the Reactor BOM itself moves it to 2026.0.1. `zstd-jni` needs no action
+   for an application that takes the Kafka client from `minimalist-kafka` or `kafka-connector`. READ: an
+   application that also declares `kafka-clients` itself excludes `zstd-jni` there or declares 1.6.0-2, since its
+   own declaration can bring the 1.5.7-17 that Kafka declares. Spring Boot 4.2.1 is a patch release of Spring
+   Boot: nothing changes in Mercury's API or behaviour.
 
 ### Documentation
 

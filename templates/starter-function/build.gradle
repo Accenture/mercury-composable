@@ -7,7 +7,7 @@
  */
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.2.0'
+    id 'org.springframework.boot' version '4.2.1'
 }
 
 // single-source version literal - the Mercury release sweep updates it
