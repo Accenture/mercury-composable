@@ -774,8 +774,8 @@
   the mongodb security vulnerability in the last OSS update PR"):** `mongodb.version` stayed at 5.14.0 in
   `helpers/mongodb-standalone` and `examples/scheduler-example`, since it was ahead of Boot's 5.13.0 and the
   review compared each version with Boot's alone. The driver had three advisories fixed in 5.15.0 and a
-  fourth named in its own release notes for 5.16.0; it is 5.17.0 (#767, commit `e067ac957`, raised
-  2026-12-24, open). (4) A version ahead of Boot can still be behind its own fix: a review compares every version the
+  fourth named in its own release notes for 5.16.0; it is 5.17.0 (#767, squash `dd006d8be`, MERGED
+  2026-12-24). (4) A version ahead of Boot can still be behind its own fix: a review compares every version the
   poms declare with the newest release in the repository's `maven-metadata.xml`, by a script, reads the
   release notes of each library that is behind, and asks the maintainer for his scanner's reading of those
   poms. OSV and GitHub's advisories listed nothing for the driver at 5.14.0, as they had listed nothing for
