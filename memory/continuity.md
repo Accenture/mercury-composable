@@ -747,8 +747,8 @@
   includes the three Gradle files. Measured with Gradle, the released file first as the control; the note of
   2026-10-22 that the templates take Netty from `platform-core`'s published pom was never run. A version that
   Maven decides by management is checked in the Gradle builds by a run, not by reading the pom.
-  **The Spring Boot 4.2.1 round (2026-12-24, the maintainer's edits of 48 poms, reviewed on his word; raised
-  as #766, commit `4e89cc0fa`, open):** three rules came out of it. (1) The comparison with the new
+  **The Spring Boot 4.2.1 round (2026-12-24, the maintainer's edits of 48 poms, reviewed on his word; #766,
+  squash `14901fa3e`, MERGED the same day):** three rules came out of it. (1) The comparison with the new
   `spring-boot-dependencies` covers
   the properties AND every explicit version and BOM import, done by a script over all poms: my review compared
   the properties alone and missed the Reactor BOM, which 35 poms import themselves and which had fallen behind
