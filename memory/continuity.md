@@ -503,7 +503,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-23 | uses: 128 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-24 | uses: 129 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -662,7 +662,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-23 | uses: 69 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-24 | uses: 70 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -727,7 +727,10 @@
   (`netty.version`, `gson.version`), and a version declared in `platform-core` alone reaches no consumer; an
   override written when it was ahead of Boot falls behind the next Boot, so a Boot bump compares every property
   and pin the poms set with the new `spring-boot-dependencies`, and a property equal to Boot's is retired
-  ([[conv-upgrade-check-java-baseline]]); a consumer's own pin can hide an exclusion gap in the library, so before
+  ([[conv-upgrade-check-java-baseline]]) - **except `tomcat.version` and `netty.version`, which stay when they
+  equal Boot's (the maintainer, 2026-12-24: "keep the redundant tomcat and netty property overrides because they
+  can get out-sync very easily due to frequent security vulnerability discovery and even the spring community
+  may not catch up every time"): a Boot bump moves these two forward and never removes them**; a consumer's own pin can hide an exclusion gap in the library, so before
   dropping a pin compare the verbose trees with and without it.
   **Boot's own managed version can be the one with the finding (2026-12-02, #708):** the field's Snyk gate rejected
   4.12.31 on `commons-codec` 1.22.1 (CVE-2026-124077; 1.22.0 and 1.22.1 alone are affected). No pom declares it:
@@ -744,9 +747,32 @@
   includes the three Gradle files. Measured with Gradle, the released file first as the control; the note of
   2026-10-22 that the templates take Netty from `platform-core`'s published pom was never run. A version that
   Maven decides by management is checked in the Gradle builds by a run, not by reading the pom.
+  **The Spring Boot 4.2.1 round (2026-12-24, the maintainer's edits of 48 poms, reviewed on his word; raised
+  as #766, commit `4e89cc0fa`, open):** three rules came out of it. (1) The comparison with the new
+  `spring-boot-dependencies` covers
+  the properties AND every explicit version and BOM import, done by a script over all poms: my review compared
+  the properties alone and missed the Reactor BOM, which 35 poms import themselves and which had fallen behind
+  Boot (2026.0.0 against 2026.0.1); the previous round's CHANGELOG entry lists what a round moves and is the
+  checklist for the next. (2) A dependency pom's profile that the JDK activates is applied by Maven and ignored
+  by Gradle: Vert.x core declares Jackson 3 in such a profile, so a Gradle-built template has no Jackson 3
+  where a Maven build has it. The maintainer leaves Vert.x's Jackson 3 where Vert.x declares it and controls
+  its version by `jackson-bom.version` ("the property overrides address them"); a direct `jackson-databind`
+  in `platform-core`, his first edit, he withdrew. The exclusion of Jackson 2's `jackson-core` on Vert.x, in
+  the pom since 2024, stays: he removed it with the others and restored it on the review's measurement
+  ("Restore it") - without it `jackson-core` 2.x is in every module and every application, at the version
+  each consumer's Spring Boot manages, and at the version Vert.x declares in a Gradle build, which the
+  properties do not reach. An exclusion keeps an artifact out for a consumer too; a property moves a version
+  only in a pom that sets it. (3) A Kafka
+  compression codec is pinned when a fixed version exists and excluded when none does: `zstd-jni` 1.6.0-2 is
+  again a direct runtime dependency of `minimalist-kafka`, `kafka-connector` and `kafka-standalone`, the pin
+  that 4.12.31 retired, with the version Kafka declares excluded on the six declarations of `kafka-clients`
+  and of the embedded broker; it is retired again when `kafka.version` brings a fixed one. A pin's
+  compatibility is shown by a run: the Kafka client writes and reads records with `compression.type=zstd` on
+  the old version, on the new one and without the codec. An index page of Maven Central can trail the
+  repository's own `maven-metadata.xml`, which is the one to read.
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-23 | uses: 21 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-24 | uses: 22 | tier: active | origin: 2026-10-12-221919 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;

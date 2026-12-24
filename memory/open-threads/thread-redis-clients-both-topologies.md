@@ -9,4 +9,4 @@
   Not run: the older major versions of the packs' Redis clients, and a token sign-in against a managed cluster.
   - origin: 2026-12-18-190740; the closing record is 2026-12-18-200301
   → serves: vision-mercury-composable
-  <!-- id: redis-clients-both-topologies | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: active | origin: 2026-12-18-190740 -->
+  <!-- id: redis-clients-both-topologies | created: 2026-12-18 | last_used: 2026-12-18 | uses: 2 | tier: archive-candidate | origin: 2026-12-18-190740 -->
