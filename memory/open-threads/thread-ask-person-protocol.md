@@ -119,14 +119,13 @@
     that reported a working cluster as down. Fixed with a 207th case of the shared vector file in
     mercury-python #122 (merge `e79381e`) and mercury-nodejs #177 (merge `e98b078`), both MERGED 2026-12-24 -
     the two packs' `main` hold the same file, compared after the merges - and in the Rust engine as mercury
-    #472 (open, Increment 255). **My note to him had the Rust engine wrong:** it has the same list of names and
+    #472 (merge `d5391c47`, MERGED 2026-12-24, Increment 255); its first CI run met a known intermittent
+    test of another crate, and the re-run, on his word, passed. **My note to him had the Rust engine wrong:** it has the same list of names and
     applies it to the producer's template alone, for an application that only produces; with a consumer its
     probe takes the consumer's whole template. Its source was read to the end only when the fix was begun,
     and the packs' records were corrected the same hour. The Java client has no such setting. The fix was
     being added to #176's branch when #176 was merged, so the Node.js pack's is a pull request of its own.
-  - **Left:** the merge of mercury #472, the maintainer's - its first CI run failed on a test of another
-    crate, a failure that the Rust repository's open thread `redis-bounce-test-unanswered-command`
-    describes, and was not run again - then steps 5 to 9 of the spec's section 23;
+  - **Left:** steps 5 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
