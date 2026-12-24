@@ -920,8 +920,8 @@
   probe has the switch for the certificate's verification since mercury-python #122 (merge `e79381e`) and
   mercury-nodejs #177 (merge `e98b078`), both MERGED 2026-12-24; the Rust engine's probe of an application that
   only produces has it since mercury #472 (merge `d5391c47`, MERGED 2026-12-24). Step 5, the Inbox dashboard's
-  backend: the Python half is raised as mercury-python #123 (open, 2026-12-24); the Node.js twin and the
-  published pages of its store contract and API follow.
+  backend: the Python half is on the pack's `main` (mercury-python #123, merge `9879145`, MERGED 2026-12-24);
+  the Node.js twin is started, and the published pages of its store contract and API follow.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
