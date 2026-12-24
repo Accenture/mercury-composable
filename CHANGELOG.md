@@ -186,6 +186,38 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    a function behind a `for_each` receives one more header, and a function that forwards all its headers
    forwards it; a node whose input mapping set a header of this name no longer sends that value.
 
+7. **Three reference graphs on the hold path of RFC-0022 in the Playground example, and the draft guide.** The
+   second half of the build plan's step 2. RFC-0022 stays open, and the graphs stand beside `order-assistant` and
+   `plan-assistant` until the protocol is proven by its live drive:
+   - `contract-review` is a deterministic graph that asks: a contract clause goes to its owner as one question
+     with two items, a choice and a text, mapped from a dataset node.
+   - `order-assistant-next` and `plan-assistant-next` are the two agent-loop graphs on the new hold path. The
+     refund, a marked write, becomes a yes-or-no item screened `human`; the model's question for the owner becomes
+     a choice screened `both`.
+   - The hold path is the same in the three: `ask` (`ask.person`), the `hold` checkpoint and `suspend`; a
+     resumed run continues at `answer` (`ask.answer`) and `settle` routes on its result; the `gate` answers 409
+     `already-answered` to a reply that finds nothing waiting; a refused reply gets the refusal's status with the
+     reason in `message` and the run holds again; the outcome is a notification, for a run that asked.
+   - A loop that fails after an accepted answer ends the run and is reported. These graphs do not ask again, as
+     ADR-0039's did: the loop runs an approved call before the next model turn, so asking again could run a
+     write twice.
+   - The example adds the `ask-person` and `minimalist-kafka` dependencies. Its Kafka producer is off
+     (`kafka.producer.enabled=false`), so the application starts without a broker and writes no reconnect
+     lines; until it is on, `ask.person` answers 503 and the three graphs stop with that error.
+   - `docs/guides/ask-a-person-protocol.md` is the draft guide: the flow, the question and the reply, the hold
+     path node by node and its design rules. It says what is not built: no gateway reads the topics yet.
+
+   Twelve tests are new, 64 in the example, with a recorder bound to `ask.publish.route`; four rules of the
+   graphs were broken in turn - an open gate, a refusal without its status, `settle` without its reset, a report
+   for a run that asked nobody - and each failed its test. A smoke run on a local broker and Redis, by hand: a
+   question on the topic with its record headers, a poll, a refused reply, the accepted reply, a repeated reply
+   answered 409, the answer and the notification on the notify topic, and no token in the application's log.
+   The live drive is a later step. Beside it, the platform test of `extensions/ask-person` no longer depends on
+   the order of the test classes: it gave the signing text as a configuration reference and set the value in
+   `@BeforeAll`, and a reference is resolved once, when the configuration is first loaded. **Upgrade note:**
+   none. READ, for an application copied from the example: it carries two more dependencies, and
+   `commons-codec.version` beside them.
+
 ### Changed
 
 1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired

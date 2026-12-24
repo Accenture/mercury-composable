@@ -23,6 +23,7 @@
         <jackson-2-bom.version>2.23.0</jackson-2-bom.version>
         <jackson-bom.version>3.3.0</jackson-bom.version>
         <gson.version>2.15.0</gson.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
         <java.version>21</java.version>
     </properties>
 
@@ -59,6 +60,26 @@
         <dependency>
             <groupId>org.platformlambda</groupId>
             <artifactId>agent-loop</artifactId>
+            <version>4.12.33</version>
+        </dependency>
+
+        <!-- Ask a person on a topic (RFC-0022, open): including this jar registers ask.person, ask.answer and
+             notify.person, the routes that the hold path of the contract-review, order-assistant-next and
+             plan-assistant-next demo graphs calls. It links no Kafka client: it publishes through the route
+             that ask.publish.route names. -->
+        <dependency>
+            <groupId>org.platformlambda</groupId>
+            <artifactId>ask-person</artifactId>
+            <version>4.12.33</version>
+        </dependency>
+
+        <!-- The publisher of ask-person's default route, simple.kafka.notification. The producer is switched
+             off in application.properties, so the app runs without a broker until a run of one of the three
+             graphs above is wanted: -Dkafka.producer.enabled=true with a broker on 127.0.0.1:9092
+             (helpers/kafka-standalone). -->
+        <dependency>
+            <groupId>org.platformlambda</groupId>
+            <artifactId>minimalist-kafka</artifactId>
             <version>4.12.33</version>
         </dependency>
 

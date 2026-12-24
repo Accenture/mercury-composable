@@ -230,9 +230,10 @@ curl -s -X POST 'https://graphs.example.com/api/graph/contract-review' \
 
 ## 7. The hold path on a graph
 
-The reference shape, wired from the engine's existing vocabulary. The Playground's `order-assistant` (a marked write)
-and `plan-assistant` (the ask row) are rewired to it, and a third reference graph shows a deterministic node that
-asks.
+The reference shape, wired from the engine's existing vocabulary. The Playground ships it three times:
+`order-assistant-next` (a marked write) and `plan-assistant-next` (the ask row), beside the shipped graphs until the
+live drive and swapped for them at the retirement (the maintainer, 2026-12-23), and `contract-review`, a
+deterministic graph that asks.
 
 ```mermaid
 flowchart LR
@@ -241,13 +242,14 @@ flowchart LR
     gate -->|"no token: a new run"| work["the graph's work"]
     gate -->|"token: nothing waits"| answered["answered (409)"]
     work --> ask["ask<br>(ask.person)"]
+    ask -.->|failed| askfailed["ask-failed<br>(the run stops)"]
     ask --> hold["hold<br>(checkpoint)"]
     hold -->|pause| suspend[["suspend"]]
     hold -->|"a resumed run<br>starts here"| answer["answer<br>(ask.answer)"]
-    answer --> accepted{"accepted?"}
-    accepted -->|yes| next["the graph continues"]
-    accepted -->|"no token"| hold
-    answer -.->|refused| refused["refused<br>(stages the refusal)"]
+    answer --> settle{"settle"}
+    settle -->|accepted| next["the graph continues"]
+    settle -->|"no token"| hold
+    answer -.->|refused| refused{"refused<br>(stages the refusal)"}
     refused --> hold
 ```
 
@@ -262,9 +264,10 @@ flowchart LR
   again. So does a request without a token.
 - **What ADR-0039's hold path had and this one has not:** the call to a pack and its handler for a pack that is
   down; the acknowledgement advice after a decision, since the answer message is the acknowledgement; the re-advice
-  that the pack's reply page read the wait with; and the Event-over-HTTP entry for `person.ask`.
-- The exact statements of each node are settled in the build with the Playground's graphs and their tests, as
-  ADR-0039's were (the build notes will be section 24).
+  that the pack's reply page read the wait with; the Event-over-HTTP entry for `person.ask`; and the second ask
+  after a failure of the loop (section 24).
+- The exact statements of each node were settled in the build with the Playground's graphs and their tests, as
+  ADR-0039's were (section 24, and the draft guide `docs/guides/ask-a-person-protocol.md`).
 
 ## 8. Configuration of the extension
 
@@ -905,3 +908,45 @@ the guide's draft.
 - **The token has one spelling.** A part that the encoder would write differently, a payload that is not the
   canonical JSON of the four fields, and an expiry written with a fraction are malformed whoever signed them.
   Every key is tried for every token, so the time taken does not say which key signed.
+
+### Step 2, the Playground's graphs and the guide's draft (2026-12-23)
+
+- **The graphs stand beside the shipped ones** as `order-assistant-next` and `plan-assistant-next` until the live
+  drive (the maintainer: "agree"). Rewired in place, the example on `main` would ask through topics that no
+  shipped gateway reads. The names are temporary on purpose.
+- **A refused reply is told by its status and by `message`.** `refused` is a decision node that is the handler of
+  `answer`: it stages `error.code` as the status and `error.message` as `message`, and goes back to `hold`. The
+  body's `type` stays `waiting`, since the question still waits, and `hold` writes neither a status nor a message,
+  so what `refused` staged stays in the reply of the request that was refused. A later poll starts with a clean
+  output. `message` is where every error body of the engine carries its reason, so a gateway reads one field.
+- **The hold path resets itself.** A node runs once in a run and the marks survive a suspension. `settle` resets
+  `hold`, `answer` and itself before a request without a token holds again, and `refused` does the same; an
+  accepted answer in an agent-loop graph also resets the loop node, `route` and `ask`, since the loop may ask
+  again. Without the reset in `settle` the next request never returns.
+- **A failed loop does not ask again.** ADR-0039's graphs went back to the checkpoint when the loop refused a
+  decision, a case that a reply cannot cause here: `ask.answer` builds the decisions from the question's own
+  calls. What remains is a failure after the answer was accepted - the helper is down, a turn times out - and the
+  loop runs an approved call before the next model turn, so a second question for the same calls could run a
+  write twice. The graphs end the run with the error and report it with `notify.person`. The transaction is lost
+  as any failed run is; a graph whose writes are safe to repeat may choose otherwise.
+- **Only a run that asked reports.** A decision before `notify.person` tests whether the model holds a question
+  id, so a chat that needed no approval puts nothing on the notify topic.
+- **The caller's reply of an agent-loop graph shows the items** beside the question's id, its expiry and the
+  turn: what waits, and never the token.
+- **The example's producer is off by default.** `minimalist-kafka` builds its producer when the application
+  starts, and a producer without a broker writes reconnect lines for as long as it runs. With
+  `kafka.producer.enabled=false` the application starts as before, and `ask.person` answers 503 until the switch
+  is on.
+- **A configuration reference is resolved once,** when the configuration is first loaded. The extension's
+  platform test gave `ask.token.key` as a reference and set its value in `@BeforeAll`: it passed when its class
+  was the first to load the configuration and failed, four tests of seven, when the vector test ran first. The
+  build now gives the two values to the test JVM before any class loads. The example's tests set the key as a
+  system property, which is read whenever the key is.
+- **A smoke run on a local broker, by hand,** with the helpers `kafka-standalone` and `redis-standalone` and the
+  example started with `-Dkafka.producer.enabled=true`: the question was on the topic `ask-person`, which the
+  broker created at the first publish, with the record headers `type`, `spec`, `graph_id`, `cid` and
+  `traceparent` and no key; a poll held; a reply with a label for a choice was refused with 400; the reply was
+  accepted; the same reply again was answered 409; the topic `notify-person` held the answer and the
+  notification; the application's log held no token. `simple.kafka.notification` writes the JSON value over
+  several lines, so a consumer parses a record's whole value. It is not the live drive of step 7: one engine, no
+  gateway, no language pack.
