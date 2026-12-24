@@ -872,7 +872,7 @@
   graph context of `graph.task` - is on `main` (#764, squash `c7c07615f`, MERGED 2026-12-23). The graphs of the
   new hold path are added beside the shipped ones until the live drive (the maintainer, 2026-12-23): the second
   change, `contract-review`, `order-assistant-next` and `plan-assistant-next` in the Playground example with the
-  draft guide, is raised as #765 (OPEN).
+  draft guide, is on `main` (#765, squash `dd7e4cb4b`, MERGED 2026-12-24). The Rust twin is the next change.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

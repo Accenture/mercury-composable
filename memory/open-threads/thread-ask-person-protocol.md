@@ -42,7 +42,7 @@
     The vector file is written by a second implementation, kept as `scripts/generate-ask-person-vectors.py` on
     the maintainer's word, and the first run of the two found three cases that the generator had wrong. What
     the build settled beyond the spec is its section 24.
-  - **The build, its second change (2026-12-23; raised as #765, one commit `8db62ff63`, OPEN):** three
+  - **The build, its second change (2026-12-23; #765, squash `dd7e4cb4b`, MERGED 2026-12-24):** three
     reference graphs in the Playground example on the new hold path -
     `contract-review`, a deterministic graph that asks, and `order-assistant-next` and `plan-assistant-next`
     beside the shipped graphs until the live drive (the maintainer, 2026-12-23: "agree") - with the draft guide
