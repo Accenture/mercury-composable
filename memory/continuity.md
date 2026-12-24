@@ -109,17 +109,20 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-18 | through 2026-12-18-210824.md (on the maintainer's word, "run memory reviews in
-  the Java and Rust repos", 8 sessions after the last. 3 faded facts archived after the commit and log checks
-  found no undeclared use: `conv-template-version-sweep`, `conv-lab-outside-root-reactor` and
-  `finding-answered-for-every-input-of-its-line` - the first two are rules for a release and for a new
-  module, found through `memory/archive/INDEX.md` and back in the live layer when a session declares them;
-  2 completed threads swept; invariants not due again, the gate [[reverify-invariants-20261218]] still open;
-  `bp-agent-orchestration` (43 sessions) added to the open gate [[close-stalled-threads-20261218]] beside
-  [[docs-tracks-converging]] (71) and `pack-interceptor-answer-trace-context` (50); [[llm-store-token-sign-in]]
-  brought up to date; no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling, and the
-  fact it is about is one of the three archived. Live facts 55 -> 50; continuity 953 -> 909 lines. Smoke
-  test not run.)
+- **last_review:** 2026-12-24 | through 2026-12-24-042511.md (on the maintainer's word, "You can run the
+  review", 10 sessions after the last, which is the cadence. No fact had faded past the window, so none is
+  archived; 1 completed thread swept, `bundle-rebuild-vite-8-4-4`, closed 28 sessions before; invariants not
+  due again, the gate [[reverify-invariants-20261218]] still open; the open gate
+  [[close-stalled-threads-20261218]] brought up to date - [[docs-tracks-converging]] (80) and
+  `pack-interceptor-answer-trace-context` (59) wait there, [[llm-chat-attachments]] is added (41 with the
+  review's own log), and `bp-agent-orchestration` left it, declared again by the sessions of the design
+  sprint of 2026-12-22; no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling. Live
+  facts 54 -> 53; continuity 966 -> 968 lines. Smoke test not run.)
+  Prior: 2026-12-18 | through 2026-12-18-210824.md (on the maintainer's word: 3 faded facts archived after
+  the commit and log checks found no undeclared use - `conv-template-version-sweep` and
+  `conv-lab-outside-root-reactor`, rules for a release and for a new module that return when a session
+  declares them, and `finding-answered-for-every-input-of-its-line`; 2 completed threads swept;
+  `bp-agent-orchestration` added to the stalled-thread gate; live facts 55 -> 50; lines 953 -> 909).
   Prior: 2026-12-18 | through 2026-12-18-165459.md (cadence: 3 faded facts archived, 4 completed threads
   swept, the archive index given the ADR number of every archived fact that a ledger entry formalizes,
   `pack-interceptor-answer-trace-context` added to the open stalled-thread gate; live facts 57 -> 50; lines
@@ -128,10 +131,9 @@
   archived, 1 kept after a declaration gap, 4 completed threads swept, the invariant gate
   [[reverify-invariants-20261218]] and the stalled-thread gate [[close-stalled-threads-20261218]] raised;
   live facts 62 -> 57; lines 1,024 -> 959).
-  Prior: 2026-12-11 | through 2026-12-11-033207.md (8 faded facts archived, none a declaration gap, 5 completed
-  threads swept, the stalled-thread gate raised and closed the same day - one thread closed, two re-affirmed;
-  lines 1,085 -> 934).
-  Earlier reviews, each summarized in its own session log: 2026-12-06-051334 (1 faded fact archived, 1 kept as
+  Earlier reviews, each summarized in its own session log: 2026-12-11-033207 (8 faded facts archived, 5
+  completed threads swept, the stalled-thread gate raised and closed the same day - one thread closed, two
+  re-affirmed), 2026-12-06-051334 (1 faded fact archived, 1 kept as
   a declaration gap, the stalled-thread gate raised and closed the same day), 2026-12-02-184959 (on command:
   five facts condensed,
   the contradiction [[lab-poms-scanned-by-snyk]] raised), 2026-12-01-023831 (1 faded fact archived on the

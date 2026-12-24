@@ -353,3 +353,4 @@
 - finding-answered-for-every-input-of-its-line — A static-analysis finding is answered for every input of the line it names, and by a run w… — faded — 2026-Q4.md
 - adr-ledger-archive-move — Move the superseded ADRs to `docs/arch-decisions/ARCHIVE.md` — done 2026-12-17, on the mai… — completed thread past archive_window — 2026-Q4.md
 - rust-twin-openapi-file-name — The Rust engine's twin of #735: a draft's OpenAPI file name by the graph-id rule, and the… — completed thread past archive_window — 2026-Q4.md
+- bundle-rebuild-vite-8-4-4 — The Playground bundle is built by its lock file's Vite 8.4.4 again - CLOSED 2026-12-18. Th… — faded — 2026-Q4.md
