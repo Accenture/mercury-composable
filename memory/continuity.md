@@ -386,7 +386,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-24 | uses: 10 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-24 | uses: 11 | tier: active | origin: 2026-12-06-171610 -->
 
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
@@ -417,7 +417,7 @@
   #470, merge `f5e55398`; both MERGED 2026-12-18). Not ruled: a record removed in the store by hand leaves the set's package and
   ownership entries there, and a sync does not clear them ([[deployment-store-record-removed-by-hand]]).
   (ADR-0042)
-  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-23 | uses: 4 | tier: active | origin: 2026-12-18-180029 -->
+  <!-- id: deployment-store-commit-then-follow | created: 2026-12-18 | last_used: 2026-12-23 | uses: 4 | tier: archive-candidate | origin: 2026-12-18-180029 -->
 
 - **Every Redis client of the family supports a regular Redis with replicas for failover and a Redis Cluster
   for sharding (the maintainer, 2026-12-18: "for consistency and deployment to different cloud operators, all
@@ -919,7 +919,9 @@
   MERGED 2026-12-24). The packs' health
   probe has the switch for the certificate's verification since mercury-python #122 (merge `e79381e`) and
   mercury-nodejs #177 (merge `e98b078`), both MERGED 2026-12-24; the Rust engine's probe of an application that
-  only produces has it since mercury #472 (merge `d5391c47`, MERGED 2026-12-24).
+  only produces has it since mercury #472 (merge `d5391c47`, MERGED 2026-12-24). Step 5, the Inbox dashboard's
+  backend: the Python half is raised as mercury-python #123 (open, 2026-12-24); the Node.js twin and the
+  published pages of its store contract and API follow.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -935,7 +937,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-24 | uses: 59 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-24 | uses: 60 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;

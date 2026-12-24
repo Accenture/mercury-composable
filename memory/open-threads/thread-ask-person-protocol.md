@@ -125,9 +125,19 @@
     probe takes the consumer's whole template. Its source was read to the end only when the fix was begun,
     and the packs' records were corrected the same hour. The Java client has no such setting. The fix was
     being added to #176's branch when #176 was merged, so the Node.js pack's is a pull request of its own.
-  - **Left:** steps 5 to 9 of the spec's section 23, each on the maintainer's word;
+  - **Step 5, the Inbox dashboard's backend (2026-12-24, on the maintainer's word: "Start step 5"):** the
+    Python half is `extensions/inbox-dashboard` in the Python pack, raised as mercury-python #123 (open). It
+    was built against this repository's contract file, copied byte for byte, and its own vector file of 498
+    cases is what the Node.js twin is built from. Run as a process against a local broker and a PostgreSQL
+    container, one instance and two. The runs changed two things it had taken over from ADR-0039's
+    `agent-question`: its health check reads the store, and a stream without a cursor starts at the present,
+    with `ready` and its cursor as the first event. **For a ruling:** a message that arrives while the store
+    does not answer for longer than the Kafka extension's retries is a dead letter - declared, with the safe
+    replay; the alternative is an intake that waits. Left of the step: the Node.js twin, and here the
+    published pages of the store contract and of the API with the spec's build notes.
+  - **Left:** the rest of step 5 and steps 6 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-24 | uses: 8 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-24 | uses: 9 | tier: working | origin: 2026-12-22-194741 -->
