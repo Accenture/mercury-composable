@@ -913,10 +913,11 @@
   draft guide, is on `main` (#765, squash `dd7e4cb4b`, MERGED 2026-12-24). The Rust twin is on its `main`
   (mercury #471, merge `62f67928`, MERGED 2026-12-24): the same vector file, whose 105 cases passed on its
   first run, the header and the three graphs. The packs' `minimalist-kafka`: the Python extension is on its
-  `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin is built from the same
-  vector file and run against a local broker - on a Kafka client written in JavaScript, the maintainer's choice of
-  2026-12-24, which the spec records as R18 in an amendment prepared for a pull request - in its working tree for
-  his word to open the pull request.
+  `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin, from the same vector
+  file, is on its `main` (mercury-nodejs #176, merge `abad3b6`, MERGED 2026-12-24) - on a Kafka client written in
+  JavaScript, the maintainer's choice of 2026-12-24, which the spec records as R18 (#768, open). The packs' health
+  probe gains the switch for the certificate's verification in mercury-python #122 and mercury-nodejs #177, and
+  the Rust engine's probe of an application that only produces in mercury #472 (each open).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

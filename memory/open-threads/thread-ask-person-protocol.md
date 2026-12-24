@@ -72,8 +72,9 @@
     its text. Owed here: one sentence of the spec's section 11, since the producer is the client's ordinary
     one - its asyncio producer sends no headers. Not run: SASL and TLS against a secured cluster, and a
     record between an engine and the pack, which is the live drive.
-  - **The build, its fourth change, the Node.js half (2026-12-24; in the working tree of mercury-nodejs, for
-    the maintainer's word to open its pull request):** `extensions/minimalist-kafka` in the Node.js pack, on
+  - **The build, its fourth change, the Node.js half (2026-12-24; mercury-nodejs #176, merge `abad3b6`, MERGED
+    2026-12-24, on `@platformatic/kafka`; what follows is its history from the first build on):**
+    `extensions/minimalist-kafka` in the Node.js pack, first on
     `@confluentinc/kafka-javascript` (librdkafka), from the Python pack's vector file byte for byte: its 206
     cases passed on the first run with no change to the file. The differences from the Python half are three
     and come from the client: a publish before the producer has reached the cluster is refused with status
@@ -107,14 +108,22 @@
     heartbeats beside the function, so `max.poll.interval.ms` is the group's rebalance timeout. Driven again
     as an application process (no broker at the start, the broker away and back without its state, a broker
     with the classic protocol only), with `npm audit` at nothing and no `tar` in the tree; the pack's suite,
-    41 negative controls and the analyzer's scan passed. **Prepared in this repository's working tree for a
-    pull request on his word:** the spec's ruling R18, which amends R10 for the Node.js pack, with step 4's
-    build notes and the sentence on the Python pack's producer. For the maintainer: the health probe's
-    settings, the same filter in the Rust engine and both packs, do not take
-    `enable.ssl.certificate.verification`, so a template that switches the verification off gets a probe
-    that verifies; not changed.
-  - **Left:** the pull request of the Node.js twin and the one of the spec's amendment, then steps 5 to 9 of
-    the spec's section 23;
+    41 negative controls and the analyzer's scan passed. **On his word "Open both PRs":** the extension as
+    mercury-nodejs #176, which he merged the same day, and the spec's ruling R18, which amends R10 for the
+    Node.js pack, with step 4's build notes and the sentence on the Python pack's producer, as #768 (open).
+  - **The health probe's fix (2026-12-24, on the maintainer's word: "from your notes about "a gap in the shared
+    contract", please fix as per your recommendation"):** a pack's probe reads how the cluster is reached from
+    the template by the names of the keys, and `enable.ssl.certificate.verification` begins with none of its
+    prefixes, so a template that switched the verification off had a probe that verified and a health check
+    that reported a working cluster as down. Fixed with a 207th case of the shared vector file in
+    mercury-python #122 and mercury-nodejs #177 (each open, CI passed), and in the Rust engine as mercury #472
+    (open, Increment 255). **My note to him had the Rust engine wrong:** it has the same list of names and
+    applies it to the producer's template alone, for an application that only produces; with a consumer its
+    probe takes the consumer's whole template. Its source was read to the end only when the fix was begun,
+    and the packs' records were corrected the same hour. The Java client has no such setting. The fix was
+    being added to #176's branch when #176 was merged, so the Node.js pack's is a pull request of its own.
+  - **Left:** the merges of #768, mercury-python #122, mercury-nodejs #177 and mercury #472, each the
+    maintainer's, then steps 5 to 9 of the spec's section 23;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
