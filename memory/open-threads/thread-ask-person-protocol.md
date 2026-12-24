@@ -87,7 +87,10 @@
     an application that starts before its broker, and a broker with the classic protocol only. For the
     maintainer: the client's package brings one finding of high severity in `npm audit` (`tar` 7, fixed in
     version 8, which the client's installer does not work with), and the shared vector file holds no whole
-    number past 2^53 - 1 in a body. Not run: SASL and TLS, and a record between an engine and the pack.
+    number past 2^53 - 1 in a body. Scanned with the IDE's analyzer run headless, the control first, and its
+    ten findings fixed; the same scan reports two findings in the pack's shipped `ask-person` extension, which
+    are no part of the change and are his to decide. Not run: SASL and TLS, and a record between an engine
+    and the pack.
   - **Left:** the pull request of the Node.js twin, then steps 5 to 9 of the spec's section 23;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
