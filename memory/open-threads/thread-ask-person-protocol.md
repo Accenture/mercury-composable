@@ -98,8 +98,23 @@
     trip on a broker read nothing; the pure JavaScript `@platformatic/kafka` has no native part, no install
     script and no finding, and a probe passed on both brokers, but its options are not librdkafka's keys. The
     last needs the spec's ruling R10 (the librdkafka family in both packs) changed for the Node.js pack, so
-    the choice of client is the maintainer's and the pull request waits for it.
-  - **Left:** the pull request of the Node.js twin, then steps 5 to 9 of the spec's section 23;
+    the choice of client was the maintainer's. **He chose, 2026-12-24: "Pure JavaScript client".** The runtime
+    half was built again the same day on `@platformatic/kafka`; the pure half and the vector file are as they
+    were. What the client decided, each read from a run: the extension reads every template key and refuses
+    one that it does not serve; a publish first asks for the topic's partitions (503 when the cluster does
+    not answer) and every send has `delivery.timeout.ms` as its deadline; the hash of a key is handed over as
+    it is, which is the Java client's choice; a binding has a new consumer for each membership; the client
+    heartbeats beside the function, so `max.poll.interval.ms` is the group's rebalance timeout. Driven again
+    as an application process (no broker at the start, the broker away and back without its state, a broker
+    with the classic protocol only), with `npm audit` at nothing and no `tar` in the tree; the pack's suite,
+    41 negative controls and the analyzer's scan passed. **Prepared in this repository's working tree for a
+    pull request on his word:** the spec's ruling R18, which amends R10 for the Node.js pack, with step 4's
+    build notes and the sentence on the Python pack's producer. For the maintainer: the health probe's
+    settings, the same filter in the Rust engine and both packs, do not take
+    `enable.ssl.certificate.verification`, so a template that switches the verification off gets a probe
+    that verifies; not changed.
+  - **Left:** the pull request of the Node.js twin and the one of the spec's amendment, then steps 5 to 9 of
+    the spec's section 23;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022

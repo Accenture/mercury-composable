@@ -914,8 +914,9 @@
   (mercury #471, merge `62f67928`, MERGED 2026-12-24): the same vector file, whose 105 cases passed on its
   first run, the header and the three graphs. The packs' `minimalist-kafka`: the Python extension is on its
   `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin is built from the same
-  vector file and run against a local broker, in its working tree for the maintainer's word to open the pull
-  request.
+  vector file and run against a local broker - on a Kafka client written in JavaScript, the maintainer's choice of
+  2026-12-24, which the spec records as R18 in an amendment prepared for a pull request - in its working tree for
+  his word to open the pull request.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
