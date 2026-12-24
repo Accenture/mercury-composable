@@ -72,9 +72,25 @@
     its text. Owed here: one sentence of the spec's section 11, since the producer is the client's ordinary
     one - its asyncio producer sends no headers. Not run: SASL and TLS against a secured cluster, and a
     record between an engine and the pack, which is the live drive.
-  - **Left:** the Node.js twin of the packs' `minimalist-kafka`, then steps 5 to 9 of the spec's section 23;
+  - **The build, its fourth change, the Node.js half (2026-12-24; in the working tree of mercury-nodejs, for
+    the maintainer's word to open its pull request):** `extensions/minimalist-kafka` in the Node.js pack, on
+    `@confluentinc/kafka-javascript` (librdkafka), from the Python pack's vector file byte for byte: its 206
+    cases passed on the first run with no change to the file. The differences from the Python half are three
+    and come from the client: a publish before the producer has reached the cluster is refused with status
+    503, the extension itself tries a first connection again and says so, and a whole number past 2^53 - 1
+    in a body is a `BigInt`. Five facts about the client were read from runs that every test on a stand-in
+    had passed: a consumer given a second configuration for its topics drops `auto.offset.reset`; a first
+    connection is tried once; the reason of a fatal error is in a line of the client's own; under the
+    classic protocol a topic created after the subscription is found at the five-minute metadata refresh;
+    the delivery reports follow the flush. Driven as an application process against the helper broker:
+    the round trip with its trace, the dead letter, a broker that goes away and returns without its state,
+    an application that starts before its broker, and a broker with the classic protocol only. For the
+    maintainer: the client's package brings one finding of high severity in `npm audit` (`tar` 7, fixed in
+    version 8, which the client's installer does not work with), and the shared vector file holds no whole
+    number past 2^53 - 1 in a body. Not run: SASL and TLS, and a record between an engine and the pack.
+  - **Left:** the pull request of the Node.js twin, then steps 5 to 9 of the spec's section 23;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-24 | uses: 7 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-24 | uses: 8 | tier: working | origin: 2026-12-22-194741 -->

@@ -386,7 +386,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-24 | uses: 9 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-24 | uses: 10 | tier: active | origin: 2026-12-06-171610 -->
 
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
@@ -450,7 +450,7 @@
   dependencies and rerun live drives"; "Keep 8 and above"): redis-py 8 in the Python pack's `redis` extra
   (mercury-python #120, run with 8.2.1) and version 6 of the `redis` package in the Node.js pack
   (mercury-nodejs #174, run with 6.4.0).
-  <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-22 | uses: 4 | tier: active | origin: 2026-12-18-190740 -->
+  <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-22 | uses: 4 | tier: archive-candidate | origin: 2026-12-18-190740 -->
 
 ## Conventions
 
@@ -708,7 +708,7 @@
   positions), each jar built from its tree and run from a copy, and `npm audit` is read after an install, since
   it names advisories that the repository's alerts do not list. A Dependabot merge of the bundler is read for bundle files before a
   help edit: `git show --stat` of the merge, and the lock's version against `node_modules/.package-lock.json`.
-  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-22 | uses: 61 | tier: active | origin: 2026-10-02-015208 -->
+  <!-- id: help-edit-needs-bundle-release | created: 2026-10-01 | last_used: 2026-12-22 | uses: 61 | tier: archive-candidate | origin: 2026-10-02-015208 -->
 
 - **A library's `dependencyManagement` never reaches a consumer - a transitive version the library must control is
   a DIRECT dependency of that library, with the artifacts that declare the old one excluding it (Eric's fix,
@@ -913,7 +913,9 @@
   draft guide, is on `main` (#765, squash `dd7e4cb4b`, MERGED 2026-12-24). The Rust twin is on its `main`
   (mercury #471, merge `62f67928`, MERGED 2026-12-24): the same vector file, whose 105 cases passed on its
   first run, the header and the three graphs. The packs' `minimalist-kafka`: the Python extension is on its
-  `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin is the next change.
+  `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin is built from the same
+  vector file and run against a local broker, in its working tree for the maintainer's word to open the pull
+  request.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -929,7 +931,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-24 | uses: 58 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-24 | uses: 59 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;
