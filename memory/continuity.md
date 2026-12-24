@@ -910,8 +910,8 @@
   change, `contract-review`, `order-assistant-next` and `plan-assistant-next` in the Playground example with the
   draft guide, is on `main` (#765, squash `dd7e4cb4b`, MERGED 2026-12-24). The Rust twin is on its `main`
   (mercury #471, merge `62f67928`, MERGED 2026-12-24): the same vector file, whose 105 cases passed on its
-  first run, the header and the three graphs. The packs' `minimalist-kafka`: the Python extension is raised as
-  mercury-python #121 (2026-12-24, not merged), and the Node.js twin follows its merge.
+  first run, the header and the three graphs. The packs' `minimalist-kafka`: the Python extension is on its
+  `main` (mercury-python #121, merge `548d01f`, MERGED 2026-12-24), and the Node.js twin is the next change.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

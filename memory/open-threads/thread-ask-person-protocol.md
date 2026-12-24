@@ -60,8 +60,8 @@
     run on a local broker and Redis behaved as the Java example's did. Decided in the port: the HMAC is
     `ring`'s, and `ask.resume.url` is read as text. This repository's example READMEs and the draft guide
     still say that the Rust port does not ship the graphs.
-  - **The build, its fourth change, the Python half (2026-12-24; mercury-python #121, raised on the
-    maintainer's word "Open the PR", not merged):** `extensions/minimalist-kafka` in the Python pack, on
+  - **The build, its fourth change, the Python half (2026-12-24; mercury-python #121, merge `548d01f`,
+    MERGED 2026-12-24):** `extensions/minimalist-kafka` in the Python pack, on
     `confluent-kafka` (librdkafka) behind a `kafka` extra - the inbound adapter in the engines' grammar, where
     a binding names its function by a rule's `task://<route>` target, `simple.kafka.notification` and
     `kafka.health` - with a vector file of its own that the Node.js twin is to hold byte for byte. Its routing
@@ -72,8 +72,8 @@
     its text. Owed here: one sentence of the spec's section 11, since the producer is the client's ordinary
     one - its asyncio producer sends no headers. Not run: SASL and TLS against a secured cluster, and a
     record between an engine and the pack, which is the live drive.
-  - **Left:** the merge of mercury-python #121, then the Node.js twin of the packs' `minimalist-kafka` and
-    steps 5 to 9 of the spec's section 23; the `-next` graphs take the shipped names at the retirement step;
+  - **Left:** the Node.js twin of the packs' `minimalist-kafka`, then steps 5 to 9 of the spec's section 23;
+    the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
