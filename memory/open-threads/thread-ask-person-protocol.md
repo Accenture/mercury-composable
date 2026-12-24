@@ -52,9 +52,17 @@
     the loop runs an approved call before the next model turn. 12 tests on a recording publisher, 64 in the
     example, and a smoke run by hand on a local broker and Redis. It also fixes an order dependency in #764's
     platform test. The spec's section 24 holds the notes.
-  - **Left:** steps 3 to 9 of the spec's section 23, the Rust twin first; the `-next` graphs take the shipped
-    names at the retirement step;
+  - **The build, its third change (2026-12-24; mercury #471, merge `62f67928`, MERGED 2026-12-24):** the Rust
+    twin, Increment 254 of the Rust repository - the crate `mercury-ask-person`, `x-iteration-index` in its
+    `graph.task`, and the three graphs in its Playground example. The vector file and the graphs are this
+    repository's files, byte for byte. All 105 cases passed on the first run of the third implementation of
+    the contract, after the generator and the Java extension; controls showed that the file is read. A smoke
+    run on a local broker and Redis behaved as the Java example's did. Decided in the port: the HMAC is
+    `ring`'s, and `ask.resume.url` is read as text. This repository's example READMEs and the draft guide
+    still say that the Rust port does not ship the graphs.
+  - **Left:** steps 4 to 9 of the spec's section 23, the packs' `minimalist-kafka` first; the `-next` graphs
+    take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-23 | uses: 5 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-24 | uses: 6 | tier: working | origin: 2026-12-22-194741 -->
