@@ -90,7 +90,15 @@
     number past 2^53 - 1 in a body. Scanned with the IDE's analyzer run headless, the control first, and its
     ten findings fixed; the same scan reports two findings in the pack's shipped `ask-person` extension, which
     are no part of the change and are his to decide. Not run: SASL and TLS, and a record between an engine
-    and the pack.
+    and the pack. **The maintainer's answers, 2026-12-24: "1. find an alternative for tar 2. noted 3. let the
+    old code retire in step 9".** For the first, measured in scratch installs: the client's installer does not
+    work with `tar` 8 and no release of either asks for it; the client built from source needs no extraction
+    and builds OpenSSL for minutes; `node-rdkafka`, the same family, has no `tar` but compiles at install,
+    links what the machine has (no TLS on the Mac until the OpenSSL paths were given), and with it the round
+    trip on a broker read nothing; the pure JavaScript `@platformatic/kafka` has no native part, no install
+    script and no finding, and a probe passed on both brokers, but its options are not librdkafka's keys. The
+    last needs the spec's ruling R10 (the librdkafka family in both packs) changed for the Node.js pack, so
+    the choice of client is the maintainer's and the pull request waits for it.
   - **Left:** the pull request of the Node.js twin, then steps 5 to 9 of the spec's section 23;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
