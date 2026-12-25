@@ -134,12 +134,21 @@
     `agent-question`: its health check reads the store, and a stream without a cursor starts at the present,
     with `ready` and its cursor as the first event. **For a ruling:** a message that arrives while the store
     does not answer for longer than the Kafka extension's retries is a dead letter - declared, with the safe
-    replay; the alternative is an intake that waits, and he opened the pull request without it. Left of the
-    step: the Node.js twin, started on his word ("Please start the twin"), and here the published pages of the
-    store contract and of the API with the spec's build notes.
+    replay; the alternative is an intake that waits, and he opened the pull request without it.
+    **The Node.js twin (2026-12-25, on his word: "Please start the twin")** is built in the Node.js pack, from
+    the same vector file, `rest.yaml`, adapter file and SQL files byte for byte, and ran
+    beside an instance of the Python twin on one database in one consumer group. **Its port found three
+    defects in the Python backend as merged:** the Kafka consumers could start before the store was open; the
+    shared settings cases showed the Python driver's names; and the feed read the rows and the comments after
+    a cursor on two snapshots, so a change could be lost for a reader. Each is fixed with its control, and the
+    read is one transaction with a repeatable-read snapshot in both packs. Raised on his word ("Open both
+    PRs"): the fix as mercury-python #124 and the twin as mercury-nodejs #178, both open; they go together,
+    since the twin pins the digest of the fixed vector file. Left of the step here: the published pages of the
+    store contract - which says that the two kinds of change are read as of one instant - and of the API,
+    with the spec's build notes.
   - **Left:** the rest of step 5 and steps 6 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-24 | uses: 9 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 10 | tier: working | origin: 2026-12-22-194741 -->
