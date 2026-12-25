@@ -475,7 +475,8 @@
   a page says that the protocol is not released until a release carries it, and that ADR-0039's extensions
   stay in the packs until their retirement, which waits for the drive of the Inbox page
   ([[playground-ui-modules]]); a drive creates its topics before the applications start. The open work is
-  the thread [[ask-person-protocol]]: the `comment` type and the retirement. (ADR-0043)
+  the thread [[ask-person-protocol]]: the Inbox dashboard's half of the `comment` type, whose message and
+  Simple inbox half are on `main` since #774, and the retirement. (ADR-0043)
   <!-- id: ask-person-engine-asks-gateways-deliver | created: 2026-12-25 | last_used: 2026-12-25 | uses: 2 | tier: active | supersedes: ask-person-engine-waits-pack-delivers | origin: 2026-12-25-191027 -->
 
 ## Conventions
@@ -965,8 +966,8 @@
   archive, and its extensions stay in the packs until the retirement step. The promotion is on `main` (#773,
   squash `527cceb91`, MERGED 2026-12-25).
   Step 8, the `comment` type: its first change - the message, its contract and the Simple inbox's half in
-  both engines, with the maintainer's agreement on where a comment is published (the spec's R20) - is
-  raised as #774 and mercury #476 (2026-12-25).
+  both engines, with the maintainer's agreement on where a comment is published (the spec's R20) - is on
+  `main` in both (#774, squash `80371b7bf`, and mercury #476, merge `bc73762c`, both MERGED 2026-12-25).
   Left of the build: the Inbox dashboard's half of the `comment` type, in the two packs, and the retirement.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own

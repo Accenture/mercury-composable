@@ -237,7 +237,8 @@
     `simple.inbox.comment.topic`, and a comment of another gateway becomes one line that is never
     published (`simple-inbox-vectors.json`, 55 cases). Both modules passed the 55 on their first run, six
     planted drifts failed the same cases in both, and each ran on a local broker beside the Playground
-    example. Raised on his word ("Open both PRs") as #774 and mercury #476 (Increment 259). **The
+    example. Raised on his word ("Open both PRs") as #774 (squash `80371b7bf`) and mercury #476
+    (Increment 259, merge `bc73762c`), both MERGED 2026-12-25. **The
     defaults of the dashboard's half, stated and not ruled:** publish first and save then, 503 when the
     broker does not take it; a foreign comment saved under its message id as schema version 2;
     `refer_to` sets `assigned_to`, by the latest comment that refers. The Rust guide now has thirteen
