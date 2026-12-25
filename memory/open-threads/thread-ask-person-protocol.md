@@ -190,8 +190,9 @@
     are created administively ahead of application startup." Nothing is changed in an engine. For the live
     drive: its topics are created before the gateways start. Under the classic protocol the wait was 4.0
     seconds in one run, from another cause: the broker holds a new group's first rebalance for three
-    seconds. **Written up on his word ("Write it up"):** the spec's build note as #771, and the Rust
-    gateway's README with its CHANGELOG item as mercury #474 (Increment 257).
+    seconds. **Written up on his word ("Write it up"):** the spec's build note as #771 (squash `563331074`),
+    and the Rust gateway's README with its CHANGELOG item as mercury #474 (Increment 257, merge `f5ed7bec`),
+    both MERGED 2026-12-25.
   - **Left:** steps 7 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
