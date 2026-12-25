@@ -1208,3 +1208,39 @@ every 30 seconds.
   creates its topics first.
 - **Not run:** the Inbox dashboard beside it and a reply through each gateway, which is step 7; an agent that
   screens; a broker with TLS or SASL.
+
+### Step 7, the live drive (2026-12-25)
+
+The record is `docs/test-reports/ask-person-protocol-live-drive.md`: the four combinations of an engine with its
+Simple inbox and a language pack's Inbox dashboard, on one broker, with the controls first. Every scenario of
+the plan held in each. What the drive adds to the sections above:
+
+- **The topics are created before the applications start,** as the note of step 6 found. The first question of
+  each combination was in the folder and in the dashboard within 69 ms of the engine's answer.
+- **A late reply is answered 410 or 409** (section 6). While the run waits with a token past its expiry, which
+  happens after a refused reply has suspended the run again for a fresh time to live, `ask.answer` reads the
+  token and answers 410. Once the suspension is gone the graph's gate answers 409 and the token is not read.
+  A gateway shows either as a question that can no longer be answered.
+- **A second reply is refused in one of three places** (section 12.1): by the engine when both replies reach
+  it; by the engine, as the outcome of the dashboard's call, when the dashboard sends a reply after another
+  gateway's was accepted; and by the dashboard itself, with nothing sent, once the answer message has arrived.
+- **The two gateways show an expiry at different moments,** each by its own sweep, since nobody announces one
+  (sections 12.1 and 13).
+- **The hand-over needs nothing from the engine but the screening rule** (section 14). A scripted agent and a
+  person worked four questions in the files alone - an answer of kind `ai`, a hand-over with `@human`, a
+  delegation with `@ai`, a refusal with 403 for a question screened `human` - and the comments stayed in each
+  file when it was marked. The agent was a script: what an agent knows is not the protocol's subject.
+- **The custom graphs** were the example's `contract-review` with one mapping changed for each scenario, a
+  graph that only asks, and a parent that runs it for each element. They were deployed from a folder on both
+  engines, and neither engine was changed for the drive.
+- **The two assistants were driven with a model** (sections 4.2 and 9.5), in the same four combinations, through each
+  pack's LLM helper on a model that a probe had pinned. The loop's stop and the question fit: `ask.person` made
+  one yes/no item from the refund that `order-assistant-next` proposes, a marked write, and one choice item
+  from the `ask_owner` call of `plan-assistant-next`, with the options as the model wrote them; `ask.answer`
+  returned the decisions, so a Yes ran the call, a No refused it without running it, and a chosen option was the
+  call's result. An answer of kind `ai` to the refund's question was refused with 403. The reply to a person's
+  command returns with the model's answer, one to two seconds later in this drive, and the dashboard holds its
+  call for that time. With the helper stopped an assistant answers 500 and asks nobody.
+- **Not driven:** a real agent with a knowledge base, the dashboard's `oauth2` sign-in, more than one instance
+  of a piece, a store or a broker that goes away during a question, a broker with TLS or SASL, and of the
+  assistants a question that expires and a run in which the model asks twice. The report lists them.

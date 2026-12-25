@@ -122,6 +122,14 @@ and both language packs, with a pack that is down and a device that is off.
 *2026-11-20.* The question app's user interface served by the Python and the Node.js backend and driven in a real
 browser, with sign-in through Keycloak. [Read the report](test-reports/agent-question-ui-live-drive.md).
 
+### Ask a person on a topic, the protocol
+
+*2026-12-25.* The live drive of RFC-0022: both engines, each with its Simple inbox, and the Inbox dashboard of both
+language packs on one broker - a question answered through each gateway, two replies at the same moment, an
+expired token, a gateway that is down and catches up, an agent and a person who hand a question over, and an ask
+node in an iteration; then the example's two assistants on a model through each pack's LLM helper, an agent
+loop's approval and its question asked on the topic. [Read the report](test-reports/ask-person-protocol-live-drive.md).
+
 ## Observability and the application log
 
 ### OpenTelemetry forwarder against Dynatrace

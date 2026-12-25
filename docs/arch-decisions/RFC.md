@@ -255,8 +255,9 @@ with no fixed version that the installer works with: "find an alternative for ta
 measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
 share are unchanged.
 
-**The build, to 2026-12-25 (the spec's sections 23 and 24).** Six of the nine steps of the build plan are built,
-nothing of them is released, and the proposal stays Open until its live drive, the seventh step. The contract's
+**The build, to 2026-12-25 (the spec's sections 23 and 24).** Seven of the nine steps of the build plan are done,
+nothing of them is released, and the proposal stays Open until it is decided on the record of its live drive,
+the seventh step. The contract's
 vector file and the extension `ask-person` are in both engines, with `x-iteration-index` in the graph context of
 `graph.task` and three reference graphs in each engine's Playground example, beside the shipped ones. The packs'
 `minimalist-kafka` extension and the backend of the Inbox dashboard are on the `main` of both language packs, each
@@ -266,8 +267,23 @@ from one vector file that the two packs share. The dashboard's two contracts are
 [Ask a Person on a Topic](../guides/ask-a-person-protocol.md). The Simple inbox, a sample gateway that writes
 each question as a file of commands, is a module among the extensions of both engines, each from one vector
 file that the two share.
-Not built: the Inbox page of RFC-0024, the live drive, the `comment` type and the retirement of ADR-0039's
-extensions.
+Not built: the Inbox page of RFC-0024, the `comment` type and the retirement of ADR-0039's extensions.
+
+**Driven live on 2026-12-25** (`docs/test-reports/ask-person-protocol-live-drive.md`): both engines, each with
+its Simple inbox, and the Inbox dashboard of both language packs on one broker, with the controls first. In
+each of the four combinations a question was answered through each gateway; of two replies at the same moment
+one stood and the other was answered 409; a reply after the token's expiry was answered 410 while the run
+waited and 409 once nothing waited, and each gateway marked the question expired by its own sweep; a gateway
+that was down held what it had missed about five seconds after its start; an agent and a person handed a
+question over in its file, and an answer of kind `ai` to a question screened `human` was refused with 403; an
+ask node under a `for_each` and in a subgraph iteration was answered 400 and published nothing. Every scenario
+held, nine steps and 131 checks in each combination, and no log held a token, a person's id or an answer's
+text. The example's two assistants were then driven on a model through each pack's LLM helper, in the same four
+combinations: the refund that `order-assistant-next` proposes was asked as one yes/no item, screened `human`,
+and a Yes ran the call while a No refused it; the plans that `plan-assistant-next` drafts were asked as one
+choice item, screened `both`, and the chosen option went back as the call's result; four steps and 75 checks in
+each combination held. Not driven: the dashboard's sign-in, more than one instance of a piece, and an
+assistant's question that expires.
 
 **Resolution.**
 
