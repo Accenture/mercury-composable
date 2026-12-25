@@ -27,6 +27,9 @@
     longer-term micro-frontend design is for another sprint.
   - **Left:** the build in the order of the spec's section 12,
     whose first step depends on nothing and whose other steps need the dashboard's backend of RFC-0022.
+    That backend is on the `main` of both packs since 2026-12-25, with its API page at schema version 2
+    (steps 5 and 8 of the build of ADR-0043, as RFC-0022 is since its promotion; noted by the review of
+    2026-12-25). The retirement step of that build waits for the drive of the Inbox module.
   → proposal: RFC-0024
   → serves: vision-mercury-composable
-  <!-- id: playground-ui-modules | created: 2026-12-22 | last_used: 2026-12-25 | uses: 4 | tier: working | origin: 2026-12-22-200822 -->
+  <!-- id: playground-ui-modules | created: 2026-12-22 | last_used: 2026-12-25 | uses: 5 | tier: working | origin: 2026-12-22-200822 -->

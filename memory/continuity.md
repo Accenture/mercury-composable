@@ -109,15 +109,18 @@
   #400) · v4.12.9 (2026-09-16, the distributed-Redis release, #364–#397; ACTION: the `soa.redis.health` route rename,
   `minimalist-kafka` no longer transitive).
 - **last_enabled:** 2026-06-20
-- **last_review:** 2026-12-24 | through 2026-12-24-042511.md (on the maintainer's word, "You can run the
-  review", 10 sessions after the last, which is the cadence. No fact had faded past the window, so none is
-  archived; 1 completed thread swept, `bundle-rebuild-vite-8-4-4`, closed 28 sessions before; invariants not
-  due again, the gate [[reverify-invariants-20261218]] still open; the open gate
-  [[close-stalled-threads-20261218]] brought up to date - [[docs-tracks-converging]] (80) and
-  `pack-interceptor-answer-trace-context` (59) wait there, [[llm-chat-attachments]] is added (41 with the
-  review's own log), and `bp-agent-orchestration` left it, declared again by the sessions of the design
-  sprint of 2026-12-22; no new contradiction, [[lab-poms-scanned-by-snyk]] still waits for a ruling. Live
-  facts 54 -> 53; continuity 966 -> 968 lines. Smoke test not run.)
+- **last_review:** 2026-12-25 | through 2026-12-25-224025.md (on the maintainer's word, "Run the review", 10
+  sessions after the last, which is the cadence. No fact had faded past the window, so none is archived; 2
+  completed threads swept, `hot-deploy-redis-store` and `redis-clients-both-topologies`, closed 24 and 21
+  sessions before; invariants not due again, 37 sessions of 40, the gate [[reverify-invariants-20261218]]
+  still open and given the Vision's line of 2026-12-25; the open gate [[close-stalled-threads-20261218]]
+  brought up to date - [[docs-tracks-converging]] (90), `pack-interceptor-answer-trace-context` (69) and
+  [[llm-chat-attachments]] (50) wait there, and [[java25-baseline]] (48) and [[lab-poms-scanned-by-snyk]]
+  (48) are added; no new contradiction. Live facts 54 -> 52; continuity 1,029 -> 1,030 lines.
+  Smoke test not run.)
+  Prior: 2026-12-24 | through 2026-12-24-042511.md (on the maintainer's word and cadence: no fact had faded;
+  1 completed thread swept; [[llm-chat-attachments]] added to the stalled-thread gate and
+  `bp-agent-orchestration` left it; live facts 54 -> 53; lines 966 -> 968).
   Prior: 2026-12-18 | through 2026-12-18-210824.md (on the maintainer's word: 3 faded facts archived after
   the commit and log checks found no undeclared use - `conv-template-version-sweep` and
   `conv-lab-outside-root-reactor`, rules for a release and for a new module that return when a session
@@ -127,11 +130,9 @@
   swept, the archive index given the ADR number of every archived fact that a ledger entry formalizes,
   `pack-interceptor-answer-trace-context` added to the open stalled-thread gate; live facts 57 -> 50; lines
   960 -> 869).
-  Prior: 2026-12-18 | through 2026-12-18-012805.md (on the maintainer's word and cadence: 3 faded facts
-  archived, 1 kept after a declaration gap, 4 completed threads swept, the invariant gate
-  [[reverify-invariants-20261218]] and the stalled-thread gate [[close-stalled-threads-20261218]] raised;
-  live facts 62 -> 57; lines 1,024 -> 959).
-  Earlier reviews, each summarized in its own session log: 2026-12-11-033207 (8 faded facts archived, 5
+  Earlier reviews, each summarized in its own session log: 2026-12-18-012805 (3 faded facts archived, 1 kept
+  after a declaration gap, 4 completed threads swept, the invariant gate and the stalled-thread gate
+  raised), 2026-12-11-033207 (8 faded facts archived, 5
   completed threads swept, the stalled-thread gate raised and closed the same day - one thread closed, two
   re-affirmed), 2026-12-06-051334 (1 faded fact archived, 1 kept as
   a declaration gap, the stalled-thread gate raised and closed the same day), 2026-12-02-184959 (on command:

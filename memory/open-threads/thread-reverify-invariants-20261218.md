@@ -11,7 +11,9 @@
     of ADR-0041 (2026-12-10); `trace-thread-keyed-mono-gotcha` its third and fourth instance and the HTTP
     client's observer scope (2026-12-04 to 2026-12-11); `conv-proposals-not-in-adr-ledger` the move of a
     superseded entry to `ARCHIVE.md` (2026-12-17); the Vision's Track 2 line the promotion of ask a person,
-    ADR-0039 (2026-12-06). The Java 25 lift is still planned and not approved ([[java25-baseline]]).
+    ADR-0039 (2026-12-06), and then of the ask-a-person protocol, ADR-0043, which supersedes ADR-0039
+    (2026-12-25, added here by the review of that day). The Java 25 lift is still planned and not approved
+    ([[java25-baseline]]).
   - The review prompts and never invalidates: the maintainer confirms each or supersedes it.
   → serves: vision-mercury-composable
-  <!-- id: reverify-invariants-20261218 | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: working | origin: 2026-12-18-013346 -->
+  <!-- id: reverify-invariants-20261218 | created: 2026-12-18 | last_used: 2026-12-25 | uses: 2 | tier: working | origin: 2026-12-18-013346 -->

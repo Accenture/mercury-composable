@@ -1,7 +1,7 @@
-- [ ] **Close stalled threads (due):** `docs-tracks-converging` (80 sessions),
-  `pack-interceptor-answer-trace-context` (59 sessions), `llm-chat-attachments` (41 sessions) - for each,
-  close it, or re-affirm it (`DECAY.md` §6). The counts are those of the review of 2026-12-24; the third is
-  counted with that review's own log, which took it past the window of 40.
+- [ ] **Close stalled threads (due):** `docs-tracks-converging` (90 sessions),
+  `pack-interceptor-answer-trace-context` (69 sessions), `llm-chat-attachments` (50 sessions),
+  `java25-baseline` (48 sessions), `lab-poms-scanned-by-snyk` (48 sessions) - for each, close it, or
+  re-affirm it (`DECAY.md` §6). The counts are those of the review of 2026-12-25, before its own log.
   - `docs-tracks-converging` (in the gate since the review of 2026-12-18, then at 52 sessions) is the
     documentation todo of the invariant walk of 2026-11-25: the guides, the Vision's prose and the AI agent
     guides present a delivered application track and a design-phase AI SDLC track, where the two are
@@ -23,7 +23,19 @@
     at the review of 2026-12-24, with nothing closed: it is no longer stalled. The maintainer opened the
     design sprint of 2026-12-22 on it and ordered the build of RFC-0022 on 2026-12-23, and the sessions of
     that work declare it.
+  - `java25-baseline` (added by the review of 2026-12-25) is the lift of the minimum Java to 25, planned on
+    2026-11-20 and waiting for the maintainer's approval; no session has declared it since 2026-12-11, and
+    nothing in the build has changed for it. Its text names ClassGraph 4.8.200 as the version that
+    `platform-core` stays on; the pom holds 4.8.201 since #732, and its point holds: ClassGraph 6.x waits
+    for Java 25. The two rules it links, on `ReentrantLock` and on checking an upgrade against the Java
+    baseline, are in the archive and return when a session declares them.
+  - `lab-poms-scanned-by-snyk` (added by the review of 2026-12-25) is the contradiction raised on
+    2026-12-02: a lab outside the root reactor is scanned by Snyk after all. It waits for a ruling on two
+    things - which scanners the sentence about the reactor is true of, and whether a retired lab module gets
+    a placeholder pom. The two facts whose sentences conflict have both faded into the archive since, so
+    the rewording waits there. Until the ruling a lab's poms take every dependency fix that the reactor's
+    poms take.
   The review closes nothing itself: the maintainer closes each, with what is undelivered recorded as dropped
   on purpose, or re-affirms it with the reason it stays open.
   → serves: vision-mercury-composable
-  <!-- id: close-stalled-threads-20261218 | created: 2026-12-18 | last_used: 2026-12-24 | uses: 4 | tier: working | origin: 2026-12-18-013346 -->
+  <!-- id: close-stalled-threads-20261218 | created: 2026-12-18 | last_used: 2026-12-25 | uses: 5 | tier: working | origin: 2026-12-18-013346 -->
