@@ -188,7 +188,10 @@
     (`allow.auto.create.topics`, on by default in the Java client and off in librdkafka): its topics
     existed before the first question. The maintainer: "Generally in the field installations, Kafka topics
     are created administively ahead of application startup." Nothing is changed in an engine. For the live
-    drive: its topics are created before the gateways start.
+    drive: its topics are created before the gateways start. Under the classic protocol the wait was 4.0
+    seconds in one run, from another cause: the broker holds a new group's first rebalance for three
+    seconds. **Written up on his word ("Write it up"):** the spec's build note as #771, and the Rust
+    gateway's README with its CHANGELOG item as mercury #474 (Increment 257).
   - **Left:** steps 7 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
