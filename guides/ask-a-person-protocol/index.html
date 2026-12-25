@@ -27,7 +27,7 @@
     
     
       
-        <title>Ask a Person on a Topic (draft) - Composable for Java</title>
+        <title>Ask a Person on a Topic - Composable for Java</title>
       
     
     
@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ask-a-person-on-a-topic-draft" class="md-skip">
+        <a href="#ask-a-person-on-a-topic" class="md-skip">
           Skip to content
         </a>
       
@@ -114,7 +114,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Ask a Person on a Topic (draft)
+              Ask a Person on a Topic
             
           </span>
         </div>
@@ -2004,7 +2004,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -2022,7 +2022,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -3146,7 +3146,7 @@
   
 
 
-<h1 id="ask-a-person-on-a-topic-draft">Ask a Person on a Topic (draft)<a class="headerlink" href="#ask-a-person-on-a-topic-draft" title="Permanent link">&para;</a></h1>
+<h1 id="ask-a-person-on-a-topic">Ask a Person on a Topic<a class="headerlink" href="#ask-a-person-on-a-topic" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p><strong>At a glance</strong></p>
 <ul>
@@ -3154,22 +3154,25 @@
   topic, with a <strong>signed resume link</strong>. A gateway - an inbox, a chat bridge, an agent that screens first - reads
   the topic, delivers the question and sends the reply to the graph's own REST endpoint. The engine verifies the
   reply, publishes the answer to a second topic, and the run continues.</li>
-<li><strong>Why it matters</strong> — the released design (<a href="../ask-a-person/">Ask a Person</a>, ADR-0039) works, and its use showed
-  what to streamline: there a language pack issues the link and knows of suspend and resume, each channel is
-  called in turn, and the reply passes through the pack. Here the engine issues the link, delivery is one message
-  that every gateway reads under its own consumer group, and the reply is an ordinary request on the graph.</li>
+<li><strong>Why it matters</strong> — the design that this one supersedes (<a href="../ask-a-person/">Ask a Person</a>, ADR-0039) works,
+  and its use showed what to streamline: there a language pack issues the link and knows of suspend and
+  resume, each channel is called in turn, and the reply passes through the pack. Here the engine issues the
+  link, delivery is one message that every gateway reads under its own consumer group, and the reply is an
+  ordinary request on the graph.</li>
 <li><strong>The shape</strong> — the engine asks and verifies; gateways deliver, collect and record; the graph knows no
   gateway; possession of the token is the authority to answer; one suspension holds one question.</li>
-<li><strong>Where</strong> — <strong>RFC-0022 is open</strong> (the <a href="../../arch-decisions/RFC/">RFC register</a>; the design record is
-  <code>draft-design-specs/ask-a-person-protocol.md</code>). Built so far: the engine's <code>extensions/ask-person</code> and three
+<li><strong>Where</strong> — accepted as <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> on 2026-12-25, after its live drive on
+  both engines with both gateways (raised as RFC-0022 in the <a href="../../arch-decisions/RFC/">RFC register</a>; the
+  design record is <code>draft-design-specs/ask-a-person-protocol.md</code>, and the drive's record is
+  <code>docs/test-reports/ask-person-protocol-live-drive.md</code>). Built: the engine's <code>extensions/ask-person</code> and three
   reference graphs in <code>examples/minigraph-playground</code>, with their twins in the Rust port; the language packs'
   Kafka extension; the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
   the <a href="../inbox-dashboard-api/">Inbox Dashboard API</a> and the <a href="../inbox-store-contract/">Inbox Store Contract</a>;
   and the second gateway, the <a href="#simple-inbox">Simple inbox</a>, a sample gateway among the extensions of both
   engines.
-  <strong>Not built yet:</strong> the Inbox page. No gateway is released, and the Inbox dashboard has not been run beside
-  an engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and
-  this page is a draft that follows the build.</li>
+  <strong>Not released yet,</strong> and not built: the Inbox page and the protocol's <code>comment</code> type. The current release
+  ships the path of <a href="../ask-a-person/">Ask a Person</a>, and its extensions stay in the language packs until they
+  are retired.</li>
 </ul>
 </blockquote>
 <h2 id="the-flow">The flow<a class="headerlink" href="#the-flow" title="Permanent link">&para;</a></h2>
@@ -3258,7 +3261,7 @@ which every gateway reads. The token is opaque to a gateway, and whoever may rea
 <h2 id="the-hold-path-on-a-graph">The hold path on a graph<a class="headerlink" href="#the-hold-path-on-a-graph" title="Permanent link">&para;</a></h2>
 <p>The reference shape, in the engine's existing vocabulary. <code>contract-review</code> in <code>examples/minigraph-playground</code> is
 a deterministic graph that asks; <code>order-assistant-next</code> and <code>plan-assistant-next</code> are the two agent-loop graphs
-on this hold path, beside the shipped ones until the protocol is proven by its live drive.</p>
+on this hold path, beside the shipped ones until the earlier hold path is retired.</p>
 <pre class="mermaid"><code>flowchart LR
     root(["root"]) --&gt; resume
     resume --&gt;|"no record"| gate{"gate"}
@@ -3506,7 +3509,7 @@ the test scope <code>MockAskPublisher</code> is bound to <code>ask.publish.route
 <code>OrderAssistantNextTest</code> and <code>PlanAssistantNextTest</code> run the three graphs without a broker.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../ask-a-person/">Ask a Person</a> — the released design (ADR-0039), and the two ways the agent loop waits.</li>
+<li><a href="../ask-a-person/">Ask a Person</a> — the design that this one supersedes (ADR-0039), which the current release ships, and the two ways the agent loop waits.</li>
 <li><a href="../inbox-dashboard-api/">Inbox Dashboard API</a> — the calls of the first gateway, for a page and for an installation's own dashboard.</li>
 <li><a href="../inbox-store-contract/">Inbox Store Contract</a> — the record that gateway keeps: every message, a question's state, the comments.</li>
 <li><a href="../knowledge-graph/workflow-suspension/">Workflow Suspension</a> — the checkpoint, the resume node and the gate.</li>

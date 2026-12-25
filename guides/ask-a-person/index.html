@@ -2108,7 +2108,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -3140,10 +3140,15 @@
 <li><strong>The shape</strong> — the engine waits, the pack delivers and collects; the tool sends an event and knows no channel;
   every channel is a store-and-forward system of its own; one reply path, the link, for all of them; a GET shows and
   only a submit resumes; a reply never starts a fresh run. The engines' loop changed nothing.</li>
-<li><strong>Where</strong> — accepted as <a href="../../arch-decisions/ADR/#adr-0039">ADR-0039</a> on 2026-12-06, after two live drives and
+<li><strong>Where</strong> — accepted as <a href="../../arch-decisions/ARCHIVE/#adr-0039">ADR-0039</a> on 2026-12-06, after two live drives and
   the release with 4.12.31 (raised as RFC-0014 in the <a href="../../arch-decisions/RFC/">RFC register</a>; the design record is
   <code>draft-design-specs/ask-a-person-channel.md</code>). The Playground's <code>order-assistant</code> and <code>plan-assistant</code> are the
   reference graphs.</li>
+<li><strong>Superseded</strong> — on 2026-12-25 by <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a>, the protocol of
+  <a href="../ask-a-person-protocol/">Ask a Person on a Topic</a>: the engine issues the resume link and publishes the
+  question to a Kafka topic, and gateways deliver it and collect the answer. That protocol is not released yet.
+  This page describes what the current release ships, and its extensions stay in the language packs until they
+  are retired.</li>
 </ul>
 </blockquote>
 <h2 id="two-ways-the-loop-waits">Two ways the loop waits<a class="headerlink" href="#two-ways-the-loop-waits" title="Permanent link">&para;</a></h2>
@@ -3413,13 +3418,13 @@ The React UI's drive through both backends and a Keycloak issuer, with the grace
         
         
           
-          <a href="../ask-a-person-protocol/" class="md-footer__link md-footer__link--next" aria-label="Next: Ask a Person on a Topic (draft)">
+          <a href="../ask-a-person-protocol/" class="md-footer__link md-footer__link--next" aria-label="Next: Ask a Person on a Topic">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Ask a Person on a Topic (draft)
+                Ask a Person on a Topic
               </div>
             </div>
             <div class="md-footer__button md-icon">

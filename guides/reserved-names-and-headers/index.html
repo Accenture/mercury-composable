@@ -1990,7 +1990,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -3507,17 +3507,17 @@ to avoid breaking the system unintentionally.</p>
 </tr>
 <tr>
 <td style="text-align: left;">ask.person</td>
-<td style="text-align: left;">Publish a question for a person, with its signed resume link (RFC-0022)</td>
+<td style="text-align: left;">Publish a question for a person, with its signed resume link (ADR-0043)</td>
 <td style="text-align: left;">ask-person</td>
 </tr>
 <tr>
 <td style="text-align: left;">ask.answer</td>
-<td style="text-align: left;">Verify a reply to a question and publish the answer (RFC-0022)</td>
+<td style="text-align: left;">Verify a reply to a question and publish the answer (ADR-0043)</td>
 <td style="text-align: left;">ask-person</td>
 </tr>
 <tr>
 <td style="text-align: left;">notify.person</td>
-<td style="text-align: left;">Publish a notification for a person (RFC-0022)</td>
+<td style="text-align: left;">Publish a notification for a person (ADR-0043)</td>
 <td style="text-align: left;">ask-person</td>
 </tr>
 <tr>
@@ -3643,7 +3643,7 @@ from zero, as text. There are two forms. On a node with its own <code>for_each</
 node of a subgraph that a parent's <code>graph.extension</code> node runs for each element it is the position of that run,
 which the subgraph also reads as <code>model.iteration_index</code>. When both apply, the node's own element is the value. Any
 other request carries no such header, and a value that the node's input mapping gives it is removed, so the header's
-presence says that the request is one of several. <code>ask.person</code> refuses such a request (RFC-0022), since one
+presence says that the request is one of several. <code>ask.person</code> refuses such a request (ADR-0043), since one
 suspension holds one question.</p>
 <h2 id="reserved-http-header-names">Reserved HTTP header names<a class="headerlink" href="#reserved-http-header-names" title="Permanent link">&para;</a></h2>
 <table>

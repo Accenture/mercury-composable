@@ -1990,7 +1990,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -2427,6 +2427,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#adr-0043" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-0043 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adr-0042" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2453,17 +2464,6 @@
     <span class="md-ellipsis">
       
         ADR-0040 — Credentials and personal data in the application log: the engines and the language packs mask what their own lines write by one set of rules, as a best effort, declare what they do not mask, and ship an elective filter for the logger
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#adr-0039" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ADR-0039 — Ask a person: the engine waits and the language pack delivers and collects - one message event to the installation's channels, one reply path through a signed resume link, and the question record in the audit log
       
     </span>
   </a>
@@ -3083,6 +3083,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#adr-0043" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-0043 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adr-0042" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3109,17 +3120,6 @@
     <span class="md-ellipsis">
       
         ADR-0040 — Credentials and personal data in the application log: the engines and the language packs mask what their own lines write by one set of rules, as a best effort, declare what they do not mask, and ship an elective filter for the logger
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#adr-0039" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ADR-0039 — Ask a person: the engine waits and the language pack delivers and collects - one message event to the installation's channels, one reply path through a signed resume link, and the question record in the audit log
       
     </span>
   </a>
@@ -3243,6 +3243,185 @@ governing the codebase — verified against the source (<code>platform-core</cod
 the source of truth in case of ambiguity. The narrative design reasoning behind each decision lives
 in that ADR's own <em>Rationale</em> section.</p>
 <hr />
+<h2 id="adr-0043">ADR-0043 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record<a class="headerlink" href="#adr-0043" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-12-25 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> ask-person-engine-asks-gateways-deliver · <strong>Supersedes:</strong> <a href="../ARCHIVE/#adr-0039">ADR-0039</a></p>
+<!-- id: adr-0043 | status: accepted | formalizes: ask-person-engine-asks-gateways-deliver | supersedes: adr-0039 -->
+
+<p><strong>Abstract.</strong> A graph that must wait for a person publishes one question, in one standard format, to a Kafka topic,
+with a signed link by which the answer comes back. The engine owns the wait: an elective extension, <code>ask-person</code>,
+holds three functions that a graph reaches with <code>graph.task</code>. <code>ask.person</code> builds the question, issues a signed,
+expiring, stateless token and publishes the question with its resume link; the graph then suspends as any graph
+does. The resume link is the graph's own REST endpoint. A reply is an HTTP <code>POST</code> on it: <code>ask.answer</code> verifies the
+token and the answer, publishes one answer message to a second topic and hands the answer to the graph, and the
+first reply wins. <code>notify.person</code> publishes a notification that asks for nothing. A <strong>gateway</strong> is a trusted
+application that reads both topics under a consumer group of its own, delivers a question and sends the reply. Two
+ship and may run together: the Inbox dashboard of the language packs, which keeps the record, and the Simple inbox
+of the engines, which writes each question as a file of commands for a person and an auto-pilot agent. The
+language packs know nothing of suspend and resume. This entry supersedes ADR-0039, whose language pack issued the
+link, called each channel and collected the reply. The maintainer's direction of 2026-12-22 (RFC-0022,
+<code>draft-design-specs/ask-a-person-protocol.md</code>), built in both engines and both language packs from 2026-12-23 to
+2026-12-25, driven live on 2026-12-25
+(<a href="../../test-reports/ask-person-protocol-live-drive/">the live drive's report</a>), and accepted the same day.</p>
+<p><strong>Context.</strong> ADR-0039 put the person into the loop of ADR-0033: the graph's hold path called <code>person.ask</code> in a
+language pack, the pack issued a signed ticket and a link to its own reply page, called each configured channel
+route, took the answer at its reply endpoint and resumed the graph through an allowlist of graph entries. It was
+built in both packs, released with 4.12.31 and used. The maintainer's direction after that use, on 2026-12-22, was
+to streamline and standardize it, for four reasons. Suspend and resume are the engine's, so the engine issues the
+resume link, and "the language packs should have no knowledge of suspend/resume" - under ADR-0039 a pack held a
+ticket key, an allowlist of entries and a page that read the wait from the engine. A Kafka topic between the engine
+and whatever delivers a question is store-and-forward: the engine publishes and is done, and a gateway that is
+down, slow or added later reads the topic when it can. One standardized message format lets the field write a
+gateway for a chat, mail or a ticketing system without reading this project's code. And one inbox serves a person
+who is occasionally connected. A study of the same sitting read his design note and architecture diagram against
+the code of both engines and both packs. He ruled on its eight points that day (R1 to R8 of the spec's section
+18), reviewed round 1 of the spec on 2026-12-23 (R9 to R17) and amended two points at the build (R18 and R19).</p>
+<p><strong>Decision.</strong></p>
+<ul>
+<li><strong>The engine owns the wait.</strong> It issues the resume link, verifies the token that the link carries, accepts the
+  first reply and publishes the answer. No other component can say that a question was answered, and the language
+  packs know nothing of suspend and resume.</li>
+<li><strong>Three functions of an elective extension.</strong> <code>ask-person</code> - a module among this repository's extensions and the
+  crate <code>mercury-ask-person</code> of the Rust port - registers <code>ask.person</code>, <code>ask.answer</code> and <code>notify.person</code>, and a
+  graph reaches each with <code>graph.task</code>. The extension links no Kafka client: it publishes through the route that
+  <code>ask.publish.route</code> names, by default <code>simple.kafka.notification</code> of <code>minimalist-kafka</code>, and an installation
+  without Kafka binds another function to the key. The engine core gains no dependency and learns nothing of the
+  extension; it gains one header of the graph context, named below.</li>
+<li><strong>The engine publishes and knows no gateway.</strong> <code>ask.person</code> hands one question message to the publisher with a
+  topic - <code>ask-person</code> unless the node names another - and answers when the broker has acknowledged the record.
+  A question that cannot be published fails the node, so the run stops and no wait is left that nobody could
+  answer.</li>
+<li><strong>The resume link is the graph's own endpoint, and the token is a capability.</strong> The question's <code>resume</code> object
+  is the request that answers it: the method, the URL of the graph's REST endpoint and two headers, the
+  correlation id and <code>X-Resume-Token</code>. The token is <code>v1.&lt;payload&gt;.&lt;mac&gt;</code>: the graph, the correlation id, the
+  question id and the expiry under an HMAC-SHA256 of the installation's signing text, <code>ask.token.key</code>. It is
+  stateless and holds no text of the question and no person. Whoever holds it can answer once, until it expires.
+  It is published on the question topic alone, so the topic's access rules are the list of applications that may
+  answer; it is not in the graph's model, in a log line or in a refusal. <code>ask.token.previous-key</code> keeps the open
+  questions answerable through a rotation.</li>
+<li><strong>One reply path, and the first reply wins.</strong> Every answer, from any gateway, is the <code>resume</code> request with a
+  body of one answer for each item and the gateway's statement of who answered. The state store gives the
+  suspended record to one request. <code>ask.answer</code> checks a reply in a fixed order, and the first rule that fails is
+  the refusal: 401 for a token that the installation did not sign or that names another transaction, 410 for one
+  past its expiry, 409 for another question's, 403 for the screening rule and 400 for an answer that does not fit
+  its item. A refused reply suspends the run again with the question as it was. An accepted answer is published
+  to the notify topic, <code>notify-person</code>, before it is returned. That answer message is the only confirmation that
+  a question is answered: a gateway marks nothing on a 2xx.</li>
+<li><strong>A reply never starts a fresh run, and the gate is the graph's.</strong> A resume is an ordinary request on the
+  graph, and <code>graph.resume</code> decides fresh or resumed by the record alone, on purpose. So the resume node's fresh
+  path tests one thing, the token header: a request that carries it found nothing waiting and is answered 409,
+  <code>already-answered</code>, and a request without it is a new run. A fetch of the URL alone carries neither header and
+  does nothing for the wait.</li>
+<li><strong>One format, <code>ask-person/1</code>, on two topics.</strong> A message is one JSON object for each Kafka record, of type
+  <code>question</code>, <code>answer</code> or <code>notification</code>, each with its own id, its time, the graph, the correlation id and the
+  node; the record's headers repeat the type, the format and the graph. A message stands on its own, since a
+  publish has no record key, the two topics have no order between them and delivery is at least once. A consumer
+  ignores a field and a type that it does not know, and refuses another major version. The question topic
+  carries the token and the notify topic does not, so the second may have a wider audience. A fourth type,
+  <code>comment</code>, is reserved.</li>
+<li><strong>Items and screening.</strong> A question carries one or more items of kind <code>yes_no</code>, <code>choice</code> or <code>text</code>; several
+  things to ask in one wait are the items of one question. <code>screening</code> is <code>human</code>, <code>ai</code> or <code>both</code>. It is a value
+  on the graph's node, proposed by the AI companion, agreed with the human collaborator and certified with the
+  graph: <code>ai</code> means that an auto-pilot agent screens first, and <code>both</code> means whoever is first. The engine applies
+  one rule, that an answer of kind <code>ai</code> is refused for a question screened <code>human</code>. A person is never refused.</li>
+<li><strong>One question for each suspension, enforced.</strong> <code>ask.person</code> refuses, with status 400 and before it publishes
+  anything, a request that is one iteration of a <code>for_each</code> - the node's own, or a parent's that runs the graph.
+  It knows an iteration by <code>x-iteration-index</code>, a header that <code>graph.task</code> adds to the graph context in both
+  engines.</li>
+<li><strong>An agent loop's stop is a question.</strong> Given the approval block of <code>llm.run</code> (ADR-0033), <code>ask.person</code> makes
+  one item for each call that waits - a yes or no for a marked write, a choice or a text for the ask row - and
+  <code>ask.answer</code> returns the decisions in the shape that the loop takes. The loop itself is unchanged.</li>
+<li><strong>A gateway is a trusted application; a person's browser is not.</strong> A gateway authenticates to Kafka, and the
+  engine takes its statement of who answered as given. The engine authenticates no person. A person signs in to
+  a gateway, and a browser never sees the token and never calls the engine.</li>
+<li><strong>Two gateways ship, and they may run together.</strong> The <strong>Inbox dashboard</strong> (<code>extensions/inbox-dashboard</code> in the
+  Python and the Node.js pack) keeps the record. It saves every message to the <code>inbox</code> table in the PostgreSQL
+  store of the transcript tables, marks a question <code>pending</code> when a person submits an answer and <code>answered</code> only
+  when the answer message arrives, keeps comments and follow-up requests between people, reads the transcripts,
+  and serves an API that a page and a field's own dashboard call. A browser signs in through an authentication
+  hook, for which the framework ships a sample, and the field integrates its identity provider. Its two
+  contracts are published pages, the <a href="../../guides/inbox-store-contract/">Inbox Store Contract</a> and the
+  <a href="../../guides/inbox-dashboard-api/">Inbox Dashboard API</a>. The <strong>Simple inbox</strong> (<code>extensions/simple-inbox</code> in
+  both engines) is a sample gateway that keeps no store: each question becomes a Markdown file with one <code>curl</code>
+  command for each way to answer it. It is the inbox that an auto-pilot agent and a person screen together, and
+  the two hand a question to each other by a comment in the file. The framework ships no agent.</li>
+<li><strong>Kafka in the language packs.</strong> Each pack gains a <code>minimalist-kafka</code> extension - the flow adapter with
+  function targets and the publish function, in the engines' grammar - so that a pack application subscribes by
+  itself. The Python pack's client is of the librdkafka family, and the Node.js pack's is written in JavaScript.</li>
+<li><strong>One contract, held by vector files.</strong> <code>ask-person-vectors.json</code> - 105 cases of the token, the three functions
+  and what a consumer does with a message - is byte for byte the same in both engines, and the packs run its
+  messages. The two Simple inboxes share <code>simple-inbox-vectors.json</code>, and the two packs share one vector file
+  for the Kafka extension and one for the dashboard. Each file is written by a committed generator, which also
+  checks it.</li>
+</ul>
+<p><strong>Alternatives.</strong> (a) <em>ADR-0039 as it is: the pack issues the link, delivers and collects.</em> It works; it keeps
+knowledge of suspend and resume in the pack and a list of channel routes where a topic decouples. (b) <em><code>ask.person</code>
+as a skill of the engine core.</em> Ruled a function, so that the core stays free of the topic, the token and the
+format. (c) <em>An engine that refuses by itself a reply that finds nothing waiting,</em> through a refinement of
+<code>graph.resume</code> - the study suggested it. The code shows that <code>graph.resume</code> decides by the record alone, on
+purpose, and that a request without a token is how a caller retries and how every other suspension is resumed; the
+review kept the gate on the graph. (d) <em>A reply topic in place of the HTTP reply.</em> An answer needs a refusal that
+the sender sees at once and at most one acceptance; a request gives both and a topic gives neither. (e) <em>One topic
+for the three types.</em> The question carries the token and the others do not. (f) <em>No Kafka client in the packs,</em> an
+engine adapter forwarding each message to a pack function. Ruled otherwise: a pack application subscribes by
+itself. (g) <em>The record kept by the engine's flow,</em> as ADR-0039's recorder was in the pack's main flow. Not needed,
+since both topics reach every gateway. (h) <em>A random token kept in the suspended record.</em> It needs no key, but it
+cannot tell an expired wait from an answered one, and it changes the state store's contract. (i) <em>A CloudEvents
+envelope.</em> A second specification for four fields; a field that standardizes on it wraps the message. (j) <em>The
+deploy gate refuses a <code>for_each</code> on an ask node.</em> The engine core would name an extension's route, and the gate
+sees that one literal shape and not a subgraph that a parent's <code>for_each</code> runs.</p>
+<p><strong>Consequences.</strong> ADR-0039 is superseded and moves to the archive. What it decided for the person holds here in
+another place. The link is issued by the engine and is the graph's own endpoint, where the pack issued it and it
+opened the pack's reply page. Delivery is one message on a topic with a consumer group for each gateway, where the
+pack called each route of <code>ask.channels</code>. The reply is a request on the engine, where it passed the pack's reply
+endpoint and an allowlist of graph entries. The acknowledgement is the answer message, where it was an advice that
+the graph wired. The record is the dashboard's <code>inbox</code> table, written from the two topics, where it was the
+<code>question</code> table of the pack's recorder. Three of its rules are carried forward: the tool sends an event and knows
+no channel, a reply never starts a fresh run, and a fetch of the link never answers. A graph moves by rewiring its
+hold path, and the two designs do not serve one graph together.</p>
+<p>The engines gain the extension, one header of the graph context, the Simple inbox and three reference graphs in
+the Playground example, beside the shipped ones: <code>contract-review</code>, a deterministic graph that asks, and
+<code>order-assistant-next</code> and <code>plan-assistant-next</code>, the two agent-loop graphs. The packs gain <code>minimalist-kafka</code> and
+<code>inbox-dashboard</code>. Asking a person needs a broker, or another publisher bound to <code>ask.publish.route</code>. Nothing of
+this is released yet: it is on the main branch of the four repositories, and the release that carries it states
+the action for an installation that moves from ADR-0039's flow. ADR-0039's extensions - the packs' <code>ask-person</code>,
+<code>agent-question</code> and <code>agent-question-ui</code> - stay in the packs until this protocol's page, the Inbox module of
+RFC-0024, has been driven too, since ADR-0039's React application is the only UI until then. They are retired
+then, and ADR-0039's <code>question</code> table is left readable.
+<a href="../../guides/ask-a-person-protocol/">Ask a Person on a Topic</a> is the guide.</p>
+<p>The decision is held by tests and by a drive. <code>AskVectorsTest</code> and <code>AskPlatformTest</code> in the extension,
+<code>GraphContextIterationTest</code> in the engine, <code>ContractReviewTest</code>, <code>OrderAssistantNextTest</code> and
+<code>PlanAssistantNextTest</code> in the Playground example on a recording publisher, <code>SimpleInboxVectorsTest</code> in the Simple
+inbox, their twins in the Rust port, and the packs' suites on their shared vector files. The live drive of
+2026-12-25 ran the four combinations of an engine with its Simple inbox and a pack's Inbox dashboard on one
+broker, with the controls first. In each combination a question was answered through each gateway; of two replies
+at the same moment one stood and the other was answered 409; a reply after the token's expiry was answered 410
+while the run waited and 409 once nothing waited; a gateway that was down held what it had missed about five
+seconds after its start; an agent and a person handed a question over in its file, and an answer of kind <code>ai</code> to
+a question screened <code>human</code> was refused with 403; an ask node under a <code>for_each</code> and in a subgraph iteration was
+answered 400 and published nothing; and no log held a token, a person's id or an answer's text. That is nine
+steps and 131 checks in each combination. The example's two assistants were then driven on a model through each
+pack's LLM helper, four steps and 75 checks in each combination: a Yes to the refund that <code>order-assistant-next</code>
+proposes ran the call and a No refused it, and the option chosen among the plans of <code>plan-assistant-next</code> went
+back as the call's result.</p>
+<p>Declared, in the guide's design rules or in the spec's section 22, and not engineered, on the posture that clean
+knowledge design beats engine coverage: messages have no order and may repeat; the record is the dashboard's, so
+an installation that runs only the Simple inbox or a chat gateway keeps none beyond the topics' retention; a
+refused reply consumes the suspended record before the run suspends again, so a reply that arrives in that instant
+is told <code>already-answered</code> and can be sent again; a hold after a refusal suspends for a fresh time to live while
+the token keeps its expiry; two ask nodes before one hold publish two questions and keep one; who answered is the
+gateway's statement, which the engine does not verify; the correlation id stays a resume capability, so the
+graph's endpoint is protected as the suspension guide says; the Simple inbox's file holds the token, so whoever
+can read the folder can answer; personal data in a question or an answer is on the topics and in the inbox table
+as written; and the topics are created before the applications that read them start, since a consumer that
+subscribed before its topic existed is assigned seconds later.</p>
+<p>Declared as no part of this decision: what the drive did not cover - the dashboard's <code>oauth2</code> sign-in, which the
+packs' tests hold; more than one instance of an engine, of a Simple inbox or of a dashboard; a store or a broker
+that goes away during a question; a broker with TLS or SASL, a cluster of several brokers and the classic group
+protocol; a real agent with a knowledge base; and of the assistants a question that expires and a run in which
+the model asks twice. Not built: the Inbox page with the engine's relay of the dashboard's API (RFC-0024), the
+<code>comment</code> type and the retirement of ADR-0039's extensions. Not ruled: what the dashboard does with a message
+that arrives while its store does not answer. The LLM helper's transcript in one store (RFC-0023) is a proposal
+of its own, and a PostgreSQL store for the engine's suspended graphs is a follow-up sprint.</p>
 <h2 id="adr-0042">ADR-0042 — Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a change is committed there before it is served, and every instance follows the store<a class="headerlink" href="#adr-0042" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-12-18 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> deployment-store-commit-then-follow · <strong>Amends:</strong> <a href="#adr-0038">ADR-0038</a>, <a href="#adr-0011">ADR-0011</a></p>
 <!-- id: adr-0042 | status: accepted | formalizes: deployment-store-commit-then-follow -->
@@ -3589,109 +3768,6 @@ function that fails with no caller waiting writes a structured error body in ful
 2026-12-06 an OTLP endpoint and the URL of an MCP server are no concern of this decision, since neither protocol
 carries a user id and a password in its URL: the packs refuse such an OTLP endpoint when their forwarder starts, the
 engines mask their start-up line, and no refusal is built for an MCP server's URL.</p>
-<hr />
-<h2 id="adr-0039">ADR-0039 — Ask a person: the engine waits and the language pack delivers and collects - one message event to the installation's channels, one reply path through a signed resume link, and the question record in the audit log<a class="headerlink" href="#adr-0039" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Accepted · <strong>Date:</strong> 2026-12-06 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> ask-person-engine-waits-pack-delivers</p>
-<!-- id: adr-0039 | status: accepted -->
-
-<p><strong>Abstract.</strong> An agent loop's wait for a person - a marked write under the default mode, or the ask row - is carried
-to that person, and the decision is brought back, by the language packs; the engines' loop changes nothing for it.
-<code>person.ask</code>, a composable function of the pack extension <code>extensions/ask-person</code> (Python and Node.js in lockstep),
-is called by the graph's hold path before the graph suspends. It issues a signed, opaque, stateless ticket, builds the
-resume link and sends one message event - the graph, a description, the correlation id, the turn, the waiting calls,
-the expiry and the link - to the routes the installation configures, and it knows nothing of what a route does with
-the event. The link opens the wait on the pack's reply page, which reads it from the engine through the graph's
-re-advice; only a submit, a person's or a channel app's on the person's behalf, resumes the graph, through the pack's
-allowlist of graph entries. The same function carries an <code>advice</code>, a notification with no decision. The main flow
-records every question, advice and answer in the <code>question</code> table of the audit database, whatever channel delivered
-them. The agent-question app, a standalone application on the pack framework and the backend of a React UI, is the
-first channel.</p>
-<p><strong>Context.</strong> The loop of ADR-0033 can wait: a tool row marked <code>write: true</code> waits under the default mode, the ask row
-lets the model put a question to a person, the node's outcome is <code>status: approval</code>, and the graph suspends durably
-on the state store and resumes at most once. What was missing was the person. Nothing carried a waiting call to
-anyone, and nothing brought a decision back except a request a developer typed. The person who must decide uses a
-phone or a laptop that is not always connected, and several waits may be open when it reconnects. The maintainer's
-concept of 2026-11-19 - a real composable function that sends a message, buffering while the person is away, replay
-on reconnect, generalized to a chat, mail and a topic - went through four review rounds in two days (the rulings R1
-to R13 and the agreed questions Q2 to Q9 of the spec's sections 13 and 14) and was built in both packs and in the
-Playground's reference graphs as it was reviewed. The design is <code>draft-design-specs/ask-a-person-channel.md</code>
-(RFC-0014); its sections 18 to 21 hold the build notes and section 15 the defaults set without a ruling.</p>
-<p><strong>Decision.</strong></p>
-<ul>
-<li><strong>The engine waits; the pack delivers and collects.</strong> A tool call lasts seconds and a person takes minutes to
-  days, so the wait is the graph's suspension and never a call the pack holds open. The ask row stays routeless and
-  the approval block unchanged; <code>person.ask</code> sends the wait out and the reply endpoint forwards the decision in.</li>
-<li><strong>The tool sends an event and knows no channel.</strong> <code>person.ask</code> sends one message of <code>kind</code> <code>approval</code>, <code>question</code>
-  or <code>advice</code> to every route of <code>ask.channels</code>. A channel is a route: what it does with the event - show it in a
-  browser, post it to a chat, send a mail, publish it to a topic - and how it buffers while the person is away are
-  its own. A channel that fails is logged by type and never fails the hold. Which channels carry the message is the
-  installation's configuration, certified with the deployment, as ADR-0036 rules for a tool's sandbox.</li>
-<li><strong>The ticket is signed, opaque and stateless.</strong> It holds the graph, the correlation id, the turn, the kind and the
-  expiry under an HMAC of the pack's key - no question text, no business data and no person - so the main flow keeps
-  no store and a link carries nothing personal. A ticket is accepted as often as it is presented: single use is the
-  engine's at-most-once resume, and a second presentation is answered <code>nothing waiting</code>.</li>
-<li><strong>One reply path, and the link opens while only a submit resumes.</strong> Every channel delivers the same link, and
-  every answer arrives at the same reply endpoint. A GET shows the wait and never resumes, because chat clients, mail
-  scanners and link unfurlers fetch URLs. The submit maps the ticket's graph to the engine's entry through the
-  allowlist <code>ask.graphs</code>, never to an address a message told it; an expired ticket is a 410 without a call to the
-  engine.</li>
-<li><strong>A reply never starts a fresh run.</strong> A resume is an ordinary request on the graph's entry, so the reference
-  graphs' resume node gates on the request's shape and answers a decision that finds nothing waiting with a 410.
-  Only a fresh approval notifies: a re-advice suspends again through the checkpoint alone, so a page view never posts
-  to a channel a second time.</li>
-<li><strong>The main flow records; the channels only deliver.</strong> Every question and advice passes <code>person.ask</code> and every
-  answer passes the reply endpoint, so the record is written at those two points and never by a channel: it holds
-  what every channel delivered, for an AI node and for a deterministic node alike. The recorder is a private function
-  of the main flow's process; a write that fails or is late never fails a hold or a reply. The writes are
-  order-independent, so the recorder may run several instances, and the first accepted decision stands. The store's
-  contract is published with the extension - the schema and purge files, byte for byte the same in the two packs,
-  and the interface a field implements on another database; PostgreSQL is the reference and a memory store is for
-  tests.</li>
-<li><strong>Identity is the installation's: <code>none</code> in development, <code>oauth2</code> in production.</strong> The packs carry no identity
-  provider. Under <code>oauth2</code> a bearer access token is validated against the issuer's published keys, and a page signs
-  the person in by Authorization Code with PKCE; a channel app presents its own bearer and names the person. Who
-  decided, and when, is prefixed to each tool call's note and is kept with the decision in the question record. There
-  is no mode that trusts a gateway's header.</li>
-<li><strong>The agent-question app is one channel among equals.</strong> It is a standalone application on the pack framework for a
-  device that is occasionally connected: its intake wakes the connected devices and writes nothing, and it reads the
-  record - a replay from a device's last sequence, older pages, a stream of every change - beside the transcripts
-  of ADR-0035. Its front end is one React application, maintained in the Node.js pack and deployed into both packs,
-  served from the backend's own origin by the pack hosts' static content service: what waits for the person, the
-  history, and the transcripts a case led to. It is useful with nobody answering through it, since a chat or a topic
-  has no convenient browser of its history.</li>
-<li><strong>The hold path is the graph's, and none of it is engine code.</strong> Notify, then the checkpoint, then the suspension;
-  an acknowledgement after a decision and the outcome at the end, each as an advice with a handler of its own, so a
-  pack that is down never fails a hold or a resumed run. The Playground's <code>order-assistant</code> and <code>plan-assistant</code> are
-  the reference shapes.</li>
-</ul>
-<p><strong>Alternatives.</strong> (a) <code>person.ask</code> as a routed tool that the loop blocks on until the person answers: bounded by the
-tool timeout, lost on a restart, and a second suspension beside <code>graph.suspend</code>. (b) The loop sends the event by
-itself through an <code>llm.run</code> setting in both engines: deferred - the graph's checkpoint is that seam today. (c) The
-link as the engine's own resume URL: fetched by link unfurlers, the engine exposed to the device, nobody recorded.
-(d) An inbound path for each channel - a chat's buttons, a mailbox poller, a reply topic: the link makes them
-unnecessary. (e) A store inside the main flow, so that its page renders without the engine: the main flow would
-become one channel's buffer, and every channel is its own. (f) The record kept by the agent-question app, as in
-review rounds 2 and 3: it held what one channel delivered and nothing of the others, so it moved to the main flow in
-round 4. (g) A <code>proxy</code> identity mode that trusts a header set by a gateway: removed in round 4, since the field's
-installations use three-legged SSO and OAuth 2.0 access tokens.</p>
-<p><strong>Consequences.</strong> The packs gain two extensions, <code>ask-person</code> and <code>agent-question</code>, and the Node.js pack the UI's
-subproject; their hosts serve static content and gain a shutdown hook, on which the app ends its streams. The engines
-gain no code in the loop: the Playground's two graphs with the hold path, a stand-in for <code>person.ask</code> in the test
-scope, the page <a href="../../guides/ask-a-person/">Ask a Person</a> and one Event-over-HTTP entry. An author wires the hold
-path and names no channel; an installation configures its channels, its key, its allowlist and its issuer, and gets
-one record of what was asked, advised and decided, by whom and with what outcome. The evidence: the live drives of
-2026-11-19 through the Playground and both packs - negative controls, a pack that is down, the link in a bare
-browser, a device online, a device off and reconnecting, a decision after expiry, two devices on one ticket
-(<code>docs/test-reports/ask-a-person-live-drive.md</code>) - and of 2026-11-20 through both backends and an issuer
-(<code>docs/test-reports/agent-question-ui-live-drive.md</code>); the release with 4.12.31; and the drive of both engines at
-that release, whose record is the Rust repository's <code>docs/test-reports/release-4-12-31-live-drive.md</code>.
-Declared, and no part of the decision: the chat, mail and topic channels of the spec's section 12 are not built,
-a channel being a route that an installation writes; the reply page's own sign-in is built in both packs and was not
-driven against an issuer; who decided reaches the transcript tables of ADR-0035 only through a refused call's note,
-the loop carrying a decision into the turn's facts being not built, while the question record holds the decision in
-every case; <code>graph.suspend</code> takes its <code>ttl</code> as written, so a re-advice renews the wait, and keeping the record's
-first expiry across a re-suspend is an engine refinement that is not built; and the relaxation of the transcript
-writer's single instance, designed in the spec's section 21.2, is not built.</p>
 <hr />
 <h2 id="adr-0038">ADR-0038 — Hot deploy and undeploy of graph sets: a certified set uploaded to a running engine, registered through the gate on every instance on demand through its own record, and removed by name<a class="headerlink" href="#adr-0038" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Accepted (amended by <a href="#adr-0042">ADR-0042</a>, 2026-12-18: the folder mode stays in force as written, with one switch, <code>graph.hot.deploy</code>, in place of two and the throttle key renamed <code>graph.hot.throttle</code>; a second mode, <code>graph.hot.store=redis</code>, holds the sets in a deployment store, where the store's record is the allowlist and the revision marker, instances converge by an announcement and a reconcile and not on demand, a missing record does not remove a set by itself, and the request path reads nothing; the folder is recommended for local development and tests and the store for production) · <strong>Date:</strong> 2026-11-25 · <strong>Serves:</strong> vision-mercury-composable · <strong>Formalizes:</strong> hot-deploy-set-record-on-demand · <strong>Amends:</strong> <a href="#adr-0011">ADR-0011</a> · <strong>Extends:</strong> <a href="#adr-0027">ADR-0027</a></p>

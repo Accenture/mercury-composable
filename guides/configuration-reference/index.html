@@ -1990,7 +1990,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -11389,7 +11389,7 @@ safety net: completed or closed streams delete their keys eagerly.</p>
 <p>All <code>redis.cache.*</code> and <code>redis.*</code> values support <code>${ENV_VAR:default}</code> substitution.</p>
 <hr />
 <h2 id="ask-person">Ask a person (<code>ask-person</code> extension)<a class="headerlink" href="#ask-person" title="Permanent link">&para;</a></h2>
-<p>The opt-in <code>ask-person</code> extension is the engine side of the ask-a-person protocol of RFC-0022, which is open: a
+<p>The opt-in <code>ask-person</code> extension is the engine side of the ask-a-person protocol (ADR-0043): a
 graph publishes a question for a person to a topic with a signed resume link, and verifies the reply. Its three
 functions - <code>ask.person</code>, <code>ask.answer</code> and <code>notify.person</code> - register when the jar is on the classpath. The
 module's <code>README.md</code> is its reference.</p>
@@ -11497,7 +11497,7 @@ answers when the record is acknowledged. The default is the <code>minimalist-kaf
 application adds as a dependency of its own. An installation without Kafka names a function with the same
 contract.</p>
 <h2 id="simple-inbox">Simple inbox (<code>simple-inbox</code> sample gateway)<a class="headerlink" href="#simple-inbox" title="Permanent link">&para;</a></h2>
-<p>The Simple inbox is a sample gateway of the ask-a-person protocol of RFC-0022, which is open: an application of
+<p>The Simple inbox is a sample gateway of the ask-a-person protocol (ADR-0043): an application of
 the <code>extensions</code> folder that writes each question of the question topic as a Markdown file of <code>curl</code> commands
 and marks it when the answer arrives. Its topics, its consumer group and its dead-letter topic are in its
 <code>kafka-flow-adapter.yaml</code>. The module's <code>README.md</code> is its reference.</p>

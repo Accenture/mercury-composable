@@ -1990,7 +1990,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -3262,8 +3262,8 @@ own; it is no part of this proposal.</p>
 <p><strong>Resolution.</strong></p>
 <hr />
 <h2 id="rfc-0022-ask-a-person-the-protocol-the-engine-asks-over-a-topic-and-is-resumed-through-a-signed-link-gateways-deliver-collect-and-record">RFC-0022 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record<a class="headerlink" href="#rfc-0022-ask-a-person-the-protocol-the-engine-asks-over-a-topic-and-is-resumed-through-a-signed-link-gateways-deliver-collect-and-record" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> Open · <strong>Raised:</strong> 2026-12-22 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>ask-person-protocol</code></p>
-<!-- id: rfc-0022 | status: open | thread: ask-person-protocol -->
+<p><strong>Status:</strong> Promoted → ADR-0043 · <strong>Raised:</strong> 2026-12-22 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>ask-person-protocol</code></p>
+<!-- id: rfc-0022 | status: promoted | thread: ask-person-protocol -->
 
 <p><strong>Proposal.</strong> ADR-0039 carries an agent loop's wait to a person through a language pack: the graph's hold path calls
 <code>person.ask</code> in the pack, the pack issues a signed ticket and a link to its own reply page, calls each configured
@@ -3274,8 +3274,8 @@ language packs should have no knowledge of suspend/resume"; a Kafka topic decoup
 a question; and one standardized message format lets the field write a gateway for a chat, mail or a ticketing
 system. This entry is his design note and architecture diagram of that day as the study of the same sitting read them
 against the code of both engines and both packs, with his rulings on the eight points the study raised. The design
-record is <code>draft-design-specs/ask-a-person-protocol.md</code>, round 2. The build is under way, and its state is the last
-paragraph of this entry.</p>
+record is <code>draft-design-specs/ask-a-person-protocol.md</code>, round 2. The state of the build at the promotion is in the
+last paragraphs of this entry.</p>
 <p><strong>The engine asks and accepts the answer.</strong> An elective extension, <code>ask-person</code> (Java first, the Rust crate in
 lockstep), holds three functions that a graph reaches with <code>graph.task</code>. <code>ask.person</code> builds the question, issues a
 signed, expiring, stateless token, and publishes one question message with the resume link to a topic - <code>ask-person</code>
@@ -3349,15 +3349,14 @@ package of that family is unpacked by an installer whose archive library has fin
 with no fixed version that the installer works with: "find an alternative for tar", and, with the alternatives
 measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
 share are unchanged.</p>
-<p><strong>The build, to 2026-12-25 (the spec's sections 23 and 24).</strong> Seven of the nine steps of the build plan are done,
-nothing of them is released, and the proposal stays Open until it is decided on the record of its live drive,
-the seventh step. The contract's
+<p><strong>The build, to 2026-12-25 (the spec's sections 23 and 24).</strong> Seven of the nine steps of the build plan were done
+at the promotion, the live drive the seventh, and nothing of them is released. The contract's
 vector file and the extension <code>ask-person</code> are in both engines, with <code>x-iteration-index</code> in the graph context of
 <code>graph.task</code> and three reference graphs in each engine's Playground example, beside the shipped ones. The packs'
 <code>minimalist-kafka</code> extension and the backend of the Inbox dashboard are on the <code>main</code> of both language packs, each
 from one vector file that the two packs share. The dashboard's two contracts are published, the
 <a href="../../guides/inbox-store-contract/">Inbox Store Contract</a> and the
-<a href="../../guides/inbox-dashboard-api/">Inbox Dashboard API</a>, and the draft guide is
+<a href="../../guides/inbox-dashboard-api/">Inbox Dashboard API</a>, and the guide is
 <a href="../../guides/ask-a-person-protocol/">Ask a Person on a Topic</a>. The Simple inbox, a sample gateway that writes
 each question as a file of commands, is a module among the extensions of both engines, each from one vector
 file that the two share.
@@ -3377,7 +3376,11 @@ and a Yes ran the call while a No refused it; the plans that <code>plan-assistan
 choice item, screened <code>both</code>, and the chosen option went back as the call's result; four steps and 75 checks in
 each combination held. Not driven: the dashboard's sign-in, more than one instance of a piece, and an
 assistant's question that expires.</p>
-<p><strong>Resolution.</strong></p>
+<p><strong>Resolution.</strong> Promoted → ADR-0043 (2026-12-25, the maintainer: "promote RFC-0022 as ADR since live drive is
+successful"). ADR-0039 is superseded by it and is in the ledger's archive. Outside the decision, as the ADR's last
+paragraph declares: what the drive did not cover, and what is not built - the Inbox page of RFC-0024, the <code>comment</code>
+type and the retirement of ADR-0039's extensions, the eighth and ninth steps of the build plan. ADR-0039's
+extensions stay in the language packs until the Inbox page has been driven too.</p>
 <hr />
 <h2 id="rfc-0021-hot-deployment-without-a-shared-volume-graph-sets-held-in-redis-and-announced-over-redis-pubsub-each-pods-folder-ephemeral">RFC-0021 — Hot deployment without a shared volume: graph sets held in Redis and announced over Redis pub/sub, each pod's folder ephemeral<a class="headerlink" href="#rfc-0021-hot-deployment-without-a-shared-volume-graph-sets-held-in-redis-and-announced-over-redis-pubsub-each-pods-folder-ephemeral" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Promoted → ADR-0042 · <strong>Raised:</strong> 2026-12-17 · <strong>Serves:</strong> vision-mercury-composable · <strong>Thread:</strong> <code>hot-deploy-redis-store</code></p>

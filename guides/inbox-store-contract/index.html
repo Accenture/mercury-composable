@@ -1995,7 +1995,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -3297,10 +3297,11 @@ answers - the contract the Inbox dashboard writes and an installation may re-imp
 <li><strong>For</strong> architects and operators who run the Inbox dashboard, and anyone implementing the contract on a
   database other than PostgreSQL.</li>
 <li><strong>Where this stands</strong> — schema version 1, built in both language packs from one shared vector file and one
-  schema file, and not released yet. <strong>RFC-0022 is open</strong> (the <a href="../../arch-decisions/RFC/">RFC register</a>;
-  the design record is <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12) and is decided after its
-  live drive, so this contract may still change; the comment type of the protocol will bring a schema
-  version of its own. The calls that read and write this store for a page are the
+  schema file, and not released yet. The protocol is accepted as
+  <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> (2026-12-25, after its live drive; raised as RFC-0022 in the
+  <a href="../../arch-decisions/RFC/">RFC register</a>, and the design record is
+  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The comment type of the protocol will bring a
+  schema version of its own. The calls that read and write this store for a page are the
   <a href="../inbox-dashboard-api/">Inbox Dashboard API</a>.</li>
 </ul>
 </blockquote>
@@ -3851,16 +3852,17 @@ application by name.</p>
   behaviour as built; whether the intake should wait for its store instead is not ruled.</li>
 <li><strong>A row is told as it stands when it is read.</strong> A state that lasts less than a poll - <code>pending</code>, when the
   answer message follows at once - may never be seen by an instance that did not write it.</li>
-<li><strong>Not run yet:</strong> TLS to the database, a database other than PostgreSQL, and the dashboard beside a running
-  engine, which is the live drive of RFC-0022.</li>
+<li><strong>Not run yet:</strong> TLS to the database, and a database other than PostgreSQL. The dashboard ran beside both
+  engines in the protocol's live drive of 2026-12-25 (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>).</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../inbox-dashboard-api/">Inbox Dashboard API</a> — the calls a page and an installation's own dashboard make, which read and write this store.</li>
-<li><a href="../ask-a-person-protocol/">Ask a Person on a Topic (draft)</a> — the protocol whose messages the inbox records.</li>
+<li><a href="../ask-a-person-protocol/">Ask a Person on a Topic</a> — the protocol whose messages the inbox records.</li>
 <li><a href="../transcript-audit-schema/">Transcript Audit Schema</a> — the two tables beside the inbox, which a question joins by correlation id and graph id.</li>
 <li><a href="../minimalist-kafka/">Minimalist Kafka</a> — the flow adapter's bindings, retries and dead-letter topic, which the packs' extension follows.</li>
-<li><a href="../../arch-decisions/RFC/">RFC register</a> — RFC-0022, the proposal this store belongs to, and its rulings.</li>
+<li><a href="../../arch-decisions/ADR/#adr-0043">ADR ledger</a> — ADR-0043, the decision this store belongs to.</li>
+<li><a href="../../arch-decisions/RFC/">RFC register</a> — RFC-0022, where the protocol was proposed, and its rulings.</li>
 </ul>
 
 

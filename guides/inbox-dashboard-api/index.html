@@ -1995,7 +1995,7 @@
   <span class="md-ellipsis">
     
   
-    Ask a Person on a Topic (draft)
+    Ask a Person on a Topic
   
 
     
@@ -3339,11 +3339,11 @@ page calls and an installation's own dashboard builds on.</em></p>
 <li><strong>For</strong> developers who build a page on the inbox, and architects and operators who place the dashboard
   behind their own sign-in.</li>
 <li><strong>Where this stands</strong> — version 1, built in both language packs (<code>extensions/inbox-dashboard</code>, Python and
-  Node.js) from one <code>rest.yaml</code> and one shared vector file, and not released yet. <strong>RFC-0022 is open</strong> (the
-  <a href="../../arch-decisions/RFC/">RFC register</a>; the design record is
-  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12) and is decided after its live drive, so this
-  contract may still change. The page that calls it is RFC-0024, open, and not built. The record behind the
-  calls is the <a href="../inbox-store-contract/">Inbox Store Contract</a>.</li>
+  Node.js) from one <code>rest.yaml</code> and one shared vector file, and not released yet. The protocol is accepted as
+  <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> (2026-12-25, after its live drive; raised as RFC-0022 in the
+  <a href="../../arch-decisions/RFC/">RFC register</a>, and the design record is
+  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The page that calls this API is RFC-0024, open,
+  and not built. The record behind the calls is the <a href="../inbox-store-contract/">Inbox Store Contract</a>.</li>
 </ul>
 </blockquote>
 <h2 id="where-the-api-is-served">Where the API is served<a class="headerlink" href="#where-the-api-is-served" title="Permanent link">&para;</a></h2>
@@ -3895,17 +3895,19 @@ reply. The reply holds no secret, since a public client has none.</p>
   the token, a person's name and a comment's text. What the libraries beneath the application write is
   theirs.</li>
 <li><strong>Personal data.</strong> A question, an answer and a comment are shown as they were written.</li>
-<li><strong>Not run yet:</strong> the <code>oauth2</code> mode against an identity provider, a call relayed by an engine, and the
-  dashboard beside a running engine, which is the live drive of RFC-0022.</li>
+<li><strong>Not run yet:</strong> the <code>oauth2</code> mode against an identity provider, and a call relayed by an engine. The
+  dashboard ran beside both engines in the protocol's live drive of 2026-12-25
+  (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>), with <code>inbox.auth=none</code>.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../inbox-store-contract/">Inbox Store Contract</a> — the record behind these calls: the tables, a question's states and the change sequence.</li>
-<li><a href="../ask-a-person-protocol/">Ask a Person on a Topic (draft)</a> — the protocol: the question, the resume link, the reply and the answer.</li>
+<li><a href="../ask-a-person-protocol/">Ask a Person on a Topic</a> — the protocol: the question, the resume link, the reply and the answer.</li>
 <li><a href="../transcript-audit-schema/">Transcript Audit Schema</a> — the conversations and turns that the two transcript calls return.</li>
 <li><a href="../http-streaming/">HTTP Response Streaming</a> — how a function writes a stream of events through REST automation.</li>
 <li><a href="../rest-automation/">REST Automation</a> — the <code>rest.yaml</code> entries and the authentication function.</li>
-<li><a href="../../arch-decisions/RFC/">RFC register</a> — RFC-0022, the proposal this API belongs to, and RFC-0024, the page that calls it.</li>
+<li><a href="../../arch-decisions/ADR/#adr-0043">ADR ledger</a> — ADR-0043, the decision this API belongs to.</li>
+<li><a href="../../arch-decisions/RFC/">RFC register</a> — RFC-0022, where the protocol was proposed and ruled on, and RFC-0024, the page that calls this API.</li>
 </ul>
 
 
@@ -3947,7 +3949,7 @@ reply. The reply holds no secret, since a public client has none.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../ask-a-person-protocol/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Ask a Person on a Topic (draft)">
+          <a href="../ask-a-person-protocol/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Ask a Person on a Topic">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -3957,7 +3959,7 @@ reply. The reply holds no secret, since a public client has none.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Ask a Person on a Topic (draft)
+                Ask a Person on a Topic
               </div>
             </div>
           </a>
