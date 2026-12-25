@@ -452,6 +452,32 @@
   (mercury-nodejs #174, run with 6.4.0).
   <!-- id: redis-clients-regular-and-cluster | created: 2026-12-18 | last_used: 2026-12-22 | uses: 4 | tier: archive-candidate | origin: 2026-12-18-190740 -->
 
+- **Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link, and gateways
+  deliver, collect and record (ADR-0043, accepted 2026-12-25 on the maintainer's word: "promote RFC-0022 as ADR
+  since live drive is successful"; raised as RFC-0022; it supersedes ADR-0039, which moved to the ledger's
+  archive; the promotion is raised as #773, one commit, `427ed7fb2`).**
+  The engine owns the wait. The elective extension `ask-person`, with the crate `mercury-ask-person` as its
+  twin, holds `ask.person`, `ask.answer` and `notify.person`, each reached with `graph.task`. `ask.person`
+  publishes one question in the format `ask-person/1` to a topic through a publish route and issues a signed,
+  stateless token; the resume link is the graph's own endpoint; `ask.answer` verifies a reply, publishes the
+  answer to the notify topic and hands it to the graph, and the first reply wins. A gateway is a trusted
+  application that reads both topics under a consumer group of its own: the Inbox dashboard of the packs keeps
+  the record, and the Simple inbox of the engines writes each question as a file of commands. The language
+  packs know nothing of suspend and resume. One question for each suspension is enforced by
+  `x-iteration-index`. Records: the ADR, `docs/test-reports/ask-person-protocol-live-drive.md`,
+  `draft-design-specs/ask-a-person-protocol.md` and the guide `docs/guides/ask-a-person-protocol.md`.
+  **How to apply:** the engine core learns nothing of the extension, and the extension links no Kafka client;
+  the token is in the published question alone, never in a model, a log line or a refusal; a gateway marks a
+  question answered on the answer message, never on a 2xx; a change to the token, to a message or to what a
+  function refuses is first a case in `ask-person-vectors.json`, written by its generator, in both engines,
+  and a change to what the Simple inbox writes is first a case in its vector file; a limit of the design is
+  declared in the guide's design rules and not engineered ([[clean-knowledge-design-over-engine-coverage]]);
+  a page says that the protocol is not released until a release carries it, and that ADR-0039's extensions
+  stay in the packs until their retirement, which waits for the drive of the Inbox page
+  ([[playground-ui-modules]]); a drive creates its topics before the applications start. The open work is
+  the thread [[ask-person-protocol]]: the `comment` type and the retirement. (ADR-0043)
+  <!-- id: ask-person-engine-asks-gateways-deliver | created: 2026-12-25 | last_used: 2026-12-25 | uses: 1 | tier: working | supersedes: ask-person-engine-waits-pack-delivers | origin: 2026-12-25-191027 -->
+
 ## Conventions
 
 - **Glance at GitHub's pre-filled squash-dialog title before confirming a squash-merge, and hand the title over so
@@ -478,7 +504,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 190 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 191 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -505,7 +531,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 133 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 134 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -664,7 +690,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-25 | uses: 73 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-25 | uses: 74 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -784,7 +810,7 @@
   `commons-codec` 1.22.1: an empty answer from them is no evidence that a version is clean.
   Relates
   [[conv-template-version-sweep]] (the other reactor-wide sweep).
-  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-24 | uses: 23 | tier: active | origin: 2026-10-12-221919 -->
+  <!-- id: conv-library-pins-are-direct-dependencies | created: 2026-10-12 | last_used: 2026-12-24 | uses: 23 | tier: archive-candidate | origin: 2026-10-12-221919 -->
 
 - **A shipped artifact states its own license and identity, and carries the notices of what it compiles in
   (2026-11-30; #692, a contributor's, squash `9eb34b346`; #693 `b57f75c0d`; #694 `2a35b4a6c`; #695 `ae10da184`;
@@ -865,7 +891,7 @@
   made in both repositories, whose files are equal; a change to the site's navigation is looked at in a browser
   on the served site (`mkdocs serve` from the uv environment), on the page itself and on a page reached from it,
   and the built site is read page by page with the build without the change as the control.
-  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-25 | uses: 2 | tier: active | origin: 2026-12-18-182808 -->
+  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-25 | uses: 3 | tier: active | origin: 2026-12-18-182808 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
@@ -934,6 +960,10 @@
   a pack's Inbox dashboard, and then on the example's two assistants with a model through each pack's LLM
   helper; every scenario held, and its record is on `main` (#772, squash `1c8b82d68`, MERGED 2026-12-25),
   which completes step 7.
+  **RFC-0022 was promoted to ADR-0043 on 2026-12-25** (the maintainer: "promote RFC-0022 as ADR since live drive
+  is successful"; [[ask-person-engine-asks-gateways-deliver]]): ADR-0039 is superseded and in the ledger's
+  archive, and its extensions stay in the packs until the retirement step. The promotion is raised as #773.
+  Left of the build: the `comment` type and the retirement.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -949,7 +979,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 64 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 65 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;

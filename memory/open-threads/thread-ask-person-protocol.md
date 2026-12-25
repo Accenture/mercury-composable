@@ -210,10 +210,18 @@
     which completes step 7. **For a later drive:** a check on a race names
     that one reply stands and not which; a check with a model is a fact of structure, and the model is
     pinned by a probe; an order's refund is issued once in a run of the example.
-  - **Left:** the decision of RFC-0022, which is the maintainer's and follows the drive's record; steps 8
+  - **Promoted to ADR-0043 on 2026-12-25 (the maintainer: "promote RFC-0022 as ADR since live drive is
+    successful").** The ledger's entry, with ADR-0039 marked superseded and moved to the archive, the
+    register's entry marked promoted, and the pages, READMEs and configuration comments that called the
+    proposal open or the guide a draft; the live drive's report is packaged with the contract snapshot,
+    since the ledger links to it. Raised as #773 (one commit, `427ed7fb2`), on his word. The decision's
+    fact is [[ask-person-engine-asks-gateways-deliver]]. ADR-0039's extensions stay in
+    the packs until step 9, which waits for the drive of the Inbox page (R16). The Rust repository's
+    texts that call the proposal open are not changed yet.
+  - **Left:** steps 8
     and 9 of the spec's section 23, each on his word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 13 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 14 | tier: working | origin: 2026-12-22-194741 -->
