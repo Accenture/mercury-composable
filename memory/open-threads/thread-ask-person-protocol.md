@@ -243,10 +243,31 @@
     broker does not take it; a foreign comment saved under its message id as schema version 2;
     `refer_to` sets `assigned_to`, by the latest comment that refers. The Rust guide now has thirteen
     differences from this one.
-  - **Left:** the Inbox dashboard's half of step 8, in the two language packs, which take the new
-    `ask-person-vectors.json` with it, and step 9 of the spec's section 23, each on his word;
+  - **Step 8, second change: the Inbox dashboard's half (2026-12-25; the maintainer: "Start the packs").**
+    Built in the Python pack and ported to the Node.js pack from one vector file, which is version 2 with
+    536 cases; both take the engines' file of 109 cases. The dashboard publishes a comment through
+    `simple.kafka.notification` to the topic of `inbox.comment.topic` and keeps it then, 503 when the
+    broker does not take it within 10 seconds; it keeps a comment of another gateway once under its message
+    id, also before its question; a question is assigned to whoever its latest comment with a `refer_to`
+    names, by the comment's time and then its message id. Schema version 2 adds four columns and a unique
+    index, the file brings version 1 up, and the store refuses an earlier schema by name. Writing the two
+    pages found two gaps, fixed in both packs: the writer's role reads `inbox_schema`, and the purge has a
+    third statement for a comment whose question the inbox does not hold. Run on a live PostgreSQL with
+    the lock's control, beside the released store on a version 2 database - so an upgrade is the schema
+    file, then the instances - and each pack's dashboard beside this engine's Playground example and
+    Simple inbox, 20 of 20 checks with each; with the broker stopped, 5 of 5. Here the Inbox Store
+    Contract and the Inbox Dashboard API are at schema version 2 and the spec states sections 12.2 to
+    12.4 as built with the defaults (19), the limits (22) and the build notes (24). Raised on his word
+    ("Please open the 4 PR") as mercury-python #125, mercury-nodejs #179, #775 here and mercury #477
+    (Increment 260, three sentences of the Rust texts); #775 and mercury #477 are merged after the packs'
+    two. **Set in the build and open to his word:** the tie-break, the key and its default, the 10
+    seconds, a comment that names no question, a dashboard without an adapter file, the store's refusal
+    of an earlier schema. Not run: the `oauth2` mode, a broker with TLS or SASL, a record delivered after
+    the 10 seconds, dashboards of both packs at once, the Rust Simple inbox beside a dashboard.
+  - **Left:** step 9 of the spec's section 23, the retirement, on his word and after the drive of the Inbox
+    page ([[playground-ui-modules]]);
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 15 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 16 | tier: working | origin: 2026-12-22-194741 -->
