@@ -932,7 +932,8 @@
   step 6.
   Step 7, the live drive: run on 2026-12-25 on the four combinations of an engine with its Simple inbox and
   a pack's Inbox dashboard, and then on the example's two assistants with a model through each pack's LLM
-  helper; every scenario held, and its record is raised as #772.
+  helper; every scenario held, and its record is on `main` (#772, squash `1c8b82d68`, MERGED 2026-12-25),
+  which completes step 7.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

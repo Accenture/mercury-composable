@@ -205,8 +205,9 @@
     Yes runs the refund that `order-assistant-next` asks a supervisor for, a No refuses it, an agent's Yes
     is refused with 403, and the option that an owner or the agent picks is the result of
     `plan-assistant-next`'s call. The checks that failed were the driver's own and are in the report. The
-    record is `docs/test-reports/ask-person-protocol-live-drive.md`, raised as #772 with the register's
-    paragraph, the spec's build note and the CHANGELOG item. **For a later drive:** a check on a race names
+    record is `docs/test-reports/ask-person-protocol-live-drive.md`, on `main` with the register's
+    paragraph, the spec's build note and the CHANGELOG item (#772, squash `1c8b82d68`, MERGED 2026-12-25),
+    which completes step 7. **For a later drive:** a check on a race names
     that one reply stands and not which; a check with a model is a fact of structure, and the model is
     pinned by a probe; an order's refund is issued once in a run of the example.
   - **Left:** the decision of RFC-0022, which is the maintainer's and follows the drive's record; steps 8
