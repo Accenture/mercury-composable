@@ -59,7 +59,7 @@
     the contract, after the generator and the Java extension; controls showed that the file is read. A smoke
     run on a local broker and Redis behaved as the Java example's did. Decided in the port: the HMAC is
     `ring`'s, and `ask.resume.url` is read as text. This repository's example READMEs and the draft guide
-    still say that the Rust port does not ship the graphs.
+    said that the Rust port does not ship the graphs; the correction is in #769 (2026-12-25, open).
   - **The build, its fourth change, the Python half (2026-12-24; mercury-python #121, merge `548d01f`,
     MERGED 2026-12-24):** `extensions/minimalist-kafka` in the Python pack, on
     `confluent-kafka` (librdkafka) behind a `kafka` extra - the inbound adapter in the engines' grammar, where
@@ -144,12 +144,17 @@
     read is one transaction with a repeatable-read snapshot in both packs. Raised on his word ("Open both
     PRs"): the fix as mercury-python #124 (merge `268dc5c`) and the twin as mercury-nodejs #178 (merge
     `4b97c88`), both MERGED 2026-12-25 with their tests passed in CI; the twin pins the digest of the fixed
-    vector file, which the two packs' `main` now hold. Left of the step here: the published pages of the
-    store contract - which says that the two kinds of change are read as of one instant - and of the API,
-    with the spec's build notes.
+    vector file, which the two packs' `main` now hold. **The published pages (2026-12-25, on his word: "Start the
+    pages")** are written on the branch `docs/inbox-dashboard-contract`: `docs/guides/inbox-store-contract.md`,
+    which says that the two kinds of change are read as of one instant, and
+    `docs/guides/inbox-dashboard-api.md`, with section 12 of the spec as built and the build notes of the
+    step. A script compared them with both merged backends. Raised as #769 (2026-12-25, open), one commit. On
+    his word ("please update RFC-0022 status and the 2 READMEs of the playground example") the same pull
+    request brings the register's entry of RFC-0022 up to date and makes the two READMEs of the Playground
+    example say that the Rust port ships the three graphs.
   - **Left:** the rest of step 5 and steps 6 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 10 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 11 | tier: working | origin: 2026-12-22-194741 -->

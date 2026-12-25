@@ -386,7 +386,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-25 | uses: 12 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-25 | uses: 13 | tier: active | origin: 2026-12-06-171610 -->
 
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
@@ -478,7 +478,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-18 | uses: 187 | tier: archive-candidate | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 188 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -505,7 +505,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-24 | uses: 130 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 131 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -845,7 +845,7 @@
   key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin is mercury #463
   (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
-  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-23 | uses: 8 | tier: active | origin: 2026-12-18-002537 -->
+  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-23 | uses: 8 | tier: archive-candidate | origin: 2026-12-18-002537 -->
 
 - **A test report is no entry of the site's navigation: it is listed on the Test Reports page (the maintainer,
   2026-12-18: "putting a "Test Reports" selection in the left navigation panel instead of all the individual
@@ -923,7 +923,8 @@
   backend: the Python half is on the pack's `main` (mercury-python #123, merge `9879145`, MERGED 2026-12-24);
   the Node.js twin is on its `main` (mercury-nodejs #178, merge `4b97c88`, MERGED 2026-12-25), and its port
   found three defects in the merged Python backend, fixed in mercury-python #124 (merge `268dc5c`, MERGED the
-  same day); the published pages of the store contract and API follow.
+  same day); the two published pages, the Inbox Store Contract and the Inbox Dashboard API, are raised with the
+  spec's build notes as #769 (2026-12-25, open).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -939,7 +940,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 61 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 62 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;
