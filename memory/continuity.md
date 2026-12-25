@@ -455,7 +455,7 @@
 - **Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link, and gateways
   deliver, collect and record (ADR-0043, accepted 2026-12-25 on the maintainer's word: "promote RFC-0022 as ADR
   since live drive is successful"; raised as RFC-0022; it supersedes ADR-0039, which moved to the ledger's
-  archive; the promotion is raised as #773, one commit, `427ed7fb2`).**
+  archive; the promotion is #773, squash `527cceb91`, MERGED the same day).**
   The engine owns the wait. The elective extension `ask-person`, with the crate `mercury-ask-person` as its
   twin, holds `ask.person`, `ask.answer` and `notify.person`, each reached with `graph.task`. `ask.person`
   publishes one question in the format `ask-person/1` to a topic through a publish route and issues a signed,
@@ -962,7 +962,8 @@
   which completes step 7.
   **RFC-0022 was promoted to ADR-0043 on 2026-12-25** (the maintainer: "promote RFC-0022 as ADR since live drive
   is successful"; [[ask-person-engine-asks-gateways-deliver]]): ADR-0039 is superseded and in the ledger's
-  archive, and its extensions stay in the packs until the retirement step. The promotion is raised as #773.
+  archive, and its extensions stay in the packs until the retirement step. The promotion is on `main` (#773,
+  squash `527cceb91`, MERGED 2026-12-25).
   Left of the build: the `comment` type and the retirement.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own

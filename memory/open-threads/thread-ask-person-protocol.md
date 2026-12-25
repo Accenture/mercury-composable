@@ -214,7 +214,7 @@
     successful").** The ledger's entry, with ADR-0039 marked superseded and moved to the archive, the
     register's entry marked promoted, and the pages, READMEs and configuration comments that called the
     proposal open or the guide a draft; the live drive's report is packaged with the contract snapshot,
-    since the ledger links to it. Raised as #773 (one commit, `427ed7fb2`), on his word. The decision's
+    since the ledger links to it. Raised on his word as #773 (squash `527cceb91`, MERGED 2026-12-25). The decision's
     fact is [[ask-person-engine-asks-gateways-deliver]]. ADR-0039's extensions stay in
     the packs until step 9, which waits for the drive of the Inbox page (R16). The Rust repository's
     texts that call the proposal open are not changed yet.
