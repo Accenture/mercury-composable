@@ -270,7 +270,7 @@
   cross-application lineage, 0 export failures). Lesson: the LLM provider, not the pipeline, decided which calls succeeded —
   probe and pin the model per drive. Eric's Dynatrace review then found the trees broken at the root; the fix is
   [[connected-edge-spans]].
-  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-25 | uses: 66 | tier: active | origin: 2026-09-16-193203 -->
+  <!-- id: otel-optional-service-and-negative-control | created: 2026-09-16 | last_used: 2026-12-25 | uses: 67 | tier: active | origin: 2026-09-16-193203 -->
 
 - **Every edge case has edge cases — clean knowledge design beats engine coverage, and avoiding
   over-engineering is a PRODUCT-OWNER responsibility (Eric, 2026-09-18).** When a graph composition
@@ -386,7 +386,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-25 | uses: 14 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-25 | uses: 15 | tier: active | origin: 2026-12-06-171610 -->
 
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
@@ -478,7 +478,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 189 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 190 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -505,7 +505,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 132 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 133 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -664,7 +664,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-25 | uses: 72 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-25 | uses: 73 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -865,7 +865,7 @@
   made in both repositories, whose files are equal; a change to the site's navigation is looked at in a browser
   on the served site (`mkdocs serve` from the uv environment), on the page itself and on a page reached from it,
   and the built site is read page by page with the build without the change as the control.
-  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-18 | uses: 1 | tier: archive-candidate | origin: 2026-12-18-182808 -->
+  <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-25 | uses: 2 | tier: active | origin: 2026-12-18-182808 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 
@@ -930,6 +930,9 @@
   an auto-pilot agent and a person screen together; one vector file of 33 cases holds both engines; raised
   as #770 (squash `01784d242`) and mercury #473 (merge `88c8c062`), both MERGED 2026-12-25, which completes
   step 6.
+  Step 7, the live drive: run on 2026-12-25 on the four combinations of an engine with its Simple inbox and
+  a pack's Inbox dashboard, and then on the example's two assistants with a model through each pack's LLM
+  helper; every scenario held, and its record is raised as #772.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -945,7 +948,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 63 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 64 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;

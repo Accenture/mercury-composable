@@ -193,9 +193,26 @@
     seconds. **Written up on his word ("Write it up"):** the spec's build note as #771 (squash `563331074`),
     and the Rust gateway's README with its CHANGELOG item as mercury #474 (Increment 257, merge `f5ed7bec`),
     both MERGED 2026-12-25.
-  - **Left:** steps 7 to 9 of the spec's section 23, each on the maintainer's word;
+  - **Step 7, the live drive (2026-12-25; the maintainer: "Start step 7").** Both engines, each as its
+    Playground example with its Simple inbox, and the Inbox dashboard of both packs on one broker with its
+    topics created first, the controls before the drive. Nine steps and 131 checks in each of the four
+    combinations held: a reply through each gateway, two replies at the same moment (one stands, the other
+    409), refused replies (400, 401, 403), an expired token (410 while the run waits, 409 once nothing
+    waits), a gateway that is down and catches up in about five seconds, a scripted agent and a person who
+    hand a question over, an ask node in an iteration (400, nothing published), and no token, id or answer
+    text in any log. Then, on his word ("Drive them first"), the two assistants on a model through each
+    pack's LLM helper, the model pinned by a probe: four steps and 75 checks in each combination held - a
+    Yes runs the refund that `order-assistant-next` asks a supervisor for, a No refuses it, an agent's Yes
+    is refused with 403, and the option that an owner or the agent picks is the result of
+    `plan-assistant-next`'s call. The checks that failed were the driver's own and are in the report. The
+    record is `docs/test-reports/ask-person-protocol-live-drive.md`, raised as #772 with the register's
+    paragraph, the spec's build note and the CHANGELOG item. **For a later drive:** a check on a race names
+    that one reply stands and not which; a check with a model is a fact of structure, and the model is
+    pinned by a probe; an order's refund is issued once in a run of the example.
+  - **Left:** the decision of RFC-0022, which is the maintainer's and follows the drive's record; steps 8
+    and 9 of the spec's section 23, each on his word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 12 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 13 | tier: working | origin: 2026-12-22-194741 -->
