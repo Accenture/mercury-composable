@@ -4970,6 +4970,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#simpleinboxcommenttopic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        simple.inbox.comment.topic
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7890,6 +7901,17 @@
     <span class="md-ellipsis">
       
         simple.inbox.folder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#simpleinboxcommenttopic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        simple.inbox.comment.topic
       
     </span>
   </a>
@@ -11498,9 +11520,10 @@ application adds as a dependency of its own. An installation without Kafka names
 contract.</p>
 <h2 id="simple-inbox">Simple inbox (<code>simple-inbox</code> sample gateway)<a class="headerlink" href="#simple-inbox" title="Permanent link">&para;</a></h2>
 <p>The Simple inbox is a sample gateway of the ask-a-person protocol (ADR-0043): an application of
-the <code>extensions</code> folder that writes each question of the question topic as a Markdown file of <code>curl</code> commands
-and marks it when the answer arrives. Its topics, its consumer group and its dead-letter topic are in its
-<code>kafka-flow-adapter.yaml</code>. The module's <code>README.md</code> is its reference.</p>
+the <code>extensions</code> folder that writes each question of the question topic as a Markdown file of <code>curl</code> commands,
+marks it when the answer arrives, and publishes the comments that a person or an agent writes into a file. Its
+topics, its consumer group and its dead-letter topic are in its <code>kafka-flow-adapter.yaml</code>. The module's
+<code>README.md</code> is its reference.</p>
 <h3 id="simpleinboxfolder"><code>simple.inbox.folder</code><a class="headerlink" href="#simpleinboxfolder" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11518,6 +11541,24 @@ and marks it when the answer arrives. Its topics, its consumer group and its dea
 </table>
 <p>Where the files go. The folder is created when it is not there. A question's file holds its resume token, so
 whoever can read the folder can answer: give it to the person and the agent who screen it, and to nobody else.</p>
+<h3 id="simpleinboxcommenttopic"><code>simple.inbox.comment.topic</code><a class="headerlink" href="#simpleinboxcommenttopic" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code> (topic)</td>
+<td><code>${ASK_TOPIC_NOTIFY:notify-person}</code></td>
+</tr>
+</tbody>
+</table>
+<p>Where a comment goes. A person or an agent writes a comment as a line of a question's file, and the application
+publishes it to this topic, so that the other gateways show it. The default is the notify topic that the
+application reads. An installation with several notify topics names the one that every gateway reads.</p>
 <hr />
 <h2 id="serialization-content-types">Serialization &amp; Content Types<a class="headerlink" href="#serialization-content-types" title="Permanent link">&para;</a></h2>
 <h3 id="customcontenttypes"><code>custom.content.types</code><a class="headerlink" href="#customcontenttypes" title="Permanent link">&para;</a></h3>
