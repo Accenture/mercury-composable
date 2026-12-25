@@ -10,8 +10,8 @@
   publishes a question with the resume link to a topic, `ask.answer` verifies a reply on the graph's own endpoint and
   publishes the answer to a second topic, `notify.person` publishes a notification. One message format,
   `ask-person/1`. Gateways read both topics under their own consumer groups: the Inbox dashboard in the packs, with
-  a new `inbox` table and an API, and the Simple inbox, an example in Java and Rust that writes Markdown files of
-  `curl` commands. The packs gain a `minimalist-kafka` extension. On acceptance it supersedes ADR-0039.
+  a new `inbox` table and an API, and the Simple inbox, a sample gateway among the extensions of Java and Rust
+  (R19; the spec first had it as an example) that writes Markdown files of `curl` commands. The packs gain a `minimalist-kafka` extension. On acceptance it supersedes ADR-0039.
   - **Ruled on 2026-12-22 (the maintainer, the spec's section 18):** a signed token that the engine verifies;
     `ask.person` as a function; the inbox store as a new table in the same PostgreSQL store; a `minimalist-kafka`
     extension in the packs; the UI's modules built into one bundle, modular as the field's template; a gateway is
@@ -154,9 +154,30 @@
     his word ("please update RFC-0022 status and the 2 READMEs of the playground example") the same pull
     request brings the register's entry of RFC-0022 up to date and makes the two READMEs of the Playground
     example say that the Rust port ships the three graphs. **With this merge step 5 is complete.**
-  - **Left:** steps 6 to 9 of the spec's section 23, each on the maintainer's word;
+  - **Step 6, the Simple inbox (2026-12-25, on the maintainer's word: "Start step 6"):** built in both
+    engines as `extensions/simple-inbox` - an application on `minimalist-kafka` that keeps no store, writes a
+    question as a Markdown file with one `curl` command for each way to answer it, marks the file when the
+    answer message arrives and when the expiry has passed, and opens no port. **He repositioned it while it
+    was built (R19): "let's reposition the simple-inbox as a sample gateway and relocate it in the extension
+    folder"** - a working utility for an auto-pilot agent and a person who screen an inbox together, and the
+    sample for a gateway of one's own; in Java that brought the license statements and the package
+    `org.platformlambda.simpleinbox`. One vector file, written by
+    `scripts/generate-simple-inbox-vectors.py`, holds both: 33 cases, each a run in an empty folder. The
+    Rust port passed the first 31 on its first run and still settled three points that became rules of the
+    file - which text is blank (the 24 characters that the packs' dashboard takes off), when a details text
+    is shown, the order of keys and headers (UTF-16 code units). The token is in the file on purpose, and
+    the README says who gets the folder. Decided without a ruling, in the spec's section 19: the first
+    answer to arrive stands, where the dashboard keeps the earlier by time; an application and not a
+    library; the Rust crate not published. Raised on his word ("Open both PRs") as #770 and mercury #473
+    (Increment 256). Not run: the final code on a broker - the Java run was before the move, the Rust run
+    before the two added rules.
+  - **For the live drive (the maintainer, 2026-12-25: "let's investigate during the live drive after code
+    complete"):** the Rust gateway's first question and first answer reached it about three seconds after
+    they were published, a tenth of that after its restart, and the Java gateway's in under a tenth of a
+    second.
+  - **Left:** steps 7 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 11 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 12 | tier: working | origin: 2026-12-22-194741 -->
