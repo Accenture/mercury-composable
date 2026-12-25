@@ -928,7 +928,8 @@
   Step 6, the Simple inbox: built in both engines as `extensions/simple-inbox` and, on the maintainer's word
   of 2026-12-25, a sample gateway among the extensions and not an example (the spec's R19) - the inbox that
   an auto-pilot agent and a person screen together; one vector file of 33 cases holds both engines; raised
-  as #770 and mercury #473 (merge `88c8c062`, MERGED 2026-12-25).
+  as #770 (squash `01784d242`) and mercury #473 (merge `88c8c062`), both MERGED 2026-12-25, which completes
+  step 6.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

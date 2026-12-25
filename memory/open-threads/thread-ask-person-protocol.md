@@ -168,8 +168,9 @@
     is shown, the order of keys and headers (UTF-16 code units). The token is in the file on purpose, and
     the README says who gets the folder. Decided without a ruling, in the spec's section 19: the first
     answer to arrive stands, where the dashboard keeps the earlier by time; an application and not a
-    library; the Rust crate not published. Raised on his word ("Open both PRs") as #770 and mercury #473
-    (Increment 256; merge `88c8c062`, MERGED 2026-12-25, every check passed). Not run: the final code on a broker - the Java run was before the move, the Rust run
+    library; the Rust crate not published. Raised on his word ("Open both PRs") as #770 (squash `01784d242`,
+    MERGED 2026-12-25, its checks passed in CI) and mercury #473 (Increment 256; merge `88c8c062`, MERGED
+    2026-12-25, every check passed). **With these merges step 6 is complete.** Not run: the final code on a broker - the Java run was before the move, the Rust run
     before the two added rules.
   - **The first delivery, measured (2026-12-25).** In the step's run the Rust gateway's first question and
     first answer reached it 3.2 and 3.1 seconds after they were published, the Java gateway's in under a
