@@ -169,7 +169,7 @@
     the README says who gets the folder. Decided without a ruling, in the spec's section 19: the first
     answer to arrive stands, where the dashboard keeps the earlier by time; an application and not a
     library; the Rust crate not published. Raised on his word ("Open both PRs") as #770 and mercury #473
-    (Increment 256). Not run: the final code on a broker - the Java run was before the move, the Rust run
+    (Increment 256; merge `88c8c062`, MERGED 2026-12-25, every check passed). Not run: the final code on a broker - the Java run was before the move, the Rust run
     before the two added rules.
   - **For the live drive (the maintainer, 2026-12-25: "let's investigate during the live drive after code
     complete"):** the Rust gateway's first question and first answer reached it about three seconds after
