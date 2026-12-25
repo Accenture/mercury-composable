@@ -55,8 +55,8 @@ extensions/                ← optional add-ons: reactive-postgres (R2DBC), open
                              distributed-cache, sync-over-async, minigraph-state-redis (graph suspend/resume
                              store), minigraph-deploy-redis (the hot-deployed graph sets held in Redis,
                              RFC-0021), agent-loop (`llm.run`, ADR-0033), ask-person (`ask.person`, `ask.answer`,
-                             `notify.person`: the engine side of RFC-0022, open), simple-inbox (a sample gateway
-                             of RFC-0022's protocol, an application: a question becomes a Markdown file of
+                             `notify.person`: the engine side of the ask-a-person protocol, ADR-0043), simple-inbox (a
+                             sample gateway of that protocol, an application: a question becomes a Markdown file of
                              `curl` commands), log-masking (the elective log filter, ADR-0040); api-playground
                              is a standalone app outside the reactor
 connectors/                ← Kafka pub/sub adapters + presence/service monitoring

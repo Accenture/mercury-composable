@@ -1,6 +1,9 @@
 # Ask a person — an agent's question or approval delivered to a person over an occasionally connected channel, answered through a return link that resumes the graph — design spec
 
-**Status:** ACCEPTED - promoted to [ADR-0039](../docs/arch-decisions/ADR.md#adr-0039) on 2026-12-06 (the maintainer),
+**Status:** SUPERSEDED - [ADR-0039](../docs/arch-decisions/ARCHIVE.md#adr-0039), to which this spec was promoted, was
+superseded on 2026-12-25 by [ADR-0043](../docs/arch-decisions/ADR.md#adr-0043), whose design record is
+[`ask-a-person-protocol.md`](./ask-a-person-protocol.md). ACCEPTED and promoted to ADR-0039 on 2026-12-06 (the
+maintainer),
 after the build of steps 1 to 5 and 8 to 11 in both packs, the two live drives and the release with 4.12.31; this spec
 stays as the design record. Step 6 (section 12, the chat, mail and topic examples) was not built and is no part of the
 decision. Round 4 was drafted 2026-11-20 (Claude Code for Eric); steps 1-5 of the build plan were built and driven on

@@ -1,12 +1,15 @@
 # Ask a person, the protocol - the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record - design spec
 
-**Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
-note and architecture diagram of that day, and from his rulings on the eight points that the study of the note
-raised. Round 2, 2026-12-23, records his review of round 1: his answers to its eight questions and one instruction
-(section 18). The build of section 23 is under way, and section 24 has the notes of each step that is built.
+**Status:** ACCEPTED - promoted to [ADR-0043](../docs/arch-decisions/ADR.md#adr-0043) on 2026-12-25 (the maintainer),
+after the live drive of section 23's step 7; this spec stays as the design record. Round 1 was written on
+2026-12-22 (Claude Code for the maintainer) from the maintainer's design note and architecture diagram of that
+day, and from his rulings on the eight points that the study of the note raised. Round 2, 2026-12-23, records his
+review of round 1: his answers to its eight questions and one instruction (section 18). Steps 1 to 7 of section
+23 are built, and section 24 has the notes of each. Steps 8 and 9, the `comment` type and the retirement of
+ADR-0039's extensions, are not built and are no part of the decision.
 Raised as RFC-0022 in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (Track 2, the graph as AI SDLC).
-**Supersedes on acceptance:** [ADR-0039](../docs/arch-decisions/ADR.md#adr-0039) (raised as RFC-0014; its design
+**Supersedes:** [ADR-0039](../docs/arch-decisions/ARCHIVE.md#adr-0039) (raised as RFC-0014; its design
 record is [`ask-a-person-channel.md`](./ask-a-person-channel.md)). That design was built in both language packs,
 released with 4.12.31 and used; this paper streamlines and standardizes it.
 **Stands:** ADR-0033 (the loop, its approval block and the ask row), ADR-0036 (the tools) and the published
@@ -268,7 +271,7 @@ flowchart LR
   that the pack's reply page read the wait with; the Event-over-HTTP entry for `person.ask`; and the second ask
   after a failure of the loop (section 24).
 - The exact statements of each node were settled in the build with the Playground's graphs and their tests, as
-  ADR-0039's were (section 24, and the draft guide `docs/guides/ask-a-person-protocol.md`).
+  ADR-0039's were (section 24, and the guide `docs/guides/ask-a-person-protocol.md`).
 
 ## 8. Configuration of the extension
 
@@ -922,7 +925,7 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
    together: a question answered through each, two replies to one question, an expired token, a refused reply, a
    gateway that is down and catches up, an auto-pilot hand-over, and an ask node under `for_each` and in a subgraph
    iteration, each refused before a question is published. Its record is a test report; the promotion of RFC-0022
-   follows the drive.
+   follows the drive. Done on 2026-12-25, and RFC-0022 was promoted to ADR-0043 the same day.
 8. **The comment type** (9.7), in the dashboard and the Simple inbox, with the schema version for the comments of
    other gateways.
 9. **The retirement** of ADR-0039's extensions after this drive and the UI's (R16), the guides, and the release's
@@ -1244,3 +1247,6 @@ the plan held in each. What the drive adds to the sections above:
 - **Not driven:** a real agent with a knowledge base, the dashboard's `oauth2` sign-in, more than one instance
   of a piece, a store or a broker that goes away during a question, a broker with TLS or SASL, and of the
   assistants a question that expires and a run in which the model asks twice. The report lists them.
+- **Promoted.** On this record the maintainer accepted the proposal the same day ("promote RFC-0022 as ADR since
+  live drive is successful"): ADR-0043, which supersedes ADR-0039. The ADR declares what the drive did not
+  cover as no part of the decision. ADR-0039's extensions stay in the packs until step 9.

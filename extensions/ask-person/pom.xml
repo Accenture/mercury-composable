@@ -10,10 +10,10 @@
 
     <name>Ask a person (ask.person, ask.answer, notify.person)</name>
     <description>
-        The engine side of RFC-0022: ask.person builds a question, issues a signed resume token and publishes
-        the question to a topic through a publish route; ask.answer verifies a reply on the graph's own endpoint
-        and publishes the answer; notify.person publishes a notification. Opt-in: adding the jar registers the
-        three routes. It links no Kafka client - the publisher is a route name.
+        The engine side of the ask-a-person protocol (ADR-0043): ask.person builds a question, issues a signed
+        resume token and publishes the question to a topic through a publish route; ask.answer verifies a reply
+        on the graph's own endpoint and publishes the answer; notify.person publishes a notification. Opt-in:
+        adding the jar registers the three routes. It links no Kafka client - the publisher is a route name.
     </description>
     <url>https://accenture.github.io/mercury-composable/</url>
 

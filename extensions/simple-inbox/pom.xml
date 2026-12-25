@@ -9,10 +9,11 @@
     <version>4.12.33</version>
     <name>Simple inbox (a sample gateway of the ask-a-person protocol)</name>
     <description>
-        A sample gateway of RFC-0022 that keeps no store: an application on minimalist-kafka that reads the
-        question topic and the notify topic and writes a folder of Markdown files - a question as a file of curl
-        commands that send the reply to the resume link, an answer as a mark on that file, a notification as a
-        file of its own. It is the inbox that an auto-pilot AI agent and a person screen together.
+        A sample gateway of the ask-a-person protocol (ADR-0043) that keeps no store: an application on
+        minimalist-kafka that reads the question topic and the notify topic and writes a folder of Markdown
+        files - a question as a file of curl commands that send the reply to the resume link, an answer as a
+        mark on that file, a notification as a file of its own. It is the inbox that an auto-pilot AI agent and
+        a person screen together.
     </description>
     <url>https://accenture.github.io/mercury-composable/</url>
 

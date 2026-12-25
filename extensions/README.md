@@ -65,9 +65,21 @@ credentials or of personal data.
 See the [Log Masking guide](https://accenture.github.io/mercury-composable/guides/log-masking/) and the module's
 own `README.md`.
 
+## Ask a person (`ask.person`, `ask.answer`, `notify.person`)
+
+The engine side of the ask-a-person protocol (ADR-0043): a graph that must wait for a person publishes one
+question in one standard format to a Kafka topic, with a signed resume link, and suspends. `ask.person` builds the
+question and issues the token, `ask.answer` verifies a reply on the graph's own endpoint and publishes the answer,
+and `notify.person` publishes a notification that asks for nothing. Adding the jar registers the three routes, each
+reached from a graph with `graph.task`. The module links no Kafka client: it publishes through the route that
+`ask.publish.route` names, by default `simple.kafka.notification` of `system/minimalist-kafka`.
+
+See the module's own `README.md` and the guide
+[Ask a Person on a Topic](https://accenture.github.io/mercury-composable/guides/ask-a-person-protocol/).
+
 ## Simple inbox (a sample gateway of the ask-a-person protocol)
 
-A gateway of RFC-0022, which is open, that keeps no store: an application on `system/minimalist-kafka` that
+A gateway of the ask-a-person protocol (ADR-0043) that keeps no store: an application on `system/minimalist-kafka` that
 reads the question topic and the notify topic and writes a folder of Markdown files. A question becomes a file
 with one `curl` command for each way to answer it, the answer message marks that file, and a notification
 becomes a file of its own. It is the inbox that an auto-pilot AI agent and a person screen together, and the
@@ -75,7 +87,7 @@ sample to start from for a gateway of your own. Unlike the libraries of this fol
 dependency: `java -jar extensions/simple-inbox/target/simple-inbox-<version>.jar`. The engine side of the
 protocol is the `ask-person` module.
 
-See the module's own `README.md` and the draft guide
+See the module's own `README.md` and the guide
 [Ask a Person on a Topic](https://accenture.github.io/mercury-composable/guides/ask-a-person-protocol/).
 
 ## API playground
