@@ -142,8 +142,9 @@
     shared settings cases showed the Python driver's names; and the feed read the rows and the comments after
     a cursor on two snapshots, so a change could be lost for a reader. Each is fixed with its control, and the
     read is one transaction with a repeatable-read snapshot in both packs. Raised on his word ("Open both
-    PRs"): the fix as mercury-python #124 and the twin as mercury-nodejs #178, both open; they go together,
-    since the twin pins the digest of the fixed vector file. Left of the step here: the published pages of the
+    PRs"): the fix as mercury-python #124 (merge `268dc5c`) and the twin as mercury-nodejs #178 (merge
+    `4b97c88`), both MERGED 2026-12-25 with their tests passed in CI; the twin pins the digest of the fixed
+    vector file, which the two packs' `main` now hold. Left of the step here: the published pages of the
     store contract - which says that the two kinds of change are read as of one instant - and of the API,
     with the spec's build notes.
   - **Left:** the rest of step 5 and steps 6 to 9 of the spec's section 23, each on the maintainer's word;

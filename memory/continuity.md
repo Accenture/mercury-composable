@@ -921,9 +921,9 @@
   mercury-nodejs #177 (merge `e98b078`), both MERGED 2026-12-24; the Rust engine's probe of an application that
   only produces has it since mercury #472 (merge `d5391c47`, MERGED 2026-12-24). Step 5, the Inbox dashboard's
   backend: the Python half is on the pack's `main` (mercury-python #123, merge `9879145`, MERGED 2026-12-24);
-  the Node.js twin is raised as mercury-nodejs #178 (2026-12-25, open), and its port found three defects in the
-  merged Python backend, fixed in mercury-python #124 (open) - the two go together; the published pages of the
-  store contract and API follow.
+  the Node.js twin is on its `main` (mercury-nodejs #178, merge `4b97c88`, MERGED 2026-12-25), and its port
+  found three defects in the merged Python backend, fixed in mercury-python #124 (merge `268dc5c`, MERGED the
+  same day); the published pages of the store contract and API follow.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
