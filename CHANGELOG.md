@@ -218,6 +218,35 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    none. READ, for an application copied from the example: it carries two more dependencies, and
    `commons-codec.version` beside them.
 
+8. **`simple-inbox`, a new module of the extensions folder: the Simple inbox, a sample gateway of the
+   ask-a-person protocol - the sixth step of RFC-0022's build.** An application on `minimalist-kafka` that keeps
+   no store: its flow adapter binds the question topic and the notify topic, under the consumer group
+   `simple-inbox`, to the function `simple.inbox.intake`, which writes a folder of Markdown files
+   (`simple.inbox.folder`, by default `/tmp/questions/inbox`). A question becomes a file named by the message's
+   local time and the graph, with one `curl` command for each way to answer it - yes and no, each option, a text
+   to fill in, or one command with a placeholder for each item of a question of several. The answer message
+   marks the file's state line and adds who answered and when, whichever gateway collected the answer; a
+   notification becomes a file of its own; a timer marks an open question whose expiry has passed. It is the
+   inbox that an auto-pilot AI agent and a person screen together, and the sample to start from for a gateway
+   of one's own; on the maintainer's word it is a module of the extensions folder and not an example, which the
+   design spec records as R19. A message cannot write a command that runs anything but the reply: every word is
+   quoted for the shell, and a resume link that would not fit on a line of the command is refused. It refuses
+   what the Inbox dashboard refuses, with status 400, and the flow adapter retries a refusal and writes it to
+   the dead-letter topic `simple-inbox-dlq`. Its log names a message's type, outcome and file and never holds
+   the message. `simple-inbox-vectors.json` states what the folder holds after a run of messages, sweeps,
+   restarts and a person's own changes - 33 cases, written by `scripts/generate-simple-inbox-vectors.py`, an
+   implementation of its own, and held byte for byte by the Rust port's twin; the module passed the 31 cases
+   of the file as first written on its first run, four planted drifts each failed their case, and two cases
+   that the Rust port's build added failed in both engines until each took the rule. Run on a local broker
+   with the Playground
+   example: a question's file, the file's own command answered 200, the file marked from the answer message,
+   the notification's file, the same command again answered 409, no token in a log, a question asked while the
+   gateway was down written after its start, and two refused messages on the dead-letter topic. The draft guide
+   gains *The Simple inbox*, with the rules of an agent that screens; the configuration reference gains
+   `simple.inbox.folder`. **Upgrade note:** none - a new module that nothing depends on. READ: a question's
+   file holds its resume token, so whoever can read the folder can answer; the folder is given to the person
+   and the agent who screen it.
+
 ### Changed
 
 1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired

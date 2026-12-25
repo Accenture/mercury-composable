@@ -255,7 +255,7 @@ with no fixed version that the installer works with: "find an alternative for ta
 measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
 share are unchanged.
 
-**The build, to 2026-12-25 (the spec's sections 23 and 24).** Five of the nine steps of the build plan are built,
+**The build, to 2026-12-25 (the spec's sections 23 and 24).** Six of the nine steps of the build plan are built,
 nothing of them is released, and the proposal stays Open until its live drive, the seventh step. The contract's
 vector file and the extension `ask-person` are in both engines, with `x-iteration-index` in the graph context of
 `graph.task` and three reference graphs in each engine's Playground example, beside the shipped ones. The packs'
@@ -263,8 +263,11 @@ vector file and the extension `ask-person` are in both engines, with `x-iteratio
 from one vector file that the two packs share. The dashboard's two contracts are published, the
 [Inbox Store Contract](../guides/inbox-store-contract.md) and the
 [Inbox Dashboard API](../guides/inbox-dashboard-api.md), and the draft guide is
-[Ask a Person on a Topic](../guides/ask-a-person-protocol.md). Not built: the Simple inbox, the Inbox page of
-RFC-0024, the live drive, the `comment` type and the retirement of ADR-0039's extensions.
+[Ask a Person on a Topic](../guides/ask-a-person-protocol.md). The Simple inbox, a sample gateway that writes
+each question as a file of commands, is a module among the extensions of both engines, each from one vector
+file that the two share.
+Not built: the Inbox page of RFC-0024, the live drive, the `comment` type and the retirement of ADR-0039's
+extensions.
 
 **Resolution.**
 

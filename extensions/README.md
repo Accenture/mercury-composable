@@ -65,6 +65,19 @@ credentials or of personal data.
 See the [Log Masking guide](https://accenture.github.io/mercury-composable/guides/log-masking/) and the module's
 own `README.md`.
 
+## Simple inbox (a sample gateway of the ask-a-person protocol)
+
+A gateway of RFC-0022, which is open, that keeps no store: an application on `system/minimalist-kafka` that
+reads the question topic and the notify topic and writes a folder of Markdown files. A question becomes a file
+with one `curl` command for each way to answer it, the answer message marks that file, and a notification
+becomes a file of its own. It is the inbox that an auto-pilot AI agent and a person screen together, and the
+sample to start from for a gateway of your own. Unlike the libraries of this folder it is run, not added as a
+dependency: `java -jar extensions/simple-inbox/target/simple-inbox-<version>.jar`. The engine side of the
+protocol is the `ask-person` module.
+
+See the module's own `README.md` and the draft guide
+[Ask a Person on a Topic](https://accenture.github.io/mercury-composable/guides/ask-a-person-protocol/).
+
 ## API playground
 
 The API playground is an example application to deploy multiple OpenAPI 3.0 yaml files to test
