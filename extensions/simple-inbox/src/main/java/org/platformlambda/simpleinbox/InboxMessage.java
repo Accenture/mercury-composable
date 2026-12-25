@@ -29,9 +29,10 @@ import java.util.regex.Pattern;
 /**
  * A message of the two topics as this gateway reads it (RFC-0022 sections 9 and 10). The engine's
  * {@link MessageCheck} says whether a consumer accepts, ignores or refuses a message; this class then checks what
- * a page needs - an id that can be found again, times that can be read, items that have a command, and a resume
- * link whose parts fit on the lines of a command. A refusal is status 400 with a reason that names the field and
- * never its value, except an item's id and kind, which the engine's own refusals name too.
+ * a page needs - an id that can be found again, times that can be read, items that have a command, a resume
+ * link whose parts fit on the lines of a command, and a comment that names its question and says something. A
+ * refusal is status 400 with a reason that names the field and never its value, except an item's id and kind,
+ * which the engine's own refusals name too.
  */
 final class InboxMessage {
     static final String ID = "id";
@@ -75,7 +76,8 @@ final class InboxMessage {
 
     /**
      * @param body what the flow adapter hands over: a map for a JSON object, anything else otherwise
-     * @return the message's type - a question, an answer or a notification - or null for a message to ignore
+     * @return the message's type - a question, an answer, a notification or a comment - or null for a message
+     *         to ignore
      * @throws AppException 400 for a message that this gateway cannot write
      */
     static String read(Object body) throws AppException {
@@ -100,6 +102,7 @@ final class InboxMessage {
         switch (type) {
             case MessageCheck.QUESTION -> question(message);
             case MessageCheck.ANSWER -> answer(message);
+            case MessageCheck.COMMENT -> comment(message);
             default -> notification(message);
         }
         return type;
@@ -183,6 +186,18 @@ final class InboxMessage {
         }
         if (!(message.get(ANSWERED_BY) instanceof Map<?, ?>)) {
             throw bad("answered_by must be a map");
+        }
+    }
+
+    /** A comment names its question and says something; who wrote it is read as an answer's statement is. */
+    private static void comment(Map<String, Object> message) throws AppException {
+        hex32(message, QUESTION_ID);
+        said(message, InboxComment.TEXT);
+        if (!(message.get(InboxComment.BY) instanceof Map<?, ?>)) {
+            throw bad("by must be a map");
+        }
+        if (message.get(InboxComment.REFER_TO) != null) {
+            said(message, InboxComment.REFER_TO);
         }
     }
 

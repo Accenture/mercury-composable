@@ -5,8 +5,9 @@ after the live drive of section 23's step 7; this spec stays as the design recor
 2026-12-22 (Claude Code for the maintainer) from the maintainer's design note and architecture diagram of that
 day, and from his rulings on the eight points that the study of the note raised. Round 2, 2026-12-23, records his
 review of round 1: his answers to its eight questions and one instruction (section 18). Steps 1 to 7 of section
-23 are built, and section 24 has the notes of each. Steps 8 and 9, the `comment` type and the retirement of
-ADR-0039's extensions, are not built and are no part of the decision.
+23 are built, and section 24 has the notes of each. Step 8, the `comment` type, is being built: its contract and
+the Simple inbox of both engines first (section 24). Step 9, the retirement of ADR-0039's extensions, is not
+built. Neither step is part of the decision.
 Raised as RFC-0022 in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (Track 2, the graph as AI SDLC).
 **Supersedes:** [ADR-0039](../docs/arch-decisions/ARCHIVE.md#adr-0039) (raised as RFC-0014; its design
@@ -295,21 +296,21 @@ contract, and the tests bind a recorder.
 
 ## 9. The standardized format
 
-One JSON object in UTF-8 for each Kafka record. Three types: `question` on the question topic, `answer` and
-`notification` on the notify topic. A fourth, `comment`, is reserved (9.7). Field names are in snake case, as the
-event of ADR-0039 was.
+One JSON object in UTF-8 for each Kafka record. Four types: `question` on the question topic, and `answer`,
+`notification` and `comment` on the notify topic. The engine publishes the first three, and a gateway the fourth
+(9.7). Field names are in snake case, as the event of ADR-0039 was.
 
 ### 9.1 The fields every message has
 
 | Field | Meaning |
 | --- | --- |
 | `spec` | `ask-person/1`: the format and its major version. A consumer ignores a field it does not know, ignores a message whose `type` it does not know, and refuses a major version it does not know |
-| `type` | `question`, `answer` or `notification`; `comment` is reserved (9.7) |
+| `type` | `question`, `answer`, `notification` or `comment` (9.7) |
 | `id` | the message's own id, 32 hexadecimal characters. A redelivery repeats it |
-| `time` | when the engine built it, UTC, ISO 8601 with milliseconds |
+| `time` | when the engine built it, UTC, ISO 8601 with milliseconds; a comment's is its gateway's (9.7) |
 | `graph_id` | the graph, or a flow's id |
 | `correlation_id` | the transaction; it joins the transcript tables of ADR-0035 |
-| `node` | the node that asked, answered or notified |
+| `node` | the node that asked, answered or notified; a comment has none |
 | `turn` | optional: the loop's turn or a flow's stage |
 
 ### 9.2 A question
@@ -420,19 +421,45 @@ Calls of the same turn that do not wait go into the question's `context`. A dete
 - **The content is the installation's data.** A question's text, an answer's free text and `answered_by.id` may be
   personal data. The engine does not redact them.
 
-### 9.7 A comment, reserved
+### 9.7 A comment
 
 Ruled on 2026-12-23 (R12): a comment travels. A hand-over from the auto-pilot agent is a comment in a file on one
-machine, and a product owner works in the dashboard. The format reserves a fourth type, `comment`, which a gateway -
-not the engine - publishes to the question's notify topic, so that a comment or a hand-over written in one gateway
-shows in the others. The Inbox dashboard records every one of them, which serves the audit.
+machine, and a product owner works in the dashboard. The fourth type, `comment`, is what a gateway - not the engine -
+publishes to the notify topic, so that a comment or a hand-over written in one gateway shows in the others. The
+Inbox dashboard records every one of them, which serves the audit. It is built as step 8 (section 24).
 
-- **It is built after the first live drive.** Until then a comment stays where it was written. A consumer of
-  version 1 ignores a type it does not know (9.1), so the type arrives without a new major version.
-- **Its shape, settled when it is built:** the fields of 9.1, with `time` as the gateway's own and without `node`;
-  the `question_id`; the `text`; `by`, in the shape of `answered_by`; and an optional `refer_to`, the person or the
-  agent asked to follow up.
-- **A comment answers nothing.** It carries no token, and the engine does not read it.
+```json
+{
+  "spec": "ask-person/1", "type": "comment",
+  "id": "4761e644610803344902f17589bb63b9", "time": "2026-12-22T07:41:00.000Z",
+  "graph_id": "contract-review", "correlation_id": "contract101",
+  "question_id": "7f3a9c2e5b1d4f60a8c3e7d2b9f41a06",
+  "text": "@human the knowledge base holds no earlier decision on a liability limit",
+  "by": {"kind": "ai", "id": "autopilot", "via": "simple-inbox"},
+  "refer_to": "human"
+}
+```
+
+- **Its fields.** The fields of 9.1 without `node`, and with `time` as the gateway's own: when the comment was
+  written. `question_id`, `text` and `by` are required. `by` has the shape of an answer's `answered_by`: who wrote
+  the comment, of which kind, and through which gateway. `refer_to` is optional: the name of whoever is asked to
+  follow up - a person's id, an agent's name, or `human` or `ai` for a hand-over that names nobody.
+- **The flow** (the maintainer, 2026-12-25; section 18). A person or an agent writes a comment in a gateway, and
+  that gateway publishes it. Any other trusted application that is authenticated to Kafka may publish one. Every
+  gateway reads the notify topic under its own group, so each receives the comment and adds it to what it holds
+  for the question. The question message is never changed and never published again.
+- **A comment answers nothing.** It carries no token, the engine does not read it, and the graph stays suspended
+  until an answer arrives at the resume link. A comment changes no state, and an answered or an expired question
+  takes one.
+- **Where it goes** (R20). A gateway publishes its comments to the notify topic that its configuration names. A
+  question does not name its notify topic. An installation with several notify topics names, for each gateway,
+  the one that every gateway reads.
+- **A consumer's rules** are those of 9.6: a comment whose `id` it has seen changes nothing, a comment may arrive
+  before its question, and `time` orders what a person reads. The gateway that published a comment receives it
+  too, as it receives every message of the topic, and changes nothing.
+- **The version.** A consumer of version 1 ignores a type it does not know (9.1), so the type arrived without a
+  new major version. A gateway that was built before it shows no comment of another gateway.
+- **The content is the installation's data** (9.6): a comment's text and `by.id` may be personal data.
 
 ---
 
@@ -452,6 +479,8 @@ delivers what it reads to its medium, and sends an answer to the resume link. It
 5. It keeps the token to itself: it is a trusted application, and what it shows to a person or sends to another
    system does not contain the `resume` object, unless that system is itself the place where the answer is sent
    from.
+6. It may take comments. A comment that is written in it is published to the notify topic, and a comment of
+   another gateway is shown with its question (9.7).
 
 Two gateways come with the framework. They may run at the same time, and the first reply wins.
 
@@ -586,9 +615,9 @@ CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id,
   `open` or `pending`, because the dashboard needs it to answer. The intake removes it when the question is answered
   or expired. No call of the API returns it.
 - **Comments are a second table** (R7). In version 1 they are the dashboard's own and are not messages. When the
-  `comment` type is built (9.7), a comment written here is also published, and a comment that arrives from another
-  gateway is saved to the same table under its message id, so that the table holds the comments of every gateway.
-  That change is a schema version of its own.
+  dashboard's half of the `comment` type is built (9.7), a comment written here is also published, and a comment
+  that arrives from another gateway is saved to the same table under its message id, so that the table holds the
+  comments of every gateway. That change is a schema version of its own.
 - **One change sequence.** Every write of a row and every comment takes the next value of `inbox_seq`, in a
   transaction that begins with one advisory lock, so the sequence is in the order of the commits. The rows and the
   comments after a cursor are read on one snapshot. A feed that asks for every change after its cursor misses none.
@@ -621,9 +650,9 @@ The list is paged because an inbox that nobody answers grows to hundreds of mess
 
 A person adds a comment or further context to a question, and may ask another product expert to follow it up (R7).
 The comment is kept with the question, the named person sees the question as assigned to them, and anyone who may
-answer the question may still answer it. In version 1 a comment stays inside the gateway where it was written. A
-comment travels between gateways once the reserved type of 9.7 is built (R12), and the dashboard then records the
-comments of every gateway.
+answer the question may still answer it. In version 1 of the dashboard a comment stays inside it. A comment
+travels between the gateways by the `comment` type of 9.7 (R12): the Simple inbox publishes and reads it, and once
+the dashboard's half is built the dashboard records the comments of every gateway.
 
 ### 12.5 Sign-in
 
@@ -659,8 +688,23 @@ adapter binds both topics, under its own group, to a function that writes Markdo
   again: the state in the file's fourth line and one line below it, and nothing else of the file. **A
   notification** becomes a file of its own, whose name ends in `-notification`. **An expiry** is marked by a sweep
   every 30 seconds. The application never deletes a file.
+- **A comment travels** (9.7). A person or an agent writes a comment as a line of its own below the file's last
+  `## Comments` heading: `- YYYY-MM-DD HH:MM name: text`, in the folder's local time. An agent signs as
+  `name (ai)`, and a line without a kind is a person's. A text that begins with `@` and a name asks that one to
+  follow up, and the name is the comment's `refer_to`: `@ai` and `@human` hand the question over (section 14).
+  The sweep reads the comments of every open question and publishes the ones it has not published, to the topic
+  of `simple.inbox.comment.topic`, which is the notify topic unless it is set.
+- **A comment's id is computed** from the question's id and the line's parts - the time as written, the name, the
+  kind and the text: the first 32 hexadecimal characters of their SHA-256. The file is therefore all that the
+  inbox needs. The same line is the same comment after a restart, when the comments of the open questions are
+  published again and a consumer that has seen them changes nothing. A line that is changed is another comment.
+- **A comment of another gateway becomes a line** of its question's file:
+  `- YYYY-MM-DD HH:MM [gateway] name (kind): text`, the text on one line and beginning with `@` and the name of
+  whoever it asks to follow up. A line whose name begins with a bracket is never published, so a comment does
+  not go round. A comment without a file is kept, and written with its question.
 - **What it remembers** lasts until it stops: where each message's file is, read from the folder when it starts,
-  and up to 1,000 answers that arrived before their questions (9.6). The folder is not a record (section 22).
+  up to 1,000 answers and as many comments that arrived before their questions (9.6), and which comments it has
+  published. The folder is not a record (section 22).
 
 ````markdown
 # Clause 14 differs from the template
@@ -683,7 +727,8 @@ curl -s -X POST 'https://graphs.example.com/api/graph/contract-review' -H 'conte
 
 ## Comments
 
-- 2026-12-22 08:41 autopilot: @human the knowledge base holds no earlier decision on a liability limit
+- 2026-12-22 08:41 autopilot (ai): @human the knowledge base holds no earlier decision on a liability limit
+- 2026-12-22 09:10 [inbox-dashboard] jane.doe (human): @ai Legal agreed to the supplier's wording last year
 ````
 
 ## 14. The auto-pilot agent
@@ -699,6 +744,10 @@ take the role, and the Simple inbox is its interface. The rules it follows:
   is missing and hands the question to a person: a comment that begins with `@human`.
 - A person delegates a question to the agent by adding context as a comment that begins with `@ai`, and the agent
   follows up. For a question screened `human` the agent adds what it finds as a comment, and the person answers.
+- It signs its comments as `name (ai)`.
+
+The comments travel (9.7). The agent's hand-over is published for the other gateways, and a comment that a
+person wrote in another gateway for the agent is a line of the file, beginning with `@ai`.
 
 This is the collaboration the design is for: a person and an agent work on the same question, each handing over what
 the other is better placed to answer.
@@ -809,6 +858,18 @@ collaborates with a user to screen the inbox and answer the questions."
 - **R19.** The Simple inbox is a sample gateway and a module of the extensions folder, `extensions/simple-inbox`,
   in both engines.
 
+### The build of step 8, 2026-12-25
+
+Before the comment type was built, the maintainer stated its event flow and asked whether it was right: "a user
+or an AI agent can add a comment to a question in the inbox by publishing the message to the Kafka topic. Then
+the inbox dashboard and all the gateway will get the updated question. The event does not need to invoke a
+suspended graph." It is, with two precisions that 9.7 states: a gateway publishes for the person or the agent,
+and what the other gateways receive is the comment, not a changed question. Two points that no ruling covered
+were put to him as the build's defaults, and he agreed: "I agree with your design".
+
+- **R20.** A gateway publishes its comments to the notify topic that its configuration names, and a question
+  does not name its notify topic. The Simple inbox publishes the comments of its files by its sweep.
+
 ## 19. Defaults set without a ruling
 
 - The function names `ask.person`, `ask.answer` and `notify.person`, and the extension's name.
@@ -832,6 +893,11 @@ collaborates with a user to screen the inbox and answer the questions."
   `YOUR-ID`, `YOUR-TEXT`, `OPTION-VALUE` and `TRUE-OR-FALSE`; the hint under the comments heading; the first answer
   to arrive stands; at most 1,000 answers kept; a sweep every 30 seconds; what the inbox refuses (section 24);
   and, with its place among the extensions, the package `org.platformlambda.simpleinbox` and a jar that runs.
+- Step 8, the comment type: `refer_to` as a name, with `human` and `ai` for a hand-over that names nobody; in the
+  Simple inbox, the form of a comment line and the signature `name (ai)`; the name after the at sign that begins
+  a text as `refer_to`, without the punctuation after it; a comment's id from its line; the line of another
+  gateway's comment, with the gateway in brackets; which files a sweep reads; the key
+  `simple.inbox.comment.topic`; and what a comment is refused for (section 24).
 
 ## 20. The questions of round 1, and their answers
 
@@ -901,7 +967,11 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
   (4.1). A graph that runs two `ask` nodes before one hold publishes two questions and keeps one. Neither the
   function nor the gate sees that shape, and a reply to the other question is told 409. An iteration that reaches a
   graph through a flow is outside the suspension guide's rules already, and its header does not survive the hop.
-- **Who answered is a statement** of the gateway. The engine does not verify it.
+- **A comment in a file.** The Simple inbox reads the comments of the questions that are open. A comment that is
+  added to a file after its question was answered or has expired, and after a sweep has found no new comment
+  there, stays in the file. A line that is not in the form of a comment is not published, and nothing says so. A
+  comment that is changed in its file is published as another comment, and the first stays where it was shown.
+- **Who answered is a statement** of the gateway, and so is who commented. The engine does not verify it.
 - **Infrastructure.** Asking a person needs a broker, or another publisher bound to `ask.publish.route`. The engine's
   suspended graphs stay in its state store, Redis as shipped; a PostgreSQL store for it is a follow-up sprint
   (RFC-0023, its Q5).
@@ -927,7 +997,8 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
    iteration, each refused before a question is published. Its record is a test report; the promotion of RFC-0022
    follows the drive. Done on 2026-12-25, and RFC-0022 was promoted to ADR-0043 the same day.
 8. **The comment type** (9.7), in the dashboard and the Simple inbox, with the schema version for the comments of
-   other gateways.
+   other gateways. Its contract and the Simple inbox of both engines are the first change (section 24); the
+   dashboard's half in the two packs follows.
 9. **The retirement** of ADR-0039's extensions after this drive and the UI's (R16), the guides, and the release's
    upgrade notes.
 
@@ -1250,3 +1321,64 @@ the plan held in each. What the drive adds to the sections above:
 - **Promoted.** On this record the maintainer accepted the proposal the same day ("promote RFC-0022 as ADR since
   live drive is successful"): ADR-0043, which supersedes ADR-0039. The ADR declares what the drive did not
   cover as no part of the decision. ADR-0039's extensions stay in the packs until step 9.
+
+### Step 8, the comment type (2026-12-25)
+
+Built in two changes: the contract and the Simple inbox, in the Java engine and in its Rust twin, and then the
+dashboard's half in the two packs with its schema version. This note covers the first.
+
+- **The contract.** `ask-person-vectors.json` states what a consumer does with a comment: the case of the
+  reserved type, which was ignored, is accepted now, and a comment without its question, its text or its writer
+  is refused - 109 cases. The engine's `MessageCheck` says what a comment needs, for a gateway written in Java;
+  the engine itself neither publishes nor reads a comment, and `ask.person` is unchanged.
+- **`refer_to` is a name, not a map.** One field serves the dashboard's request to a person and the file's
+  hand-over to `human` or to `ai`. The dashboard's `assigned_to` therefore shows an agent's hand-overs as the
+  questions that are assigned to `human`.
+- **The text travels as it was written.** The at sign and the name stay in the `text`, and `refer_to` repeats
+  the name. A gateway that writes a comment whose text does not begin with the name puts it there.
+- **The file is the state.** The inbox keeps no store, so it cannot remember across a restart what it published.
+  An id that is computed from the line needs no memory: publishing a line again repeats the id, which 9.6
+  already makes harmless. The alternative was a mark that the inbox writes into a line after it published it,
+  and the inbox would then rewrite a file while a person or an agent works in it.
+- **Which files a sweep reads.** Every open question, at every sweep, whole: a file's time is only as fine as its
+  file system keeps it, so a change is not detected by it. A question that the inbox itself marked answered or
+  expired is read until a sweep finds no new comment there, so a hand-over that was written just before the
+  answer is published after it.
+- **The sweep hands over, the function publishes.** The folder's class returns the comments that it has not
+  published and is told which were taken. The function publishes each through `simple.kafka.notification`, with
+  the record headers of 9.6, in the order of the files and their lines, and stops at the first that the broker
+  did not take: that one and the ones behind it go to the next sweep.
+- **A message cannot write a comment.** Only the lines below a file's last comments heading are comments.
+  Everything below that heading is a person's, or a line that the inbox wrote for another gateway's comment, and
+  such a line's name begins with a bracket. A question's description that holds a line in the form of a comment
+  lies above the heading.
+- **A comment names the graph and the case as its file shows them,** which is as the question gave them unless
+  they held a backtick or a run of spaces. The inbox has nothing else to read them from.
+- **What a comment is refused for:** a `question_id` that is not 32 hexadecimal characters, a blank `text`, a
+  `by` that is no map, and a `refer_to` that is given and blank. The parts of `by` that are missing or no text
+  are written as `unknown`, as an answer's are.
+- **The vector file** `simple-inbox-vectors.json` holds 55 cases of 245 steps, 22 of them new: a sweep states
+  the comments that it hands over, and a step may say that the publisher fails. The 33 cases of step 6 are as
+  they were but for the hint under the comments heading, an empty list of comments in each sweep, and the type
+  of the message that the inbox ignores. The Java module passed the 55 on its first run, and six planted drifts
+  each failed a case: the punctuation after a name, a closed question that is not read, the inbox's own comment
+  that is not recognised, a line of another gateway that is published, an id without the kind, and the blank
+  line before a comment.
+- **The run of the Java module,** on one broker with the Java engine's Playground example and the topics created
+  first. A hand-over written into the file of an open `contract-review` question was on the notify topic 21
+  seconds later, at the next sweep, without a record key and with the headers `type`, `spec` and `graph_id`; it
+  came back to the inbox and changed nothing. A comment as the dashboard will publish it, sent twice, became one
+  line. Nothing was published again in the 40 seconds after. A comment written just before the reply was
+  published after the answer had marked the file, and the file kept its three lines. The inbox's log held
+  neither a token nor a comment's text.
+- **The Rust twin** holds the two vector files byte for byte and passed the 55 cases on its first run. The six
+  drifts were planted there too and failed the same numbers of cases: 2, 2, 2, 4, 12 and 5. The port reads a
+  line by hand, since its crate links no pattern library; takes the SHA-256 from the library that its engine
+  links for the token; and reads a comment line's time in the machine's zone with its zone library, by the
+  rule of the Java `LocalDateTime.atZone` - a time that the zone has twice is the earlier one, and a time that
+  it skips is read with the offset before the gap. The vector file runs on fixed offsets and holds no case of
+  that rule. Run beside the Java engine's Playground example, the Rust gateway did what the Java module did.
+- **Not built yet:** the dashboard's half - the schema version, the intake of a comment, the publication of its
+  own, and the pages of its store and its API.
+- **Not run:** two gateways that exchange comments, which waits for the dashboard's half; a broker with TLS or
+  SASL; a zone with a change of its offset at the time that a comment line names.

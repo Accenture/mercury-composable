@@ -40,6 +40,9 @@ final class InboxText {
             "(\\d{4})-(\\d\\d)-(\\d\\d) (\\d\\d):(\\d\\d):(\\d\\d) ([+-])(\\d\\d):(\\d\\d)");
     private static final DateTimeFormatter LOCAL = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss xxx");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss-SSS");
+    private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm");
+    private static final DateTimeFormatter ISO = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'")
+            .withZone(ZoneOffset.UTC);
     private static final int LAST_YEAR = 9999;
     private static final char SPACE = ' ';
     private static final char DELETE = 0x7f;
@@ -61,8 +64,21 @@ final class InboxText {
         return false;
     }
 
+    /** A text without the white space at its ends: the 24 characters that {@link #said} looks past. */
+    static String trimmed(String text) {
+        int from = 0;
+        int to = text.length();
+        while (from < to && space(text.charAt(from))) {
+            from++;
+        }
+        while (to > from && space(text.charAt(to - 1))) {
+            to--;
+        }
+        return text.substring(from, to);
+    }
+
     /** The 24 characters of white space: the tab to the carriage return, the space, and the Unicode spaces. */
-    private static boolean space(char c) {
+    static boolean space(char c) {
         return switch (c) {
             case '\t', '\n', 0x0B, '\f', '\r', SPACE, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000 -> true;
             default -> c >= 0x2000 && c <= 0x200A;
@@ -202,6 +218,16 @@ final class InboxText {
     /** A time as a page shows it: the folder's local time with its offset. */
     static String local(Instant instant, ZoneId zone) {
         return LOCAL.format(instant.atZone(zone));
+    }
+
+    /** A time as a comment line begins: the folder's local time to the minute, without its offset. */
+    static String minute(Instant instant, ZoneId zone) {
+        return MINUTE.format(instant.atZone(zone));
+    }
+
+    /** A time as a message carries it: UTC, to the millisecond. */
+    static String iso(Instant instant) {
+        return ISO.format(instant);
     }
 
     /** A time as a file name begins: the folder's local time to the millisecond. */

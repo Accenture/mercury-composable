@@ -23,6 +23,7 @@ import org.platformlambda.core.models.EntryPoint;
 import org.platformlambda.core.system.AutoStart;
 import org.platformlambda.core.system.EventEmitter;
 import org.platformlambda.core.system.Platform;
+import org.platformlambda.core.util.AppConfigReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,7 +37,8 @@ import java.util.Map;
  * There is little to start here. {@code KafkaFlowAutoStart} of minimalist-kafka reads
  * {@code kafka-flow-adapter.yaml} and binds the question topic and the notify topic to {@code simple.inbox.intake}
  * under this application's own consumer group, so it gets every message whichever other gateway reads it too.
- * This class starts the timer that marks expired questions.
+ * This class starts the timer of the sweep, which marks expired questions and publishes the comments that a
+ * person or an agent wrote into a file.
  */
 @MainApplication
 public class MainApp implements EntryPoint {
@@ -51,6 +53,8 @@ public class MainApp implements EntryPoint {
     public void start(String[] args) {
         Platform.getInstance().getVertx().setPeriodic(SWEEP_INTERVAL,
                 t -> EventEmitter.getInstance().send(InboxSweep.ROUTE, Map.of()));
-        log.info("The Simple inbox writes into {}", SimpleInbox.shared().folder());
+        var topic = InboxSweep.topicOf(AppConfigReader.getInstance().getProperty(InboxSweep.TOPIC_KEY));
+        log.info("The Simple inbox writes into {} and publishes comments to topic {}", SimpleInbox.shared().folder(),
+                topic);
     }
 }
