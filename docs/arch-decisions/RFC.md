@@ -886,8 +886,8 @@ operational follow-ups declared in the record. Promoted to ADR-0038 the same day
 ---
 
 ## RFC-0016 — Attachments on a single `llm.chat` call: images and PDF pages named by reference inside one configured root, read by the pack's helper
-**Status:** Open · **Raised:** 2026-11-24 · **Serves:** vision-mercury-composable · **Thread:** `llm-chat-attachments`
-<!-- id: rfc-0016 | status: open | thread: llm-chat-attachments -->
+**Status:** Open · **Raised:** 2026-11-24 · **Serves:** vision-mercury-composable · **Thread:** `llm-chat-single-call-audit`
+<!-- id: rfc-0016 | status: open | thread: llm-chat-single-call-audit -->
 
 **Proposal.** The helper's `llm.chat` takes text only, and its README records the exclusion of images and documents
 as deliberate. A bounded AI node whose job is to read a page - a scanned form, a table printed as an image, a chart, a
@@ -975,7 +975,11 @@ without it is the 503 that names the package. Two libraries do not write the sam
 a cut document by its pages, and both packs pass them. Seven tests; thirty-three mutations of the code, the file and a
 fixture were each caught by a test. Not done in step 2: a live call, and the measurement of a PDF cut beside a running
 stream, which the worker thread answers by construction and nothing has measured. Next: the schema page here, with
-RFC-0015's change; the measurement; a live drive on both backends.
+RFC-0015's change; the measurement; a live drive on both backends. **The schema page, 2026-12-11:** #730 - the
+[Transcript Audit Schema](../guides/transcript-audit-schema.md#single-call) describes the block that stands for an
+attachment in a turn's `request`, from the shared vector case. **The thread, 2026-12-25:** on the maintainer's word
+this entry's open work - the measurement and the live drive - is carried by RFC-0015's thread, so that one drive
+covers both proposals; the thread of its own is closed. This entry stays open, and its defaults are not ruled.
 
 ---
 
@@ -1060,7 +1064,12 @@ switch, the same closed one-turn record saved by a promise the reply does not wa
 file were each caught by a test. One of them first made a test hang instead of fail - with the reply waiting for the
 save, the test waited on a store only it could open - so that test now races the reply against a timer. Not done in
 step 2: PostgreSQL and Redis under a live drive. Next: the schema page here and the packs' schema file headers; the
-reader's filter in both packs and the UI; the live drive with the database stopped and stalled.
+reader's filter in both packs and the UI; the live drive with the database stopped and stalled. **The schema page,
+2026-12-11:** #730 - *A single call* in the
+[Transcript Audit Schema](../guides/transcript-audit-schema.md#single-call): how the record is carried, the two rows'
+values, what is recorded and what leaves no row, and the switch. **The thread, 2026-12-25:** on the maintainer's word
+this entry's thread also carries the open work of RFC-0016 - the measurement of a PDF cut beside a stream, and
+attachments in the live drive.
 
 ---
 
