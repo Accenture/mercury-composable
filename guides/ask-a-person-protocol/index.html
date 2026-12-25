@@ -3205,7 +3205,7 @@
   and the second gateway, the <a href="#simple-inbox">Simple inbox</a>, a sample gateway among the extensions of both
   engines.
   The protocol's <code>comment</code> type, by which a comment that is written in one gateway shows in the others, is
-  built in the Simple inbox of both engines; the dashboard's half is not.
+  built in both gateways: the Simple inbox of both engines and the Inbox dashboard of both packs.
   <strong>Not released yet,</strong> and not built: the Inbox page. The current release
   ships the path of <a href="../ask-a-person/">Ask a Person</a>, and its extensions stay in the language packs until they
   are retired.</li>
@@ -3529,8 +3529,10 @@ is its interface. Its rules:</p>
 <p>A comment is a message of the protocol's fourth type, <code>comment</code>, which a gateway publishes to the notify topic.
 It answers nothing: it carries no token, the engine does not read it, and the graph stays suspended until an
 answer arrives. Every gateway reads the notify topic, so a comment that is written in one gateway shows in every
-gateway that takes comments. The Simple inbox does, in both engines. The Inbox dashboard's half, which records
-the comments of every gateway and publishes its own, is not built yet.</p>
+gateway that takes comments. Both gateways do. The Simple inbox does in both engines. The Inbox dashboard does
+in both packs: it publishes the comments that people write in it, keeps the comments of every gateway, and
+assigns a question to whoever its latest comment with a <code>refer_to</code> names
+(<a href="../inbox-dashboard-api/#comments-and-follow-up">Inbox Dashboard API</a>).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">"spec"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ask-person/1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"comment"</span><span class="p">,</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4761e644610803344902f17589bb63b9"</span><span class="p">,</span><span class="w"> </span><span class="nt">"time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-22T07:41:00.000Z"</span><span class="p">,</span>

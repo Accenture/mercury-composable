@@ -2145,6 +2145,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The reference schema (PostgreSQL)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-version-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From version 1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3157,6 +3174,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The reference schema (PostgreSQL)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-version-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From version 1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3286,8 +3320,9 @@ answers - the contract the Inbox dashboard writes and an installation may re-imp
 <ul>
 <li><strong>What</strong> — one row for every message of the ask-a-person protocol that the Inbox dashboard received - a
   question, an answer, a notification - as it was received, with a question's state beside it; a second
-  table for the comments people leave on a question; and one change sequence that both tables draw from, so
-  a reader can ask for every change after a cursor. PostgreSQL is the reference store, shipped with the
+  table for the comments on a question, those written in the dashboard and those of every other gateway; and
+  one change sequence that both tables draw from, so a reader can ask for every change after a cursor.
+  PostgreSQL is the reference store, shipped with the
   Python and Node.js packs as <code>extensions/inbox-dashboard/schema/postgres.sql</code>, in the database of the
   <a href="../transcript-audit-schema/">transcript audit tables</a>.</li>
 <li><strong>Why it matters</strong> — a question that waits for a person is an event on a topic, and a topic is no place to
@@ -3296,20 +3331,21 @@ answers - the contract the Inbox dashboard writes and an installation may re-imp
   pack, write one inbox.</li>
 <li><strong>For</strong> architects and operators who run the Inbox dashboard, and anyone implementing the contract on a
   database other than PostgreSQL.</li>
-<li><strong>Where this stands</strong> — schema version 1, built in both language packs from one shared vector file and one
-  schema file, and not released yet. The protocol is accepted as
+<li><strong>Where this stands</strong> — schema version 2, which holds the comments of every gateway where version 1 held
+  the dashboard's own, built in both language packs from one shared vector file and one schema file, and not
+  released yet. The protocol is accepted as
   <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> (2026-12-25, after its live drive; raised as RFC-0022 in the
   <a href="../../arch-decisions/RFC/">RFC register</a>, and the design record is
-  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The comment type of the protocol will bring a
-  schema version of its own. The calls that read and write this store for a page are the
-  <a href="../inbox-dashboard-api/">Inbox Dashboard API</a>.</li>
+  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The calls that read and write this store for
+  a page are the <a href="../inbox-dashboard-api/">Inbox Dashboard API</a>.</li>
 </ul>
 </blockquote>
 <h2 id="the-record-and-who-writes-it">The record, and who writes it<a class="headerlink" href="#the-record-and-who-writes-it" title="Permanent link">&para;</a></h2>
 <p>An engine publishes a question to a Kafka topic and suspends; it publishes the answer it accepted, and its
 notifications, to a second topic (<a href="../ask-a-person-protocol/">Ask a Person on a Topic</a>). The Inbox dashboard is a
 gateway: it reads both topics under its own consumer group and writes every message it accepts to the inbox.
-It is the store's only writer, and any number of its instances share the store.</p>
+It is the store's only writer, and any number of its instances share the store. One message it publishes
+itself: a comment that a person writes in it goes to the notify topic, where every gateway reads it.</p>
 <p>Three properties shape everything below:</p>
 <ul>
 <li><strong>Messages have no order and may repeat.</strong> The two topics have no order between them and delivery is at
@@ -3389,7 +3425,7 @@ It is the store's only writer, and any number of its instances share the store.<
 </tr>
 <tr>
 <td style="text-align: left;"><code>assigned_to</code></td>
-<td style="text-align: left;">the person whom the latest comment with a <code>refer_to</code> asked to follow up</td>
+<td style="text-align: left;">whoever the latest comment with a <code>refer_to</code> asks to follow up: a person, an agent, or <code>human</code> or <code>ai</code> for a hand-over that names nobody. The latest is by the comment's <code>created_at</code> and then its <code>message_id</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>pending_by</code>, <code>pending_at</code></td>
@@ -3424,29 +3460,48 @@ It is the store's only writer, and any number of its instances share the store.<
 </tr>
 <tr>
 <td style="text-align: left;"><code>question_id</code></td>
-<td style="text-align: left;">the question the comment is on</td>
+<td style="text-align: left;">the question the comment is on, which may arrive after it</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>author</code></td>
-<td style="text-align: left;">the signed-in person who wrote it</td>
+<td style="text-align: left;">the comment's <code>by.id</code>: who wrote it. For a comment written here, the signed-in person</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>kind</code></td>
+<td style="text-align: left;">the comment's <code>by.kind</code>: <code>human</code> or <code>ai</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>via</code></td>
+<td style="text-align: left;">the comment's <code>by.via</code>: the gateway it was written in, <code>inbox-dashboard</code> for one written here</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>text</code></td>
-<td style="text-align: left;">the comment; the API takes at most 10,000 characters</td>
+<td style="text-align: left;">the comment as it was written; the API takes at most 10,000 characters</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>refer_to</code></td>
-<td style="text-align: left;">the person the comment asks to follow up, or null. A comment that names one sets the question's <code>assigned_to</code></td>
+<td style="text-align: left;">whoever the comment asks to follow up, or null: a name, or <code>human</code> or <code>ai</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>created_at</code></td>
-<td style="text-align: left;">when it was written</td>
+<td style="text-align: left;">the comment message's <code>time</code>: when its gateway says it was written</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>received_at</code></td>
+<td style="text-align: left;">when the inbox took it</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>message_id</code></td>
+<td style="text-align: left;">the comment message's id, held once: a comment that is delivered again changes nothing. Null for a comment that version 1 wrote, which was never published</td>
 </tr>
 </tbody>
 </table>
-<p>In this version a comment is the dashboard's own and is no message of the protocol. When the protocol's
-<code>comment</code> type is built, a comment written here is also published and a comment of another gateway is saved to
-the same table, under a schema version of its own.</p>
+<p>A comment is the fourth message of the protocol (<a href="../ask-a-person-protocol/">Ask a Person on a Topic</a>): one
+that a person writes in the dashboard, which the dashboard publishes to the notify topic, and one of another
+gateway, which arrives from it - a hand-over that an auto-pilot agent wrote into a file of the Simple inbox,
+for instance. It is no row of <code>inbox</code>: it answers nothing and changes no state. A part of <code>by</code> that a comment
+leaves out is written <code>unknown</code>. Who commented is a statement of the gateway that published the comment, as
+who answered is.</p>
 <h2 id="a-questions-state">A question's state<a class="headerlink" href="#a-questions-state" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3547,62 +3602,91 @@ makes every instance and every order of arrival write the same row. Each answer 
 whoever reads the <code>message</code> column of an open question can answer it.</p>
 <h2 id="the-reference-schema-postgresql">The reference schema (PostgreSQL)<a class="headerlink" href="#the-reference-schema-postgresql" title="Permanent link">&para;</a></h2>
 <p>Shipped as <code>extensions/inbox-dashboard/schema/postgres.sql</code> in each language pack, byte for byte the same,
-and applied once by an installation's own migration or, for development, by the pack's
-<code>extensions/inbox-dashboard/dev/schema-apply.sh</code>. Every statement is safe to repeat.</p>
+and applied by an installation's own migration or, for development, by the pack's
+<code>extensions/inbox-dashboard/dev/schema-apply.sh</code>. Every statement is safe to repeat. This is version 2. The
+dashboard reads <code>inbox_schema</code> when it starts and does not start on an earlier version; its refusal names the
+file.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_schema</span><span class="w"> </span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="k">version</span><span class="w">     </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="n">applied_at</span><span class="w">  </span><span class="n">TIMESTAMPTZ</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">);</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">inbox_schema</span><span class="w"> </span><span class="p">(</span><span class="k">version</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span><span class="p">;</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">SEQUENCE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_seq</span><span class="p">;</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="n">id</span><span class="w">              </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w">              </span><span class="c1">-- the message's id: a redelivery changes nothing</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="n">seq</span><span class="w">             </span><span class="nb">BIGINT</span><span class="w">       </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the change sequence that a feed reads from</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="k">type</span><span class="w">            </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="k">type</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'question'</span><span class="p">,</span><span class="s1">'answer'</span><span class="p">,</span><span class="s1">'notification'</span><span class="p">)),</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="n">question_id</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- an answer's or a notification's question; a question's own id</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="n">graph_id</span><span class="w">        </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- a graph's id, or a flow's</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span><span class="n">correlation_id</span><span class="w">  </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the transaction: joins the transcript tables</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="n">node</span><span class="w">            </span><span class="nb">TEXT</span><span class="p">,</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="n">turn</span><span class="w">            </span><span class="nb">INTEGER</span><span class="p">,</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="n">topic</span><span class="w">           </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the topic it arrived on</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">  </span><span class="n">summary</span><span class="w">         </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- a question's or a notification's one line, for the list and the search</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">  </span><span class="n">message</span><span class="w">         </span><span class="n">JSONB</span><span class="w">        </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the message as received; a question's without its resume link once the wait is over</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span><span class="n">sent_at</span><span class="w">         </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the message's time</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span><span class="n">received_at</span><span class="w">     </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span><span class="k">state</span><span class="w">           </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="k">state</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'open'</span><span class="p">,</span><span class="s1">'pending'</span><span class="p">,</span><span class="s1">'answered'</span><span class="p">,</span><span class="s1">'expired'</span><span class="p">)),</span><span class="w">  </span><span class="c1">-- a question's; else null</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="n">screening</span><span class="w">       </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- a question's: human, ai or both</span>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">  </span><span class="n">expires_at</span><span class="w">      </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span><span class="w">                           </span><span class="c1">-- a question's</span>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">  </span><span class="n">assigned_to</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- the person asked to follow up, if any</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">  </span><span class="n">pending_by</span><span class="w">      </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- who submitted an answer through this dashboard</span>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">  </span><span class="n">pending_at</span><span class="w">      </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">  </span><span class="n">answered_by</span><span class="w">     </span><span class="n">JSONB</span><span class="p">,</span><span class="w">                                 </span><span class="c1">-- the answer message's answered_by: kind, id, via</span>
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">  </span><span class="n">answered_at</span><span class="w">     </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span><span class="w">                           </span><span class="c1">-- the answer message's time</span>
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">  </span><span class="n">updated_at</span><span class="w">      </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="p">);</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="c1">-- the feed, the questions that wait, a case's history, a question's answer and notifications, the list's order</span>
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_seq_idx</span><span class="w">   </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">seq</span><span class="p">);</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_open</span><span class="w">      </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="k">state</span><span class="p">,</span><span class="w"> </span><span class="n">sent_at</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'question'</span><span class="p">;</span>
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_case</span><span class="w">      </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">correlation_id</span><span class="p">,</span><span class="w"> </span><span class="n">sent_at</span><span class="p">);</span>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_question</span><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">question_id</span><span class="p">);</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_sent</span><span class="w">      </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">sent_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="c1">-- the comments of this dashboard: its own in version 1, not messages</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span>
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">  </span><span class="n">id</span><span class="w">           </span><span class="n">BIGSERIAL</span><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">  </span><span class="n">seq</span><span class="w">          </span><span class="nb">BIGINT</span><span class="w">       </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                    </span><span class="c1">-- the same change sequence as the inbox's</span>
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">  </span><span class="n">question_id</span><span class="w">  </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">  </span><span class="n">author</span><span class="w">       </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">  </span><span class="nb">text</span><span class="w">         </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">  </span><span class="n">refer_to</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                     </span><span class="c1">-- the person asked to follow up, if the comment names one</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">  </span><span class="n">created_at</span><span class="w">   </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="p">);</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment_seq_idx</span><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span><span class="n">seq</span><span class="p">);</span>
-<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment_question</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span><span class="n">question_id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">);</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">inbox_schema</span><span class="w"> </span><span class="p">(</span><span class="k">version</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span><span class="p">;</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">CREATE</span><span class="w"> </span><span class="n">SEQUENCE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_seq</span><span class="p">;</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="n">id</span><span class="w">              </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w">              </span><span class="c1">-- the message's id: a redelivery changes nothing</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="n">seq</span><span class="w">             </span><span class="nb">BIGINT</span><span class="w">       </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the change sequence that a feed reads from</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="k">type</span><span class="w">            </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="k">type</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'question'</span><span class="p">,</span><span class="s1">'answer'</span><span class="p">,</span><span class="s1">'notification'</span><span class="p">)),</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="n">question_id</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- an answer's or a notification's question; a question's own id</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span><span class="n">graph_id</span><span class="w">        </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- a graph's id, or a flow's</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="n">correlation_id</span><span class="w">  </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the transaction: joins the transcript tables</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="n">node</span><span class="w">            </span><span class="nb">TEXT</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="n">turn</span><span class="w">            </span><span class="nb">INTEGER</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">  </span><span class="n">topic</span><span class="w">           </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the topic it arrived on</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">  </span><span class="n">summary</span><span class="w">         </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- a question's or a notification's one line, for the list and the search</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span><span class="n">message</span><span class="w">         </span><span class="n">JSONB</span><span class="w">        </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the message as received; a question's without its resume link once the wait is over</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span><span class="n">sent_at</span><span class="w">         </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                 </span><span class="c1">-- the message's time</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span><span class="n">received_at</span><span class="w">     </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="k">state</span><span class="w">           </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="k">state</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'open'</span><span class="p">,</span><span class="s1">'pending'</span><span class="p">,</span><span class="s1">'answered'</span><span class="p">,</span><span class="s1">'expired'</span><span class="p">)),</span><span class="w">  </span><span class="c1">-- a question's; else null</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">  </span><span class="n">screening</span><span class="w">       </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- a question's: human, ai or both</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">  </span><span class="n">expires_at</span><span class="w">      </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span><span class="w">                           </span><span class="c1">-- a question's</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">  </span><span class="n">assigned_to</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- the person asked to follow up, if any</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">  </span><span class="n">pending_by</span><span class="w">      </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                  </span><span class="c1">-- who submitted an answer through this dashboard</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">  </span><span class="n">pending_at</span><span class="w">      </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">  </span><span class="n">answered_by</span><span class="w">     </span><span class="n">JSONB</span><span class="p">,</span><span class="w">                                 </span><span class="c1">-- the answer message's answered_by: kind, id, via</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">  </span><span class="n">answered_at</span><span class="w">     </span><span class="n">TIMESTAMPTZ</span><span class="p">,</span><span class="w">                           </span><span class="c1">-- the answer message's time</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">  </span><span class="n">updated_at</span><span class="w">      </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="p">);</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="c1">-- the feed, the questions that wait, a case's history, a question's answer and notifications, the list's order</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_seq_idx</span><span class="w">   </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">seq</span><span class="p">);</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_open</span><span class="w">      </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="k">state</span><span class="p">,</span><span class="w"> </span><span class="n">sent_at</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'question'</span><span class="p">;</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_case</span><span class="w">      </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">correlation_id</span><span class="p">,</span><span class="w"> </span><span class="n">sent_at</span><span class="p">);</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_question</span><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">question_id</span><span class="p">);</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_sent</span><span class="w">      </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="p">(</span><span class="n">sent_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="c1">-- the comments of every gateway: the ones written in this dashboard, which it publishes, and the ones it reads from</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="c1">-- the notify topic</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">  </span><span class="n">id</span><span class="w">           </span><span class="n">BIGSERIAL</span><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">  </span><span class="n">seq</span><span class="w">          </span><span class="nb">BIGINT</span><span class="w">       </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                    </span><span class="c1">-- the same change sequence as the inbox's</span>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">  </span><span class="n">question_id</span><span class="w">  </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                    </span><span class="c1">-- the question it is on, which may arrive after it</span>
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">  </span><span class="n">author</span><span class="w">       </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                    </span><span class="c1">-- the comment's by.id: who wrote it</span>
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">  </span><span class="nb">text</span><span class="w">         </span><span class="nb">TEXT</span><span class="w">         </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">  </span><span class="n">refer_to</span><span class="w">     </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                     </span><span class="c1">-- whoever is asked to follow up: a name, or human or ai</span>
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">  </span><span class="n">created_at</span><span class="w">   </span><span class="n">TIMESTAMPTZ</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                    </span><span class="c1">-- the comment's time, as its gateway wrote it</span>
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">  </span><span class="n">message_id</span><span class="w">   </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                     </span><span class="c1">-- the comment message's id: a redelivery changes nothing</span>
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="w">  </span><span class="n">kind</span><span class="w">         </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                     </span><span class="c1">-- the comment's by.kind: human or ai</span>
+<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a><span class="w">  </span><span class="n">via</span><span class="w">          </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">                                     </span><span class="c1">-- the comment's by.via: the gateway it was written in</span>
+<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a><span class="w">  </span><span class="n">received_at</span><span class="w">  </span><span class="n">TIMESTAMPTZ</span><span class="w">                               </span><span class="c1">-- when this dashboard took it</span>
+<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a><span class="p">);</span>
+<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a><span class="c1">-- from version 1: the four columns on a table that version 1 created, and its comments as what they are - a person's,</span>
+<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a><span class="c1">-- written in this dashboard and never published, so without a message id</span>
+<a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">message_id</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">;</span>
+<a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">;</span>
+<a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">via</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">;</span>
+<a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">received_at</span><span class="w"> </span><span class="n">TIMESTAMPTZ</span><span class="p">;</span>
+<a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a><span class="k">UPDATE</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'human'</span><span class="p">,</span><span class="w"> </span><span class="n">via</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'inbox-dashboard'</span><span class="p">,</span><span class="w"> </span><span class="n">received_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">via</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span>
+<a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment_seq_idx</span><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span><span class="n">seq</span><span class="p">);</span>
+<a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment_question</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span><span class="n">question_id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">);</span>
+<a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">inbox_comment_message</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="p">(</span><span class="n">message_id</span><span class="p">);</span>
 </code></pre></div>
 <p>The <code>question</code> table of the earlier ask-a-person flow (<a href="../ask-a-person/">Ask a Person</a>, ADR-0039) is left as it
 is, and nothing is migrated.</p>
+<h3 id="from-version-1">From version 1<a class="headerlink" href="#from-version-1" title="Permanent link">&para;</a></h3>
+<p>Version 1 held the comments of the dashboard alone, which were no messages. The same file brings a database of
+version 1 to version 2 and keeps what it holds: it adds the four columns to <code>inbox_comment</code>, marks the comments
+it finds as what they are - a person's, written in the dashboard, without a message id - and records the
+version.</p>
+<p>To upgrade, apply the file and then replace the instances. An instance of version 1 keeps working on a
+database of version 2, with two effects until the last one is gone:</p>
+<ul>
+<li>it ignores a comment that it takes from the notify topic, as a type it does not know, so that comment is not
+  kept;</li>
+<li>a comment written through it is not published, and has no <code>kind</code>, <code>via</code> and <code>received_at</code> until the file is
+  applied once more.</li>
+</ul>
 <h2 id="the-change-sequence">The change sequence<a class="headerlink" href="#the-change-sequence" title="Permanent link">&para;</a></h2>
 <p>Every write of a message's row and every new comment takes the next value of <code>inbox_seq</code>. A reader keeps the
 highest value it has seen as its cursor and asks for what came after it. For that to miss nothing, a change
@@ -3624,7 +3708,8 @@ told that row.</p>
 <p><strong>The intake is idempotent.</strong> A message is <code>INSERT ... ON CONFLICT (id) DO NOTHING</code>: a message whose id the
 inbox holds changes nothing and moves no sequence. A question is settled before it is inserted - the store
 looks for the earliest answer row that names it, and the row is written <code>answered</code> with that answer's
-<code>answered_by</code> and time, <code>expired</code> when its expiry has passed, or <code>open</code>. After an answer is inserted the
+<code>answered_by</code> and time, <code>expired</code> when its expiry has passed, or <code>open</code> - and it is written with the
+<code>assigned_to</code> that the comments which arrived before it ask for. After an answer is inserted the
 store reads the earliest answer of its question and updates the question's row unless the row already says
 the same; that update sets <code>answered</code>, <code>answered_by</code>, <code>answered_at</code> and removes <code>resume</code>. The intake returns
 the rows it changed, and the dashboard wakes its feed when there are any.</p>
@@ -3635,10 +3720,16 @@ question is not open any more: of two people who submit at once, one is told so 
 <code>pending_by</code> and <code>pending_at</code>. The sweep does the same for every question that has been pending since before
 an instant, and then marks every open question whose expiry has passed <code>expired</code>, without its <code>resume</code>. The
 two statements are one transaction.</p>
-<p><strong>A comment is an insert and, when it names a person, an assignment.</strong> The store checks that the question is
-in the inbox, inserts the comment and, with a <code>refer_to</code>, sets the question's <code>assigned_to</code>, which moves the
-question's sequence too. A comment does not change a question's state, and an answered question takes
-comments.</p>
+<p><strong>A comment is kept once, and the latest one that asks decides the assignment.</strong> The store looks for a
+comment with the message's id and, when it holds one, changes nothing and moves no sequence. Otherwise it
+inserts the comment, whether its question is in the inbox or not. When the question is there, the store reads
+the question's latest comment with a <code>refer_to</code> - by <code>created_at</code>, then <code>message_id</code>, then <code>id</code> - and sets the
+question's <code>assigned_to</code> to the name it gives unless the row already says so, which moves the question's
+sequence too. A question that arrives after its comments is written with the same assignment, so the outcome
+does not depend on the order of arrival. A comment does not change a question's state, and an answered or an
+expired question takes comments. The look-up and the insert run under the write's lock: without it, two
+instances that take one comment at the same moment both find nothing, and the second insert fails on the
+index.</p>
 <p><strong>Nothing is deleted.</strong> The dashboard never deletes a row. The inbox is a record, and a person who was away
 wants to see what happened without them.</p>
 <h2 id="read-semantics">Read semantics<a class="headerlink" href="#read-semantics" title="Permanent link">&para;</a></h2>
@@ -3679,7 +3770,7 @@ same name in the Node.js pack. This is what an implementation on another databas
 </tr>
 <tr>
 <td style="text-align: left;"><code>intake(fields, now)</code></td>
-<td style="text-align: left;">writes an accepted message</td>
+<td style="text-align: left;">writes an accepted question, answer or notification</td>
 <td style="text-align: left;">the rows it changed: none for a message it holds; the row; and for an answer its question's row when that changed</td>
 </tr>
 <tr>
@@ -3698,9 +3789,9 @@ same name in the Node.js pack. This is what an implementation on another databas
 <td style="text-align: left;">the rows it changed</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>comment(question_id, author, text, refer_to, now)</code></td>
-<td style="text-align: left;">adds a comment and, with a <code>refer_to</code>, assigns the question</td>
-<td style="text-align: left;">the comment and the question's row, or nothing when the inbox holds no such question</td>
+<td style="text-align: left;"><code>comment(fields, now)</code></td>
+<td style="text-align: left;">writes a comment under its message's id - one written here, after it was published, or one read from the notify topic - and assigns its question to whoever the latest comment with a <code>refer_to</code> names</td>
+<td style="text-align: left;">the comment as the store holds it; the question's row, or nothing while the question has not arrived; and the changes, none for a comment it holds</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>get(id)</code></td>
@@ -3744,9 +3835,9 @@ semantics in one process for development and the tests, is empty again after a r
 transcripts. No key loads a store by name. An installation that keeps its inbox on another database adds its
 class to its copy of the extension and constructs it where the application chooses the store at boot.</p>
 <h2 id="retention-roles-and-tls">Retention, roles and TLS<a class="headerlink" href="#retention-roles-and-tls" title="Permanent link">&para;</a></h2>
-<p><strong>Retention and purge are the installation's.</strong> Each pack ships <code>schema/purge.sql</code>, the two statements a purge
-is, and <code>dev/inbox-purge.sh</code>, a sample a developer runs against the development container by hand. Operations
-run the same statements on their own schedule and with their own interval:</p>
+<p><strong>Retention and purge are the installation's.</strong> Each pack ships <code>schema/purge.sql</code>, the three statements a
+purge is, and <code>dev/inbox-purge.sh</code>, a sample a developer runs against the development container by hand.
+Operations run the same statements on their own schedule and with their own interval:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">-- the comments of a question that is about to go</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">question_id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'question'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'answered'</span><span class="p">,</span><span class="w"> </span><span class="s1">'expired'</span><span class="p">)</span>
@@ -3755,23 +3846,35 @@ run the same statements on their own schedule and with their own interval:</p>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1">-- a message that waits for nobody and has not changed for the retention</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="k">state</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'answered'</span><span class="p">,</span><span class="w"> </span><span class="s1">'expired'</span><span class="p">))</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">updated_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">interval</span><span class="w"> </span><span class="s1">'30 days'</span><span class="p">;</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1">-- a comment whose question the inbox does not hold - it never arrived, or it went in an earlier purge - once the</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1">-- inbox has held the comment for the retention</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">inbox_comment</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">COALESCE</span><span class="p">(</span><span class="k">c</span><span class="p">.</span><span class="n">received_at</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">created_at</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">interval</span><span class="w"> </span><span class="s1">'30 days'</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">inbox</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">question_id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="k">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'question'</span><span class="p">);</span>
 </code></pre></div>
-<p>A question that is <code>open</code> or <code>pending</code> is never purged. The transcript tables keep their own retention.</p>
+<p>A question that is <code>open</code> or <code>pending</code> is never purged, and neither are its comments. A comment may name a
+question that the inbox does not hold - one that never arrived, or one that an earlier purge removed - and the
+third statement removes it once the inbox has held it for the retention. The transcript tables keep their own
+retention.</p>
 <p><strong>Roles.</strong> The dashboard connects as a writer that may <code>SELECT</code>, <code>INSERT</code> and <code>UPDATE</code> the inbox, <code>SELECT</code> and
-<code>INSERT</code> its comments, use the two sequences (<code>inbox_seq</code>, <code>inbox_comment_id_seq</code>) and <code>SELECT</code> the two
-transcript tables. People and an SQL browser connect as a reader with <code>SELECT</code> only. A reader of <code>inbox</code> reads
-the resume link of every question that waits, so the role is given as a credential is.</p>
+<code>INSERT</code> its comments, use the two sequences (<code>inbox_seq</code>, <code>inbox_comment_id_seq</code>), <code>SELECT</code> the version
+(<code>inbox_schema</code>), which it reads when it starts, and <code>SELECT</code> the two transcript tables. It deletes nothing,
+so the purge runs under a role of its own. People and an SQL browser connect as a reader with <code>SELECT</code> only. A
+reader of <code>inbox</code> reads the resume link of every question that waits, so the role is given as a credential is.</p>
 <p><strong>TLS</strong> is on by default (<code>inbox.postgres.ssl</code>).</p>
 <p><strong>What the inbox holds is personal data until proven otherwise.</strong> A question, an answer and a comment are kept
-as they were written, with the names of the people who answered and commented. The store does not redact.</p>
+as they were written, with the names of the people who answered and commented - a comment of another gateway
+included. The store does not redact.</p>
 <h2 id="implementing-the-contract-on-another-database">Implementing the contract on another database<a class="headerlink" href="#implementing-the-contract-on-another-database" title="Permanent link">&para;</a></h2>
 <p>An installation that keeps its inbox elsewhere implements the operations above with these properties:</p>
 <ul>
 <li>the two tables, or their equivalent: one row for each message under the message's id with the columns
-  above and the message's JSON unchanged, and one row for each comment;</li>
-<li>the key semantics: a message whose id the store holds changes nothing; a question and its answer settle
-  the same way in either order of arrival; of two answers the earlier one stands, by time and then id;
-  <code>pending</code> succeeds for one caller only;</li>
+  above and the message's JSON unchanged, and one row for each comment under its message's id;</li>
+<li>the key semantics: a message whose id the store holds changes nothing, and so does a comment whose message
+  id it holds; a question and its answer settle the same way in either order of arrival; of two answers the
+  earlier one stands, by time and then id; a question is assigned to whoever its latest comment with a
+  <code>refer_to</code> names, in every order in which the comments and the question arrive; <code>pending</code> succeeds for one
+  caller only;</li>
 <li>the four state values, null for a message that is no question, and <code>resume</code> removed from a question's
   message when the wait is over;</li>
 <li>one change sequence for both kinds of change, <strong>in the order in which the changes become visible</strong> to a
@@ -3781,13 +3884,15 @@ as they were written, with the names of the people who answered and commented. T
 <li>the list's order and its search: <code>sent_at</code> and then <code>id</code>, and the text search over the four fields in any
   letter case;</li>
 <li>the indexes that the reads use: the sequence of each table, a question's state with its time, a
-  correlation id with its time, a question id, the time with the id, and a comment's question with its time;</li>
-<li>the version, in <code>inbox_schema.version</code>.</li>
+  correlation id with its time, a question id, the time with the id, a comment's question with its time, and
+  a comment's message id, once;</li>
+<li>the version, in <code>inbox_schema.version</code>: 2.</li>
 </ul>
 <p>The pure half of the contract - the row a message is written as, how the states move step by step, the page
-and the replay - is pinned by the packs' shared vector file, <code>inbox-dashboard-vectors.json</code>, 498 cases, byte
+and the replay - is pinned by the packs' shared vector file, <code>inbox-dashboard-vectors.json</code>, 536 cases, byte
 for byte the same in the two packs. Its state cases are the ones to run a new store against: each is a
-sequence of writes with the changes and the rows it must leave.</p>
+sequence of writes - a message, a claim, a sweep, a comment - with the changes, the rows and the comments it
+must leave.</p>
 <h2 id="configuration-the-dashboard-both-packs">Configuration (the dashboard, both packs)<a class="headerlink" href="#configuration-the-dashboard-both-packs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3852,8 +3957,13 @@ application by name.</p>
   behaviour as built; whether the intake should wait for its store instead is not ruled.</li>
 <li><strong>A row is told as it stands when it is read.</strong> A state that lasts less than a poll - <code>pending</code>, when the
   answer message follows at once - may never be seen by an instance that did not write it.</li>
+<li><strong>A comment may be in the inbox although its call said 503.</strong> The dashboard publishes a comment and keeps
+  it then. When the store fails after the broker took the comment, the call answers 503 and the comment is kept
+  when it arrives from the topic (<a href="../inbox-dashboard-api/#comments-and-follow-up">Inbox Dashboard API</a>).</li>
 <li><strong>Not run yet:</strong> TLS to the database, and a database other than PostgreSQL. The dashboard ran beside both
-  engines in the protocol's live drive of 2026-12-25 (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>).</li>
+  engines in the protocol's live drive of 2026-12-25 (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>),
+  on schema version 1. On version 2 each pack's dashboard ran beside the Java engine and its Simple inbox,
+  the two gateways exchanging comments; the record is the build notes of the design record, section 24.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>

@@ -2183,6 +2183,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Comments and follow-up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-comment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A comment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#writing-a-comment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing a comment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#follow-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow-up
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3245,6 +3284,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Comments and follow-up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-comment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A comment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#writing-a-comment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing a comment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#follow-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow-up
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3338,8 +3416,11 @@ page calls and an installation's own dashboard builds on.</em></p>
   inside an operational dashboard of its own calls the same entries.</li>
 <li><strong>For</strong> developers who build a page on the inbox, and architects and operators who place the dashboard
   behind their own sign-in.</li>
-<li><strong>Where this stands</strong> — version 1, built in both language packs (<code>extensions/inbox-dashboard</code>, Python and
-  Node.js) from one <code>rest.yaml</code> and one shared vector file, and not released yet. The protocol is accepted as
+<li><strong>Where this stands</strong> — built in both language packs (<code>extensions/inbox-dashboard</code>, Python and Node.js)
+  from one <code>rest.yaml</code> and one shared vector file, on version 2 of its store's schema, and not released yet.
+  The calls are those of the first build; since the dashboard's half of the protocol's <code>comment</code> type was
+  built, a comment is published, the comments of every gateway are shown, and a comment carries four more
+  fields. The protocol is accepted as
   <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> (2026-12-25, after its live drive; raised as RFC-0022 in the
   <a href="../../arch-decisions/RFC/">RFC register</a>, and the design record is
   <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The page that calls this API is RFC-0024, open,
@@ -3350,7 +3431,8 @@ page calls and an installation's own dashboard builds on.</em></p>
 <p>The Inbox dashboard is a standalone application of a language pack, run in its own process, on port 8093
 unless <code>rest.server.port</code> says otherwise. It reads the question topic and the notify topic of the
 <a href="../ask-a-person-protocol/">ask-a-person protocol</a> and keeps every message; an engine reaches it through Kafka
-alone, and it reaches an engine through each question's own resume link.</p>
+alone, and it reaches an engine through each question's own resume link. It publishes one kind of message
+itself, a comment, to the notify topic.</p>
 <p>Each call is an entry of the application's <code>rest.yaml</code> - the engines'
 <a href="../rest-automation/">REST automation</a>, served by the pack's host - that names one function. The
 functions are public routes, so an engine may also reach them by <a href="../event-over-http/">Event over HTTP</a>: that
@@ -3395,7 +3477,7 @@ the answer is the same on both paths.</p>
 <tr>
 <td style="text-align: left;"><code>POST /api/inbox/messages/{id}/comments</code></td>
 <td style="text-align: left;"><code>inbox.comment</code></td>
-<td style="text-align: left;">adds <a href="#comments-and-follow-up">a comment</a>, which may ask a person to follow up</td>
+<td style="text-align: left;">publishes <a href="#comments-and-follow-up">a comment</a> to the notify topic and keeps it; a comment may ask somebody to follow up</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>GET /api/inbox/transcripts</code></td>
@@ -3479,7 +3561,7 @@ the answer is the same on both paths.</p>
 </tr>
 <tr>
 <td style="text-align: left;">503</td>
-<td style="text-align: left;">the store cannot be read or written (<code>the inbox is not available</code>), or the issuer's keys cannot be fetched</td>
+<td style="text-align: left;">the store cannot be read or written (<code>the inbox is not available</code>), the broker did not take a comment (<code>the comment could not be published</code>), or the issuer's keys cannot be fetched</td>
 </tr>
 </tbody>
 </table>
@@ -3576,7 +3658,7 @@ the answer is the same on both paths.</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>assigned_to</code></td>
-<td style="text-align: left;">the person a comment asked to follow up</td>
+<td style="text-align: left;">whoever the latest comment that asks for a follow-up names: a person, an agent, or <code>human</code> or <code>ai</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>pending_by</code>, <code>pending_at</code></td>
@@ -3613,7 +3695,7 @@ the reply itself, so a browser never holds a token.</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>assigned_to</code></td>
-<td style="text-align: left;">only the questions assigned to that person</td>
+<td style="text-align: left;">only the questions assigned to that name. <code>assigned_to=human</code> lists the questions that an agent handed over to a person</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>q</code></td>
@@ -3654,11 +3736,11 @@ calls when it comes back after a pause, and what a second system calls to follow
 <ul>
 <li><code>message</code> is the row;</li>
 <li><code>answer</code> is the row of the answer message that stands for a question, or null;</li>
-<li><code>comments</code> are the question's comments, oldest first;</li>
+<li><code>comments</code> are the question's <a href="#comments-and-follow-up">comments</a>, of every gateway, by the time they were
+  written, oldest first;</li>
 <li><code>notifications</code> are the rows of the notifications that name the question, oldest first.</li>
 </ul>
-<p>For a message that is no question, <code>answer</code> is null and the two lists are empty. A comment is
-<code>{id, seq, question_id, author, text, refer_to, created_at}</code>.</p>
+<p>For a message that is no question, <code>answer</code> is null and the two lists are empty.</p>
 <h2 id="the-stream">The stream<a class="headerlink" href="#the-stream" title="Permanent link">&para;</a></h2>
 <p><code>GET /api/inbox/events</code> holds a connection open and answers <code>text/event-stream</code>. Each event has a name and
 one line of JSON:</p>
@@ -3689,7 +3771,7 @@ one line of JSON:</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>comment</code></td>
-<td style="text-align: left;">a new comment</td>
+<td style="text-align: left;">a new comment, written here or in another gateway</td>
 </tr>
 </tbody>
 </table>
@@ -3752,22 +3834,120 @@ answer within <code>inbox.reply.timeout</code>, ten seconds by default, is the o
 <code>inbox.pending.timeout</code>, five minutes by default, is open again; its answer message normally arrives within
 seconds.</p>
 <h2 id="comments-and-follow-up">Comments and follow-up<a class="headerlink" href="#comments-and-follow-up" title="Permanent link">&para;</a></h2>
-<p><code>POST /api/inbox/messages/{id}/comments</code> adds a comment by the signed-in person to a question, in any state:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Jane, can you take this?"</span><span class="p">,</span><span class="w"> </span><span class="nt">"refer_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jane.doe"</span><span class="p">}</span>
+<p>A comment is a note on a question, by a person or an agent, and the fourth message of the protocol
+(<a href="../ask-a-person-protocol/">Ask a Person on a Topic</a>). Every gateway publishes the comments that are written
+in it to the notify topic and reads the comments of the others, so a question shows the same comments wherever
+it is read: a hand-over that an auto-pilot agent wrote into a file of the Simple inbox is a comment here, and
+a comment written here is a line of that file. A comment answers nothing. It resumes no graph and changes no
+state, a question in any state takes one, and whoever may answer the question may still answer it.</p>
+<h3 id="a-comment">A comment<a class="headerlink" href="#a-comment" title="Permanent link">&para;</a></h3>
+<p>One message, the replay, the stream and the comment call carry a comment as:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nt">"question_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7f3a9c2e5b1d4f60a8c3e7d2b9f41a06"</span><span class="p">,</span><span class="w"> </span><span class="nt">"author"</span><span class="p">:</span><span class="w"> </span><span class="s2">"autopilot"</span><span class="p">,</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"@human the knowledge base holds no earlier decision on a liability limit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"refer_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w"> </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-22T07:41:00.000Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4761e644610803344902f17589bb63b9"</span><span class="p">,</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w"> </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ai"</span><span class="p">,</span><span class="w"> </span><span class="nt">"via"</span><span class="p">:</span><span class="w"> </span><span class="s2">"simple-inbox"</span><span class="p">,</span><span class="w"> </span><span class="nt">"received_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-22T07:41:21.000Z"</span><span class="p">}</span>
 </code></pre></div>
-<p><code>text</code> is required. <code>refer_to</code> is optional: it names a person who is asked to follow up, and the question is
-then assigned to that person - <code>assigned_to</code> in its row, which the list filters by. Whoever may answer the
-question may still answer it. The call answers 201 with the comment and the question's row as it then stands:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span><span class="nt">"comment"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"question_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7f3a9c2e5b1d4f60a8c3e7d2b9f41a06"</span><span class="p">,</span><span class="w"> </span><span class="nt">"author"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sam.lee"</span><span class="p">,</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">             </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Jane, can you take this?"</span><span class="p">,</span><span class="w"> </span><span class="nt">"refer_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jane.doe"</span><span class="p">,</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">             </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-22T07:40:00.000Z"</span><span class="p">},</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7f3a9c2e5b1d4f60a8c3e7d2b9f41a06"</span><span class="p">,</span><span class="w"> </span><span class="nt">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"open"</span><span class="p">,</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">             </span><span class="nt">"assigned_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jane.doe"</span><span class="p">,</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">}}</span>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>id</code></td>
+<td style="text-align: left;">the comment's number in this inbox</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>seq</code></td>
+<td style="text-align: left;">the change sequence: the cursor of the replay and of the stream</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>question_id</code></td>
+<td style="text-align: left;">the question it is on</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>author</code>, <code>kind</code>, <code>via</code></td>
+<td style="text-align: left;">who wrote it, of which kind - <code>human</code> or <code>ai</code> - and through which gateway: <code>by.id</code>, <code>by.kind</code> and <code>by.via</code> of the comment message. A part that the message leaves out is <code>unknown</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>text</code></td>
+<td style="text-align: left;">the comment as it was written</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>refer_to</code></td>
+<td style="text-align: left;">whoever it asks to follow up, or null</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>created_at</code></td>
+<td style="text-align: left;">the comment message's time: when its gateway says the comment was written</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>received_at</code></td>
+<td style="text-align: left;">when this inbox took it</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>message_id</code></td>
+<td style="text-align: left;">the comment message's id. Null for a comment that version 1 of the store wrote, which was never published</td>
+</tr>
+</tbody>
+</table>
+<p>Who wrote a comment is a statement of the gateway that published it, as who answered is.</p>
+<h3 id="writing-a-comment">Writing a comment<a class="headerlink" href="#writing-a-comment" title="Permanent link">&para;</a></h3>
+<p><code>POST /api/inbox/messages/{id}/comments</code> writes a comment by the signed-in person:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Jane, can you take this?"</span><span class="p">,</span><span class="w"> </span><span class="nt">"refer_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jane.doe"</span><span class="p">}</span>
 </code></pre></div>
-<p>A comment on an id that is no question in the inbox is 404. A name is not checked against a directory: the
-person is whoever the installation's sign-in names that way.</p>
-<p>In this version a comment stays in the dashboard where it was written. It travels between gateways once the
-protocol's <code>comment</code> type is built.</p>
+<p><code>text</code> is required, and <code>refer_to</code> is optional.</p>
+<ol>
+<li>The id must be a question's that the inbox holds: 404 otherwise, and nothing is published.</li>
+<li>The comment becomes a <code>comment</code> message of the protocol with an id of its own, by
+   <code>{"kind": "human", "id": &lt;person&gt;, "via": "inbox-dashboard"}</code>, for the question's graph and correlation id.
+   The text is published as it was written.</li>
+<li>The message is published to the notify topic. A broker that does not take it within 10 seconds is a 503,
+   <code>the comment could not be published</code>, and nothing is kept.</li>
+<li>The comment is kept, and the call answers 201 with the comment and the question's row as it then stands:</li>
+</ol>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span><span class="nt">"comment"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"question_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7f3a9c2e5b1d4f60a8c3e7d2b9f41a06"</span><span class="p">,</span><span class="w"> </span><span class="nt">"author"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sam.lee"</span><span class="p">,</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">             </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Jane, can you take this?"</span><span class="p">,</span><span class="w"> </span><span class="nt">"refer_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jane.doe"</span><span class="p">,</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">             </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-22T07:40:00.000Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3d9c1b7e2a5f48c06e1d4b8a9f0c7e25"</span><span class="p">,</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">             </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nt">"via"</span><span class="p">:</span><span class="w"> </span><span class="s2">"inbox-dashboard"</span><span class="p">,</span><span class="w"> </span><span class="nt">"received_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-22T07:40:00.000Z"</span><span class="p">},</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7f3a9c2e5b1d4f60a8c3e7d2b9f41a06"</span><span class="p">,</span><span class="w"> </span><span class="nt">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"open"</span><span class="p">,</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">             </span><span class="nt">"assigned_to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jane.doe"</span><span class="p">,</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">}}</span>
+</code></pre></div>
+<p>The comment comes back from the notify topic like any other and changes nothing, since the inbox holds its
+message id: a page is told a comment once.</p>
+<p><strong>A 503 says that the comment was not kept here.</strong> When the broker did not take it, it is nowhere. When the
+broker took it and the store did not, the call says <code>the inbox is not available</code> and the comment is kept when
+it arrives from the topic. A page that sends a comment again after a 503 writes a second comment, so it reads
+the question's comments first.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Key</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>inbox.comment.topic</code></td>
+<td style="text-align: left;"><code>notify-person</code></td>
+<td style="text-align: left;">the topic a comment that is written here is published to: the notify topic that the dashboard's adapter file binds, so that every gateway reads it</td>
+</tr>
+</tbody>
+</table>
+<p>A dashboard whose configuration names no adapter file reads no topic and publishes nothing: a comment is then
+kept in its inbox alone, and the application says so when it starts.</p>
+<h3 id="follow-up">Follow-up<a class="headerlink" href="#follow-up" title="Permanent link">&para;</a></h3>
+<p><code>refer_to</code> names whoever is asked to follow up: a person's id, an agent's name, or <code>human</code> or <code>ai</code> for a
+hand-over that names nobody. The question is then assigned to that name - <code>assigned_to</code> in its row, which the
+list filters by. A question is assigned to whoever its latest comment with a <code>refer_to</code> names, by the
+comment's time and then its message id, in whatever order the comments and the question arrive. A comment
+without a <code>refer_to</code> leaves the assignment as it is.</p>
+<p>The dashboard reads no name out of a comment's text and puts none in: <code>refer_to</code> alone names whoever is asked.
+The Simple inbox shows such a comment with the name after an at sign at its start. A name is not checked
+against a directory: the person is whoever the installation's sign-in names that way.</p>
 <h2 id="transcripts">Transcripts<a class="headerlink" href="#transcripts" title="Permanent link">&para;</a></h2>
 <p>A question of an agent loop has a transcript: what the model was told and what it said. The two calls read the
 <a href="../transcript-audit-schema/">transcript audit store</a>, which lives in the same database as the inbox, and write
@@ -3812,7 +3992,8 @@ session map: an engine that relays a call does not pass <code>rest.yaml</code>, 
 writes that map itself.</p>
 <p>The function receives the request as the engines' request map and answers <code>true</code> with the person in a <code>who</code>
 header, or an error whose status and message the page sees. The person it names is <code>pending_by</code> of an answer
-submitted here, <code>answered_by.id</code> of the reply to the engine, and a comment's <code>author</code>.</p>
+submitted here, <code>answered_by.id</code> of the reply to the engine, and <code>by.id</code> of a comment written here - its
+<code>author</code>.</p>
 <p><strong>An installation integrates its own identity provider by registering its own function under the route
 <code>inbox.identity</code>.</strong> The sample that ships is selected by <code>inbox.auth</code>:</p>
 <table>
@@ -3834,9 +4015,9 @@ submitted here, <code>answered_by.id</code> of the reply to the engine, and a co
 </tbody>
 </table>
 <p><code>GET /api/inbox/config</code> tells a page which one applies, before anybody is signed in:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span><span class="nt">"auth"</span><span class="p">:</span><span class="w"> </span><span class="s2">"oauth2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Inbox"</span><span class="p">,</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w"> </span><span class="nt">"oauth2"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"issuer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://id.example.com/realms/inbox"</span><span class="p">,</span><span class="w"> </span><span class="nt">"client_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"inbox-ui"</span><span class="p">,</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">            </span><span class="nt">"scopes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"openid profile email"</span><span class="p">,</span><span class="w"> </span><span class="nt">"audience"</span><span class="p">:</span><span class="w"> </span><span class="s2">"inbox"</span><span class="p">}}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span><span class="nt">"auth"</span><span class="p">:</span><span class="w"> </span><span class="s2">"oauth2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Inbox"</span><span class="p">,</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w"> </span><span class="nt">"oauth2"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"issuer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://id.example.com/realms/inbox"</span><span class="p">,</span><span class="w"> </span><span class="nt">"client_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"inbox-ui"</span><span class="p">,</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">            </span><span class="nt">"scopes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"openid profile email"</span><span class="p">,</span><span class="w"> </span><span class="nt">"audience"</span><span class="p">:</span><span class="w"> </span><span class="s2">"inbox"</span><span class="p">}}</span>
 </code></pre></div>
 <p>Under <code>none</code> the reply is <code>{"auth": "none", "title": "Inbox"}</code>. Under <code>oauth2</code> a page signs a person in by
 Authorization Code with PKCE, as a public client in the browser, from the issuer and the client id of this
@@ -3883,6 +4064,8 @@ reply. The reply holds no secret, since a public client has none.</p>
 <li>After a break, open the stream again with <code>?since=&lt;seq&gt;</code>.</li>
 <li>To answer, post the answers and show the outcome. The question's row arrives on the stream as <code>pending</code>,
    and as <code>answered</code> once the engine's answer message is there.</li>
+<li>To comment, post the text. The comment arrives on the stream as a <code>comment</code> event, as a comment of another
+   gateway does, and a question that it assigns arrives as a <code>message</code> event.</li>
 </ol>
 <h2 id="what-to-know-before-a-deployment">What to know before a deployment<a class="headerlink" href="#what-to-know-before-a-deployment" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3894,10 +4077,17 @@ reply. The reply holds no secret, since a public client has none.</p>
   of the engine's answer, and a failure of the store by its type. They are written without the resume link,
   the token, a person's name and a comment's text. What the libraries beneath the application write is
   theirs.</li>
-<li><strong>Personal data.</strong> A question, an answer and a comment are shown as they were written.</li>
-<li><strong>Not run yet:</strong> the <code>oauth2</code> mode against an identity provider, and a call relayed by an engine. The
-  dashboard ran beside both engines in the protocol's live drive of 2026-12-25
-  (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>), with <code>inbox.auth=none</code>.</li>
+<li><strong>Personal data.</strong> A question, an answer and a comment are shown as they were written, and a comment that
+  is written here is published to the notify topic with the name of whoever wrote it.</li>
+<li><strong>The dashboard writes to the notify topic.</strong> Its Kafka principal reads the question topic and the notify
+  topic, writes its dead-letter topic and, for the comments, writes the notify topic.</li>
+<li><strong>A comment is published, then kept.</strong> The publisher waits 10 seconds for the broker. A record that the
+  Kafka client delivers only after that arrives from the topic and is kept, although the call said 503.</li>
+<li><strong>Not run yet:</strong> the <code>oauth2</code> mode against an identity provider, a call relayed by an engine, a broker with
+  TLS or SASL, and dashboards of both packs at once. The dashboard ran beside both engines in the protocol's
+  live drive of 2026-12-25 (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>), with <code>inbox.auth=none</code>;
+  with the comments, each pack's dashboard ran beside the Java engine and its Simple inbox, the two gateways
+  exchanging comments (the design record's build notes, section 24).</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
