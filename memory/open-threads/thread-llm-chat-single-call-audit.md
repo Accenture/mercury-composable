@@ -33,7 +33,8 @@
   - **Carries RFC-0016's open work since 2026-12-25** (the maintainer at the stalled-thread gate: "Fold into
     RFC-0015"; the thread `llm-chat-attachments` is closed): the measurement of a PDF cut beside a stream, and
     attachments in the live drive, so that one drive covers both proposals. RFC-0016 stays open in the
-    register with its defaults not ruled; its entry there still names the closed thread.
+    register with its defaults not ruled. Its entry names this thread, and both entries record the schema
+    page of #730: raised on his word as #776 (open).
   → proposal: RFC-0015
   → serves: vision-mercury-composable
   <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-25 | uses: 6 | tier: working | origin: 2026-11-24-051753 -->
