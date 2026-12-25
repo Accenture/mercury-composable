@@ -475,9 +475,9 @@
   a page says that the protocol is not released until a release carries it, and that ADR-0039's extensions
   stay in the packs until their retirement, which waits for the drive of the Inbox page
   ([[playground-ui-modules]]); a drive creates its topics before the applications start. The open work is
-  the thread [[ask-person-protocol]]: the Inbox dashboard's half of the `comment` type, whose message and
-  Simple inbox half are on `main` since #774 and which is raised as mercury-python #125, mercury-nodejs
-  #179 and #775, and the retirement. (ADR-0043)
+  the thread [[ask-person-protocol]]: the retirement. The `comment` type is on `main` in both gateways -
+  the Simple inbox since #774, the Inbox dashboard since mercury-python #125 and mercury-nodejs #179, with
+  its two contract pages at schema version 2 since #775. (ADR-0043)
   <!-- id: ask-person-engine-asks-gateways-deliver | created: 2026-12-25 | last_used: 2026-12-25 | uses: 3 | tier: active | supersedes: ask-person-engine-waits-pack-delivers | origin: 2026-12-25-191027 -->
 
 ## Conventions
@@ -970,10 +970,11 @@
   both engines, with the maintainer's agreement on where a comment is published (the spec's R20) - is on
   `main` in both (#774, squash `80371b7bf`, and mercury #476, merge `bc73762c`, both MERGED 2026-12-25).
   Its second change - the Inbox dashboard's half in the two packs, at schema version 2: the dashboard
-  publishes its comments and keeps those of every gateway - is built and raised on the maintainer's word of
-  2026-12-25 as mercury-python #125 and mercury-nodejs #179, with the two contract pages and the spec here
-  as #775 and three sentences of the Rust texts as mercury #477; none is merged yet.
-  Left of the build after it: the retirement.
+  publishes its comments and keeps those of every gateway - is on `main` in the four repositories
+  (mercury-python #125, merge `b0a6a17`; mercury-nodejs #179, merge `0dc234d`; the two contract pages and
+  the spec here, #775, squash `c6149f71c`; three sentences of the Rust texts, mercury #477, merge
+  `e40f153c`; all MERGED 2026-12-25), which completes step 8.
+  Left of the build: the retirement.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

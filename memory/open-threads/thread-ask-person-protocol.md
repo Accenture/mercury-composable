@@ -258,9 +258,10 @@
     Simple inbox, 20 of 20 checks with each; with the broker stopped, 5 of 5. Here the Inbox Store
     Contract and the Inbox Dashboard API are at schema version 2 and the spec states sections 12.2 to
     12.4 as built with the defaults (19), the limits (22) and the build notes (24). Raised on his word
-    ("Please open the 4 PR") as mercury-python #125, mercury-nodejs #179, #775 here and mercury #477
-    (Increment 260, three sentences of the Rust texts); #775 and mercury #477 are merged after the packs'
-    two. **Set in the build and open to his word:** the tie-break, the key and its default, the 10
+    ("Please open the 4 PR") as mercury-python #125 (merge `b0a6a17`), mercury-nodejs #179 (merge
+    `0dc234d`), #775 here (squash `c6149f71c`) and mercury #477 (Increment 260, three sentences of the
+    Rust texts, merge `e40f153c`), all MERGED 2026-12-25, the packs' two first. **Step 8 is complete.**
+    **Set in the build and open to his word:** the tie-break, the key and its default, the 10
     seconds, a comment that names no question, a dashboard without an adapter file, the store's refusal
     of an earlier schema. Not run: the `oauth2` mode, a broker with TLS or SASL, a record delivered after
     the 10 seconds, dashboards of both packs at once, the Rust Simple inbox beside a dashboard.
