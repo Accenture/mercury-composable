@@ -1,0 +1,3734 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Mercury Composable — Accenture's event-driven, composable application platform for Java: platform-core, Event Script, and the active knowledge graph.">
+      
+      
+      
+        <link rel="canonical" href="https://accenture.github.io/mercury-composable/test-reports/ask-person-protocol-live-drive/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Test Report — Ask a person on a topic, the protocol's live drive - Composable for Java</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../css/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#test-report-ask-a-person-on-a-topic-the-protocols-live-drive" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Composable for Java" class="md-header__button md-logo" aria-label="Composable for Java" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 11a1 1 0 0 1 1 1 1 1 0 0 1-1 1 1 1 0 0 1-1-1 1 1 0 0 1 1-1M4.22 4.22C5.65 2.79 8.75 3.43 12 5.56c3.25-2.13 6.35-2.77 7.78-1.34s.79 4.53-1.34 7.78c2.13 3.25 2.77 6.35 1.34 7.78s-4.53.79-7.78-1.34c-3.25 2.13-6.35 2.77-7.78 1.34S3.43 15.25 5.56 12C3.43 8.75 2.79 5.65 4.22 4.22m11.32 4.24c.61.62 1.17 1.25 1.69 1.88 1.38-2.13 1.88-3.96 1.13-4.7-.74-.75-2.57-.25-4.7 1.13.63.52 1.26 1.08 1.88 1.69m-7.08 7.08c-.61-.62-1.17-1.25-1.69-1.88-1.38 2.13-1.88 3.96-1.13 4.7.74.75 2.57.25 4.7-1.13-.63-.52-1.26-1.08-1.88-1.69m-2.82-9.9c-.75.74-.25 2.57 1.13 4.7.52-.63 1.08-1.26 1.69-1.88.62-.61 1.25-1.17 1.88-1.69-2.13-1.38-3.96-1.88-4.7-1.13m4.24 8.48c.7.7 1.42 1.34 2.12 1.91.7-.57 1.42-1.21 2.12-1.91s1.34-1.42 1.91-2.12c-.57-.7-1.21-1.42-1.91-2.12S12.7 8.54 12 7.97c-.7.57-1.42 1.21-2.12 1.91S8.54 11.3 7.97 12c.57.7 1.21 1.42 1.91 2.12m8.48 4.24c.75-.74.25-2.57-1.13-4.7-.52.63-1.08 1.26-1.69 1.88-.62.61-1.25 1.17-1.88 1.69 2.13 1.38 3.96 1.88 4.7 1.13"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Composable for Java
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Test Report — Ask a person on a topic, the protocol's live drive
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="cyan"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Accenture/mercury-composable" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Accenture/mercury-composable
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Orientation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/architecture/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Foundations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/event-driven/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Layer 1 — Event-driven
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/event-script/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Layer 2 — Composable
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/knowledge-graph/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Layer 3 — Knowledge Graph
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/build-test-deploy/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operate & integrate
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../arch-decisions/ADR/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Composable for Java" class="md-nav__button md-logo" aria-label="Composable for Java" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 11a1 1 0 0 1 1 1 1 1 0 0 1-1 1 1 1 0 0 1-1-1 1 1 0 0 1 1-1M4.22 4.22C5.65 2.79 8.75 3.43 12 5.56c3.25-2.13 6.35-2.77 7.78-1.34s.79 4.53-1.34 7.78c2.13 3.25 2.77 6.35 1.34 7.78s-4.53.79-7.78-1.34c-3.25 2.13-6.35 2.77-7.78 1.34S3.43 15.25 5.56 12C3.43 8.75 2.79 5.65 4.22 4.22m11.32 4.24c.61.62 1.17 1.25 1.69 1.88 1.38-2.13 1.88-3.96 1.13-4.7-.74-.75-2.57-.25-4.7 1.13.63.52 1.26 1.08 1.88 1.69m-7.08 7.08c-.61-.62-1.17-1.25-1.69-1.88-1.38 2.13-1.88 3.96-1.13 4.7.74.75 2.57.25 4.7-1.13-.63-.52-1.26-1.08-1.88-1.69m-2.82-9.9c-.75.74-.25 2.57 1.13 4.7.52-.63 1.08-1.26 1.69-1.88.62-.61 1.25-1.17 1.88-1.69-2.13-1.38-3.96-1.88-4.7-1.13m4.24 8.48c.7.7 1.42 1.34 2.12 1.91.7-.57 1.42-1.21 2.12-1.91s1.34-1.42 1.91-2.12c-.57-.7-1.21-1.42-1.91-2.12S12.7 8.54 12 7.97c-.7.57-1.42 1.21-2.12 1.91S8.54 11.3 7.97 12c.57.7 1.21 1.42 1.91 2.12m8.48 4.24c.75-.74.25-2.57-1.13-4.7-.52.63-1.08 1.26-1.69 1.88-.62.61-1.25 1.17-1.88 1.69 2.13 1.38 3.96 1.88 4.7 1.13"/></svg>
+
+    </a>
+    Composable for Java
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Accenture/mercury-composable" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Accenture/mercury-composable
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orientation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Orientation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mercury-story/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    White Paper
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../mercury-family/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Mercury Family
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Foundations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Foundations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Methodology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ai-developer-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/event-driven/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layer 1 — Event-driven
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Layer 1 — Event-driven
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-driven/write-your-first-function/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write your first function
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-driven/function-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Function Execution Strategies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-driven/ai-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Function AI agent guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rest-automation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST Automation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rest-automation/rest-grammar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST grammar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/rest-automation/ai-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST AI agent guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/event-script/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layer 2 — Composable
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Layer 2 — Composable
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-script/syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Script Syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-script/flow-grammar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow grammar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-script/ai-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow AI agent guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/flow-schema-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow Configuration Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guides/knowledge-graph/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layer 3 — Knowledge Graph
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Layer 3 — Knowledge Graph
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/build-your-first-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build your first graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/workflow-suspension/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflow suspension
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/skills-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Built-in skills reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/command-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MiniGraph command grammar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/ai-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI agent guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/composing-the-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composing the layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/playground-and-companion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground & AI companion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/graph-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The graph contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/knowledge-graph/property-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minimalist Property Graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate & integrate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operate & integrate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/build-test-deploy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build, Test & Deploy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/log-masking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log Masking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/spring-boot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spring Boot Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-over-http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event over HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/http-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Response Streaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/polyglot-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Polyglot Functions (Python & Node.js)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/transcript-audit-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transcript Audit Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/agent-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Built-in Agent Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/tools-from-mcp-servers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools from MCP Servers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ask-a-person/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ask a Person
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ask-a-person-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ask a Person on a Topic (draft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/inbox-dashboard-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inbox Dashboard API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/inbox-store-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inbox Store Contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/minimalist-kafka/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minimalist Kafka
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/twin-kafka/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Twin Kafka (dual cluster)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/distributed-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Distributed Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/mini-scheduler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mini-Scheduler (cron jobs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/schema-registry-mock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schema Registry Mock
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/sync-over-async/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync-over-Async
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/service-mesh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minimalist Service Mesh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arch-decisions/ADR/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architectural Decision Records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arch-decisions/ARCHIVE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR Archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arch-decisions/RFC/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requests for Comments (RFC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/annotations-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Annotations Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/configuration-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-envelope-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Envelope Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/event-envelope-wire-format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event Envelope Wire Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/canonical-package-format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Canonical Package Format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/registration-metadata-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Registration Metadata Contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test Reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reserved-names-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reserved Names & Headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/actuators-and-http-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actuators & HTTP Client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/code-conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/documentation-conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/Accenture/mercury-composable/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/Accenture/mercury-composable/blob/main/CONTRIBUTING.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/Accenture/mercury-composable/blob/main/CODE_OF_CONDUCT.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/Accenture/mercury-composable/blob/main/INCLUSIVITY.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inclusivity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#result-in-brief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Result in brief
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-was-driven" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What was driven
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Controls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenarios
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scenarios">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-question-answered-through-each-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A question answered through each gateway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#two-replies-to-one-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two replies to one question
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#replies-that-the-engine-refuses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Replies that the engine refuses
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-expired-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An expired token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-gateway-that-is-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A gateway that is down
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-agent-and-a-person" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An agent and a person
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-ask-node-in-an-iteration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An ask node in an iteration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-two-assistants-with-a-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The two assistants, with a model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-covered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not covered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce-by-hand" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce by hand
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-record-settles-for-the-rfc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this record settles for the RFC
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="test-report-ask-a-person-on-a-topic-the-protocols-live-drive">Test Report — Ask a person on a topic, the protocol's live drive<a class="headerlink" href="#test-report-ask-a-person-on-a-topic-the-protocols-live-drive" title="Permanent link">&para;</a></h1>
+<p><em>The live drive of RFC-0022 (<code>draft-design-specs/ask-a-person-protocol.md</code>, step 7 of the build plan in its section
+23), conducted 2026-12-25 (UTC). Four combinations, each built from <code>main</code>: the Java engine (mercury-composable
+<code>b4a378fcc</code>) and the Rust engine (mercury <code>abfea949</code>), each as its Playground example with its own Simple inbox, and
+the Inbox dashboard of the Python pack (mercury-python <code>81b7466</code>) and of the Node.js pack (mercury-nodejs
+<code>58c22bb</code>). Until this drive each piece had been proven by a vector file that its twin shares and by a run of its
+own on a local broker; no run had an engine and both gateways together. A second part, the same day and from the
+same commits, drove the example's two assistants on a model through each pack's LLM helper. The proposal is open:
+its decision follows this record.</em></p>
+<h2 id="result-in-brief">Result in brief<a class="headerlink" href="#result-in-brief" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Every scenario held in the four combinations:</strong> nine steps and 131 checks in each, after two controls of three
+  checks on each engine, and in the part with a model four steps and 75 checks in each. Two checks failed while
+  the drive ran, and both were the drive's own (finding 8).</li>
+<li><strong>A question reaches both gateways and is answered through either.</strong> The file's own command, as a person runs
+  it, and the dashboard's API each brought the engine's decision back, and each gateway then showed who had
+  answered through the other.</li>
+<li><strong>Of two replies one stands.</strong> Sent at the same moment through both gateways, one was accepted and the other
+  was answered 409, and both gateways named the same person. The drive saw the three ways the later reply can be
+  refused (finding 3).</li>
+<li><strong>An expiry is told in two ways, and a gateway shows it without being told.</strong> A reply after the token's expiry
+  is answered 410 while the run still waits and 409 once the suspension is gone. The dashboard and the Simple
+  inbox each marked the question expired by their own sweep.</li>
+<li><strong>A gateway that is down misses nothing.</strong> Each gateway was stopped, missed a question, its answer and its
+  notification, and held all three about five seconds after its start command.</li>
+<li><strong>An agent and a person hand a question over in the file.</strong> A scripted agent followed the rules of the Simple
+  inbox's README: it answered what a graph marked for it, handed over with <code>@human</code>, and was refused with 403
+  when it answered a question screened <code>human</code>. The comments stayed in the file when the file was marked.</li>
+<li><strong>An ask node in an iteration publishes nothing.</strong> Under the node's own <code>for_each</code> and in a subgraph that a
+  parent runs for each element, the request was answered 400 with the rule's own reason, and the topic and the
+  folder were as before. The same subgraph run by itself asked.</li>
+<li><strong>An agent loop's stop is a question, and the answer goes back into the loop.</strong> With a model behind each pack's
+  LLM helper, <code>order-assistant-next</code> asked a supervisor for the refund that its model proposed, and
+  <code>plan-assistant-next</code> asked its owner to pick one of the plans that its model drafted. A Yes ran the call, a No
+  refused it, a chosen option became the call's result, and the model's answer was the reply to the person's
+  command. All 16 first runs waited for a person on the first attempt.</li>
+<li><strong>No log held a token, a person's id, an answer's text or a comment's text,</strong> in any engine, gateway, broker or
+  store log; the same words were found in the folders, which is the control. In the part with a model no log held
+  the API key either, the helpers' logs included.</li>
+<li><strong>With the topics created first, no first message was late.</strong> The first question of each combination was in
+  the folder and in the dashboard within 69 ms of the engine's answer.</li>
+</ul>
+<h2 id="what-was-driven">What was driven<a class="headerlink" href="#what-was-driven" title="Permanent link">&para;</a></h2>
+<p>Seven graphs, deployed from a folder (<code>graph.model.automation</code>), the same files on both engines:</p>
+<table>
+<thead>
+<tr>
+<th>Graph</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contract-review</code></td>
+<td>the example's deterministic graph, byte for byte: one question with a choice and a text, screened <code>both</code>, living two days</td>
+</tr>
+<tr>
+<td><code>review-short</code></td>
+<td><code>contract-review</code> with a question and a suspension that live 20 seconds</td>
+</tr>
+<tr>
+<td><code>review-human</code>, <code>review-ai</code></td>
+<td><code>contract-review</code> screened <code>human</code> and <code>ai</code></td>
+</tr>
+<tr>
+<td><code>review-each</code></td>
+<td><code>contract-review</code> with <code>for_each</code> on its ask node</td>
+</tr>
+<tr>
+<td><code>ask-only</code></td>
+<td>a root, the question's items, one <code>ask.person</code> node and its handler: it asks and ends</td>
+</tr>
+<tr>
+<td><code>review-fanout</code></td>
+<td>a root and one <code>graph.extension</code> node that runs <code>ask-only</code> for each element of <code>input.body.items</code></td>
+</tr>
+</tbody>
+</table>
+<p>No model is involved in these seven: the items are graph data, so every answer of the engine is determined by the
+request.</p>
+<p>The agent of the hand-over is a script of the driver, not a model with a knowledge base. The subject is the
+hand-over - who may pick a question up, how it is handed on, what the engine refuses - and not what an agent knows.</p>
+<p>The part with a model added three graphs to the folder:</p>
+<table>
+<thead>
+<tr>
+<th>Graph</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>order-assistant-next</code></td>
+<td>the example's graph, byte for byte: an agent loop (<code>llm.run</code>) with two lookups and a refund; the refund is a marked write, so the loop stops and the graph asks a supervisor one yes/no item, screened <code>human</code></td>
+</tr>
+<tr>
+<td><code>plan-assistant-next</code></td>
+<td>the example's graph, byte for byte: an agent loop whose one tool, <code>ask_owner</code>, is a question, so the graph asks the owner one choice item whose options the model wrote, screened <code>both</code></td>
+</tr>
+<tr>
+<td><code>model-probe</code></td>
+<td>a root and one <code>llm.chat</code> node with a fixed prompt: the control that a helper and its model answer</td>
+</tr>
+</tbody>
+</table>
+<p>In these the model decides whether a run asks and what an option says. Their checks are therefore facts of
+structure - a status, a type, a call's name and its status, a row, a file - and never what the model wrote.</p>
+<h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
+<p>One machine, every process from a copy of its artifact outside the build folders.</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What ran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Broker</td>
+<td>the <code>kafka-standalone</code> helper, Apache Kafka 4.4.0, one node; the consumer group protocol</td>
+</tr>
+<tr>
+<td>Graph state</td>
+<td>the <code>redis-standalone</code> helper, for the suspended runs</td>
+</tr>
+<tr>
+<td>Inbox store</td>
+<td>PostgreSQL 17.12 in a container, with the transcript audit schema and the inbox schema of the packs</td>
+</tr>
+<tr>
+<td>Engine</td>
+<td>the Playground example on port 8085, <code>-Dkafka.producer.enabled=true</code>, <code>ASK_TOKEN_KEY</code> from the environment; one engine at a time</td>
+</tr>
+<tr>
+<td>Simple inbox</td>
+<td><code>extensions/simple-inbox</code> of the engine that runs, a folder for each combination, the consumer group <code>simple-inbox</code></td>
+</tr>
+<tr>
+<td>Inbox dashboard</td>
+<td><code>extensions/inbox-dashboard</code> of one pack on port 8093, <code>-Dinbox.store=postgres</code>, sign-in <code>none</code>, the consumer group <code>inbox-dashboard</code>; one pack at a time</td>
+</tr>
+<tr>
+<td>LLM helper, in the part with a model</td>
+<td><code>extensions/llm-helper</code> of the pack that runs, the Python one on port 8086 and the Node.js one on 8087: the Claude API backend, the transcripts in memory, no audit store; the engine reaches it over Event-over-HTTP (<code>-Dllm.peer.port</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The Kafka clients are four: the Java client 4.4.0 in the Java engine and its Simple inbox, librdkafka 2.12.1 in
+the Rust engine and its Simple inbox, librdkafka 2.16.0 in the Python dashboard and <code>@platformatic/kafka</code> 2.24.0 in
+the Node.js dashboard. The topics <code>ask-person</code> and <code>notify-person</code> were created before any application started
+(finding 2). The signing text was drawn at random for the drive, kept in a file for the engine's start, and removed
+when the drive ended.</p>
+<p>The driver is one script run once for each combination. A step records facts and checks, and a check is a fact of
+structure: a status, a type, a state, a count. A reply through the Simple inbox is the command of the question's
+file, its placeholders replaced as a person replaces them, with one addition that makes <code>curl</code> print the status.
+A reply through the dashboard is <code>POST /api/inbox/messages/{id}/answer</code> with a person's name in <code>X-Inbox-User</code>.</p>
+<p>For the part with a model the broker and the stores were started again, the topics created first, and each
+combination was started afresh with its helper: the example's order book is in memory, and a refund is issued
+once for an order. The model was pinned by a probe before the first assistant ran: <code>claude-haiku-5-5</code> answered
+one <code>llm.chat</code> call, and both helpers ran with <code>-Dllm.model=claude-haiku-5-5</code>. The graphs name no model, and the
+helper reads its API key from the environment.</p>
+<h2 id="controls">Controls<a class="headerlink" href="#controls" title="Permanent link">&para;</a></h2>
+<p>Each engine was started twice before its drive, without a gateway, and asked <code>contract-review</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Java engine</th>
+<th>Rust engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The producer is off (the example's default)</td>
+<td>503, <code>the question could not be published to topic 'ask-person'</code></td>
+<td>the same status and text</td>
+</tr>
+<tr>
+<td><code>ASK_TOKEN_KEY</code> is not set</td>
+<td>500, <code>ask.token.key is not set</code></td>
+<td>the same status and text</td>
+</tr>
+</tbody>
+</table>
+<p>In both the end offsets of the two topics were as before: nothing was published, and no run waited.</p>
+<p>Every step has a control of its own where a check could hold for the wrong reason: the same command sent again
+(409), the subgraph of the iteration step run by itself (it asks), the words of the log scan counted in the
+folder (found), a gateway asked while it is down (no answer, no file).</p>
+<p>The part with a model had two controls of its own. Before an assistant ran in a combination, <code>model-probe</code> was
+answered 200 by the pinned model through that pack's helper. And with the helper stopped, each engine answered an
+assistant's first request with 500, the type <code>error</code> and the loop's node as the source - <code>llm.chat failed</code> with
+the refused connection - while the end offsets of the two topics stayed as they were: an assistant that cannot
+reach its model asks nobody.</p>
+<h2 id="scenarios">Scenarios<a class="headerlink" href="#scenarios" title="Permanent link">&para;</a></h2>
+<p>The nine steps, each with the same checks in the four combinations:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A reply through the file</td>
+<td>asks, runs the file's command, reads both gateways, the notification and the topics; the same command again</td>
+<td>14</td>
+</tr>
+<tr>
+<td>A reply through the dashboard</td>
+<td>asks, answers through the API, reads both gateways; a second answer through each gateway</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Two replies</td>
+<td>twice: one reply through each gateway, at the same moment and 150 ms apart</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Refused replies</td>
+<td>a choice that is no option, a token with two characters of its signature swapped, an item without an answer, then the right reply</td>
+<td>13</td>
+</tr>
+<tr>
+<td>The hand-over</td>
+<td>four questions between a scripted agent and a person</td>
+<td>37</td>
+</tr>
+<tr>
+<td>Iterations</td>
+<td>the ask node under a <code>for_each</code>, in a subgraph iteration, and the subgraph by itself</td>
+<td>9</td>
+</tr>
+<tr>
+<td>An expired token</td>
+<td>a question of 20 seconds: a refused reply, a reply after the expiry, the two sweeps, a reply after the suspension</td>
+<td>10</td>
+</tr>
+<tr>
+<td>A gateway is down</td>
+<td>each gateway stopped in turn across a question, its answer and its notification, then started</td>
+<td>15</td>
+</tr>
+<tr>
+<td>The logs</td>
+<td>tokens, people's ids, an answer's text and a comment's text counted in every log and in the folder</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-question-answered-through-each-gateway">A question answered through each gateway<a class="headerlink" href="#a-question-answered-through-each-gateway" title="Permanent link">&para;</a></h3>
+<p><code>contract-review</code> answered <code>{"type": "waiting", "question_id", "expires_at"}</code>. The Simple inbox had written the
+question's file and the dashboard held its row, both <code>open</code>, and no call of the dashboard returned the resume
+link. The file's command was answered 200 with <code>{"type": "decided"}</code> and who answered; the file then read
+<code>Answered by ... through simple-inbox</code>, the dashboard's row was <code>answered</code> with the same <code>answered_by</code>, the
+notification was a second file and a row under the question, and the topics had gained one question, one answer
+and one notification. The same command again was answered 409, <code>already-answered</code>.</p>
+<p>Through the dashboard the call answered 200 with the engine's 200 as its outcome and the row <code>pending</code>; the row
+became <code>answered</code> when the answer message arrived, and the file read <code>through inbox-dashboard</code>. A second answer
+through the dashboard was refused with 409 by the dashboard, and the file's command with 409 by the engine.</p>
+<h3 id="two-replies-to-one-question">Two replies to one question<a class="headerlink" href="#two-replies-to-one-question" title="Permanent link">&para;</a></h3>
+<p>Sent at the same moment, the dashboard's reply stood in all four combinations and the file's command was answered 409.
+With the file's command sent first and the dashboard's call 150 ms later, the file's reply stood, and the
+later one was refused in two ways: in three combinations the dashboard had sent it and reported the engine's 409
+as the outcome, and in one the answer message had already arrived and the dashboard answered 409 itself, sending
+nothing. In every case one answer message and one notification were published, and both gateways named the reply
+that stood.</p>
+<h3 id="replies-that-the-engine-refuses">Replies that the engine refuses<a class="headerlink" href="#replies-that-the-engine-refuses" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>The reply</th>
+<th>Status</th>
+<th>The engine's reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a choice that is not an option, through the dashboard</td>
+<td>400, as the call's outcome</td>
+<td><code>item 'wording' takes the value of one of its options</code></td>
+</tr>
+<tr>
+<td>the file's command with two characters of the token's signature swapped</td>
+<td>401</td>
+<td><code>the token's signature is invalid</code></td>
+</tr>
+<tr>
+<td>an item without an answer, through the dashboard</td>
+<td>400, as the call's outcome</td>
+<td><code>item 'note' is not answered</code></td>
+</tr>
+<tr>
+<td>an answer of kind <code>ai</code> for a question screened <code>human</code></td>
+<td>403</td>
+<td><code>an answer of kind ai is refused for a question screened human</code></td>
+</tr>
+</tbody>
+</table>
+<p>After each the file was <code>open</code> and the dashboard's row was <code>open</code> again, and the right reply after them was
+answered 200. The drive kept the reason of the first, the second and the fourth; the third's is the engine's
+text for that refusal, of which the drive read the status.</p>
+<h3 id="an-expired-token">An expired token<a class="headerlink" href="#an-expired-token" title="Permanent link">&para;</a></h3>
+<p><code>review-short</code> asks a question that lives 20 seconds, as its suspension does. A refused reply at 6 seconds was
+answered 400 and suspended the run again for a fresh 20 seconds, while the token kept its expiry. A right reply
+at 22 seconds was answered <strong>410</strong>, <code>the token has expired</code>: the run still waited, so <code>ask.answer</code> read the
+token. The dashboard marked the row <code>expired</code> at its next sweep and refused an answer to it with 410 without
+sending anything, and the Simple inbox marked the file <code>expired</code> at its own sweep. A reply at 47 seconds, when
+the last suspension was gone, was answered <strong>409</strong>, <code>already-answered</code>: nothing waited, so the graph's gate
+answered and the token was not read.</p>
+<h3 id="a-gateway-that-is-down">A gateway that is down<a class="headerlink" href="#a-gateway-that-is-down" title="Permanent link">&para;</a></h3>
+<p>With the Simple inbox stopped, a question was asked and answered through the dashboard, and the folder had no
+file. Started again, the Simple inbox wrote the question as <code>answered</code>, with who had answered through the
+dashboard, and the notification, 5.1 to 6.6 seconds after its start command in the three combinations whose
+time was kept. With the dashboard stopped, a
+question was asked and answered through the file's command, and the dashboard did not answer. Started again, it
+held the question as <code>answered</code> with who had answered through the file, and the notification, 4.7 to 5.1 seconds
+after its start command. The times include the start of the process and its group's first assignment.</p>
+<h3 id="an-agent-and-a-person">An agent and a person<a class="headerlink" href="#an-agent-and-a-person" title="Permanent link">&para;</a></h3>
+<p>The agent follows the rules that <code>extensions/simple-inbox/README.md</code> gives: it picks up a file whose screening is
+<code>ai</code> or <code>both</code> while its state is <code>open</code>, and answers with a command of the file with <code>"kind":"ai"</code> and its own
+name.</p>
+<ol>
+<li><strong>Screened <code>both</code>.</strong> The agent answered, the engine accepted, and both gateways showed <code>(ai)</code> as the kind.</li>
+<li><strong>Screened <code>ai</code>.</strong> The agent did not answer: it added a comment that begins with <code>@human</code>. The person answered
+   with the file's command, which the engine accepts for any screening, and the comment was still in the file
+   after the file was marked.</li>
+<li><strong>Screened <code>human</code>.</strong> The file is not the agent's to pick up. The person asked with a comment that begins with
+   <code>@ai</code>; an answer of kind <code>ai</code> was refused with 403 and the question was as it was; the agent added what it
+   found as a comment, and the person answered. Both comments stayed.</li>
+<li><strong>Screened <code>both</code>, delegated.</strong> The person handed the question to the agent with <code>@ai</code> and the context, and the
+   agent's answer was accepted.</li>
+</ol>
+<p>The file of the third question, as the drive left it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>- Question `...` of graph `review-human`, case `java-python-s7c-9dc3b6`
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>- Screening: `human` - Expires: 2026-12-26 19:17:34 -08:00 - State: answered
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>- Answered by `jane.doe` (human) through `simple-inbox` at 2026-12-24 19:17:35 -08:00
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>...
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>## Comments
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>...
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>- 2026-12-24 19:17 jane.doe: @ai what does the supplier policy say about a liability cap?
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>- 2026-12-24 19:17 drive-agent: the supplier policy caps liability at the contract value
+</code></pre></div>
+<p>A comment stays in its file: the dashboard knows nothing of it until the protocol's <code>comment</code> type is built, which
+is the next step of the build.</p>
+<h3 id="an-ask-node-in-an-iteration">An ask node in an iteration<a class="headerlink" href="#an-ask-node-in-an-iteration" title="Permanent link">&para;</a></h3>
+<p><code>review-each</code>, with two clauses in the request, and <code>review-fanout</code>, with two elements, were each answered 400:
+<code>ask.person does not run in a for_each iteration (node 'ask') - one question for each suspension: put what must
+be answered into the items of one question</code>. Three seconds later the end offset of <code>ask-person</code> and the number of
+files in the folder were as before. <code>ask-only</code> run by itself answered 200, its question was on the topic and in
+the folder, and it expired there 30 seconds later, since nothing waits for it.</p>
+<h3 id="the-two-assistants-with-a-model">The two assistants, with a model<a class="headerlink" href="#the-two-assistants-with-a-model" title="Permanent link">&para;</a></h3>
+<p>Four steps in each combination:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The probe</td>
+<td>one model call through the helper</td>
+<td>2</td>
+</tr>
+<tr>
+<td>The order assistant</td>
+<td>two lost orders: an agent's Yes and then the supervisor's Yes through the file; the supervisor's No through the dashboard</td>
+<td>32</td>
+</tr>
+<tr>
+<td>The planning assistant</td>
+<td>two tasks: the agent picks the second option through the file; a person sends a value that is no option and then picks the first through the dashboard</td>
+<td>32</td>
+</tr>
+<tr>
+<td>The logs</td>
+<td>tokens, people's ids and the API key counted in every log, the helper's included; the helper's model calls read</td>
+<td>9</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The order assistant.</strong> Asked about an order that the carrier lost, the model looked the order up, then its
+shipment, and on its third turn called <code>issue_refund</code>. The tool is a marked write, so <code>llm.run</code> stopped with the
+call and the graph asked: <code>{"type": "waiting", "question_id", "items"}</code> with one <code>yes_no</code> item whose context is
+the call - its name, its route <code>demo.refund.issue</code> and its input, the order's id in it - published on
+<code>ask-person</code> with the screening <code>human</code>. The file held the call's facts with a Yes and a No command, and the
+dashboard's row named the graph, the node <code>ask</code> and turn 3. A Yes of kind <code>ai</code> through the file's command was
+refused with 403, and nothing was published. The supervisor's Yes through the same command was answered 200 with
+<code>{"type": "answer", "run": "resume", "turn": 4}</code>: the loop had run the call that the question showed, with the
+status <code>ok</code>, the model had written its answer, and that answer was the reply to the supervisor's command. Both
+gateways then named the supervisor, the graph's report was a notification under the question in both, and the
+same command again was answered 409. For the second order the supervisor answered No through the dashboard: the
+outcome was the engine's 200 with the assistant's answer, and the call's status was <code>refused</code> - it was not run.</p>
+<p><strong>The planning assistant.</strong> The model drafted the plans and called <code>ask_owner</code> on its first turn. The tool is a
+question, so the graph asked one <code>choice</code> item whose prompt and options the model wrote - three options in each
+of the eight questions - with the screening <code>both</code>, and the file held one command for each option. The agent
+answered with the second option's command and <code>"kind":"ai"</code>: it was accepted, the answer message held that
+option's value, the call's status was <code>answered</code>, and the model wrote the plan on turn 2. For the second task a
+person sent a value that is no option through the dashboard - the engine's 400, <code>takes the value of one of its
+options</code>, as the call's outcome, with the row open again - and then picked the first option, which was accepted
+the same way.</p>
+<p><strong>The logs.</strong> No log of this part held a token, a person's or the agent's id, or the API key; the tokens and the
+ids were found in the folders. The helpers' own lines count 13 model calls in each combination - the probe, four
+for each order and two for each task - every one on the pinned model.</p>
+<h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>The protocol held between every pair of its implementations.</strong> The engine's three functions in Java and in
+   Rust, the Simple inbox in Java and in Rust and the Inbox dashboard in Python and in Node.js exchanged 59
+   questions, 51 answers and 51 notifications; the inbox table ended with 51 questions answered and 8 expired, and
+   the four folders with the same 59. No record was dead-lettered: neither gateway's dead-letter topic was
+   created.</li>
+<li><strong>With the topics created first, the first message was not late.</strong> The step 6 build had measured a first
+   delivery of seconds when a topic is created after a consumer subscribed. Here the first question of each
+   combination was in the folder 44 to 69 ms after the engine's answer and in the dashboard 16 to 58 ms after
+   it, and the median over a combination's questions was 7 to 10 ms for the file and 18 to 28 ms for the row.
+   The times are the driver's, which looks every 20 ms.</li>
+<li><strong>A later reply is refused in one of three places.</strong> By the engine when both replies reach it; by the engine
+   again, reported as the outcome of the dashboard's call, when the dashboard sends a reply after another gateway's
+   was accepted; and by the dashboard itself, with nothing sent, once the answer message has arrived. A caller
+   reads 409 in each.</li>
+<li><strong>410 and 409 for a late reply.</strong> A gateway author meets both: 410 while the run still waits with a token
+   past its expiry, which happens after a refused reply has suspended the run again, and 409 once nothing
+   waits. The dashboard maps an expired row to its own 410.</li>
+<li><strong>A gateway shows an expiry by its own clock.</strong> Nobody announces one. The dashboard's sweep runs every 15
+   seconds and the Simple inbox's every 30, so the two gateways show <code>expired</code> at different moments.</li>
+<li><strong>A stopped gateway catches up from its consumer group,</strong> in the order of the notify topic: the answer, then the
+   notification, 14 ms apart in one run that was read to the millisecond.</li>
+<li><strong>The engines log a refusal without its content.</strong> A refused reply is one ERROR line of the graph's exception
+   handler with the status and <code>error body not written</code>, followed by the number of the body's keys; the refusal
+   of an iteration is logged with its text, which names a node and holds nothing of a question.</li>
+<li><strong>Two checks were the drive's own errors.</strong> The second race expected the file's reply to win because it left
+   30 ms earlier; starting <code>curl</code> takes longer, the dashboard's reply stood, and the protocol had done what it
+   promises - one reply stands. The check now holds for either winner, and the head start is 150 ms. The
+   gateway-down step read the dashboard's row at the moment it became <code>answered</code> and found no notification; the
+   notification's row was written 14 ms later. The check now waits for it. The first was corrected before the
+   Rust engine was driven and run again on both Java combinations; the second failed in the last combination
+   alone, was run again there, and had held in the other three in its first form.</li>
+<li><strong>The loop's stop and the protocol's question fit, on both engines and through both helpers.</strong> <code>ask.person</code>
+   made the item from the loop's <code>approval.calls</code> - a yes/no for a marked write, a choice for a call that asks -
+   and <code>ask.answer</code> returned the decisions in the shape that <code>llm.run</code> takes, so the same hold path carried a
+   refund's approval, its refusal and an owner's choice. The four combinations published 16 questions, 16 answers
+   and 16 notifications; the inbox table holds the 16 questions as answered, and each folder 4 answered questions
+   and 4 notifications.</li>
+<li><strong>A person's reply returns with the model's answer.</strong> The reply to a file's command or to the dashboard's call
+    came back when the loop's next turn had ended, 1.1 to 2.0 seconds after it was sent, and the dashboard holds
+    its call for that time, since the outcome is the engine's reply. The first run of an assistant reached its
+    question after 2.4 to 3.4 seconds for an order, which takes three model turns, and 1.6 to 2.6 seconds for a
+    task, which takes one.</li>
+<li><strong>The model asked every time, which is a fact of this drive and not a promise.</strong> Each of the 16 first runs
+    waited for a person on its first attempt; the driver allows three. The helpers logged 52 model calls on
+    <code>claude-haiku-5-5</code>, by their own lines 200 input tokens outside the cache, 43,344 read from the cache and
+    9,064 output tokens; a line does not count what a call writes to the cache. A first look by hand, before the
+    driver's steps for this part were written, added six calls on the Java engine with the Python helper and left
+    one planning question open. The driver's log step failed once on its own error - it sorted the calls' statuses,
+    and the probe's line has none - and was corrected before its record was kept.</li>
+</ol>
+<h2 id="not-covered">Not covered<a class="headerlink" href="#not-covered" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Of the two assistants:</strong> a model other than the pinned one; the helper's transcripts on Redis and its audit
+  store beside the hold path; a question of an assistant that expires; a run in which the model asks a second
+  time or stops without an answer; and two replies to an assistant's question at the same moment.</li>
+<li><strong>A real agent</strong> with a knowledge base in the hand-over, and the dashboard's side of a comment, which is the
+  <code>comment</code> type of the build's next step.</li>
+<li><strong>Sign-in:</strong> the dashboard ran with <code>inbox.auth=none</code>. Its <code>oauth2</code> mode is held by the packs' tests.</li>
+<li><strong>An engine that relays the dashboard's API for the UI,</strong> and the Inbox page itself (RFC-0024).</li>
+<li><strong>More than one instance</strong> of an engine, of the Simple inbox or of the dashboard, and both packs' dashboards
+  together beside an engine. The two packs' dashboards ran on one database and in one group in the build of step
+  5, without an engine.</li>
+<li><strong>A store or a broker that goes away</strong> during a question, and the open ruling on a message that arrives while
+  the dashboard's store does not answer.</li>
+<li><strong>A broker with TLS or SASL, a cluster of several brokers, and the classic group protocol.</strong></li>
+<li><strong>The reply as a <code>PUT</code> or a <code>PATCH</code>,</strong> and a resume link on another host than the engine's.</li>
+</ul>
+<h2 id="reproduce-by-hand">Reproduce by hand<a class="headerlink" href="#reproduce-by-hand" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># the stores, and the two topics before any application starts</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/redis-standalone/target/redis-standalone-&lt;version&gt;.jar
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/kafka-standalone/target/kafka-standalone-&lt;version&gt;-exec.jar
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># create ask-person and notify-person with any Kafka client, one partition each</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1"># the engine and its Simple inbox; the signing text from the environment</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ASK_TOKEN_KEY</span><span class="o">=</span><span class="s1">'a long random text'</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>java<span class="w"> </span>-Dkafka.producer.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>-jar<span class="w"> </span>examples/minigraph-playground/target/minigraph-playground-&lt;version&gt;.jar
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nv">SIMPLE_INBOX_FOLDER</span><span class="o">=</span>/tmp/questions/inbox<span class="w"> </span>java<span class="w"> </span>-jar<span class="w"> </span>extensions/simple-inbox/target/simple-inbox-&lt;version&gt;.jar
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># a pack's Inbox dashboard on its PostgreSQL (its README has the two schema scripts)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>mercury-serve<span class="w"> </span>extensions/inbox-dashboard/inbox_dashboard.py<span class="w"> </span>-Dinbox.store<span class="o">=</span>postgres<span class="w"> </span>-Dinbox.postgres.ssl<span class="o">=</span><span class="nb">false</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># ask, then answer through the file or through the dashboard</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8085/api/graph/contract-review<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'x-correlation-id: contract101'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"contract": "C-2041", "clause": 14, "supplier_wording": "The liability is limited to the contract value."}'</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8093/api/inbox/messages/&lt;question<span class="w"> </span>id&gt;/answer<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'X-Inbox-User: jane.doe'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"answers": [{"id": "wording", "value": "supplier"}, {"id": "note", "value": "Accepted as drafted"}]}'</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1"># with a model: a pack's LLM helper, its API key from the environment, then an assistant</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>mercury-serve<span class="w"> </span>extensions/llm-helper/llm_helper.py<span class="w"> </span>-Dllm.model<span class="o">=</span>claude-haiku-5-5
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8085/api/graph/order-assistant-next<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'x-correlation-id: order101'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"question": "My order ORD-1002 never arrived. Can you help?"}'</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8085/api/graph/plan-assistant-next<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'x-correlation-id: plan101'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"task": "Ship the payment-service migration"}'</span>
+</code></pre></div>
+<p>The Rust engine is <code>cargo run -p minigraph-playground -- -Dkafka.producer.enabled=true</code> with
+<code>cargo run -p simple-inbox</code>, and the Node.js dashboard is
+<code>node dist/src/cli.js extensions/inbox-dashboard/inbox-dashboard.mjs</code> with the same two settings. The drive's
+variants of <code>contract-review</code> change one mapping each: <code>text(20s) -&gt; ttl</code> with the suspend node's <code>ttl</code> for
+<code>review-short</code>, <code>text(human) -&gt; screening</code> and <code>text(ai) -&gt; screening</code>, and
+<code>"for_each": ["input.body.clauses -&gt; model.each"]</code> on the ask node for <code>review-each</code>.</p>
+<p>The Node.js helper is <code>node dist/src/cli.js extensions/llm-helper/llm-helper.mjs</code> on port 8087. The Java example
+reaches the Python helper's port by default and the Rust example the Node.js helper's; <code>-Dllm.peer.port</code> names the
+other. An order's refund is issued once in a run of the example, so a second case takes ORD-1004.</p>
+<h2 id="what-this-record-settles-for-the-rfc">What this record settles for the RFC<a class="headerlink" href="#what-this-record-settles-for-the-rfc" title="Permanent link">&para;</a></h2>
+<p>Step 7 of the build plan asks for a drive, controls first, on both engines and both packs with a broker and the
+two gateways running together: a question answered through each, two replies to one question, an expired token, a
+refused reply, a gateway that is down and catches up, an auto-pilot hand-over, and an ask node under <code>for_each</code>
+and in a subgraph iteration, each refused before a question is published. Each was driven in the four
+combinations and held. The two assistants, which the retirement of ADR-0039's extensions will lean on, were then
+driven with a model in the same four combinations and held. What the drive did not cover is listed above.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache-2.0 &middot; mercury-composable also has an official <a href="https://github.com/Accenture/mercury">Rust implementation</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
