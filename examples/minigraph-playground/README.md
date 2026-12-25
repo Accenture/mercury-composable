@@ -36,11 +36,11 @@ the wait through `person.ask` before they suspend, and the advice carries the re
 `src/main/resources/graph/README.md` for the setup and the protocols, and `OrderAssistantTest`, `PlanAssistantTest`
 and `AgentToolsGraphsTest` for the token-free end-to-end tests. Three more graphs - `contract-review`,
 `order-assistant-next` and `plan-assistant-next` - ask a person on a Kafka topic, the hold path of RFC-0022, which is
-open; they stand beside the shipped ones until that protocol is proven by its live drive, and the Rust port does not
-ship them yet. The Rust port's Playground example
-(`examples/minigraph-playground` of mercury) ships these models unchanged, the hold path's call to a person and
-`plan-assistant` included, compiled by that engine and driven live there too
-(`docs/test-reports/agent-graphs-live-drive.md` and `release-4-12-31-live-drive.md` in that repository).
+open; they stand beside the shipped ones until that protocol is proven by its live drive. The Rust port's Playground
+example (`examples/minigraph-playground` of mercury) ships every one of these models unchanged, compiled by that
+engine. The ones that 4.12.31 shipped were driven live there too, the hold path's call to a person and
+`plan-assistant` included (`docs/test-reports/agent-graphs-live-drive.md` and `release-4-12-31-live-drive.md` in
+that repository); the three of RFC-0022 wait for that protocol's live drive, on both engines.
 
 ## Demo: an MCP server's tool in an agent loop, watched from the Playground
 

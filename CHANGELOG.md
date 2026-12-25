@@ -538,6 +538,29 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
     list, through a build hook (`scripts/site_navigation.py`) and one rule in the site's stylesheet.
     `scripts/check-doc-canon.py` fails when a report has no entry on the page, and the documentation
     conventions say where a new report is listed. No report's address changes.
+ 8. **The Inbox dashboard's two contracts are published - the fifth step of RFC-0022's build; no behaviour
+    change.** The Inbox dashboard is the first gateway of the ask-a-person protocol: an application of the
+    language packs (`extensions/inbox-dashboard`, Python and Node.js, on their `main` and not released) that
+    keeps every question, answer and notification, sends a signed-in person's answer to the question's resume
+    link and keeps the comments. RFC-0022 stays open. Two pages are new under *Operate & integrate*:
+    - *Inbox Dashboard API* (`inbox-dashboard-api.md`): the eight calls under `/api/inbox/`, the row they
+      carry, the list and its cursor, the replay of every change after a cursor, the stream of changes with
+      its `ready` event, how an answer is sent and what its outcome says, comments and follow-up, the
+      transcripts, and `inbox.identity`, the function an installation replaces to integrate its identity
+      provider. It is what the field builds on for a dashboard of its own, since no UI module is published as
+      a template.
+    - *Inbox Store Contract* (`inbox-store-contract.md`): the two tables and the reference schema for
+      PostgreSQL as shipped, a question's states and the write that makes each move, the change sequence with
+      the lock and the snapshot that keep a reader from missing a change, the operations a store answers, the
+      purge and the roles, and what an implementation on another database keeps.
+
+    The examples on the API page are the output of the Python pack's functions for cases of the packs' shared
+    vector file, and the schema on the store page is the shipped file's statements, compared by a script. The
+    design spec states section 12 as it was built and gains the build notes of step 5. The draft guide *Ask a
+    Person on a Topic* says what is built now. Both pages are in the site's navigation, in `llms.txt` and in
+    the AI contract's inventory (`skill/files.list`). The register's entry of RFC-0022 gains a paragraph on
+    the state of the build and no longer says that nothing is built, and the two READMEs of the Playground
+    example say that the Rust port's example ships the three graphs of RFC-0022 unchanged.
 
 ---
 ## Version 4.12.33, 12/10/2026
