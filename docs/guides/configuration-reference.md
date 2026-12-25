@@ -1982,7 +1982,7 @@ All `redis.cache.*` and `redis.*` values support `${ENV_VAR:default}` substituti
 
 ## Ask a person (`ask-person` extension) {#ask-person}
 
-The opt-in `ask-person` extension is the engine side of the ask-a-person protocol of RFC-0022, which is open: a
+The opt-in `ask-person` extension is the engine side of the ask-a-person protocol (ADR-0043): a
 graph publishes a question for a person to a topic with a signed resume link, and verifies the reply. Its three
 functions - `ask.person`, `ask.answer` and `notify.person` - register when the jar is on the classpath. The
 module's `README.md` is its reference.
@@ -2044,7 +2044,7 @@ contract.
 
 ## Simple inbox (`simple-inbox` sample gateway) {#simple-inbox}
 
-The Simple inbox is a sample gateway of the ask-a-person protocol of RFC-0022, which is open: an application of
+The Simple inbox is a sample gateway of the ask-a-person protocol (ADR-0043): an application of
 the `extensions` folder that writes each question of the question topic as a Markdown file of `curl` commands
 and marks it when the answer arrives. Its topics, its consumer group and its dead-letter topic are in its
 `kafka-flow-adapter.yaml`. The module's `README.md` is its reference.

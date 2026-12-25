@@ -1,15 +1,15 @@
 ---
-title: Ask a Person on a Topic (draft)
-summary: The draft guide of the ask-a-person protocol of RFC-0022, which is open - a graph publishes a question
-  in one standard format to a Kafka topic with a signed resume link, gateways deliver it and send the reply to
-  the graph's own endpoint, and the engine verifies the reply and publishes the answer. It covers what is built
-  so far - the engine's ask-person extension, the hold path a graph wires and the Simple inbox, a sample
-  gateway that writes each question as a file of commands - and names what is not.
+title: Ask a Person on a Topic
+summary: The guide of the ask-a-person protocol (ADR-0043) - a graph publishes a question in one standard
+  format to a Kafka topic with a signed resume link, gateways deliver it and send the reply to the graph's own
+  endpoint, and the engine verifies the reply and publishes the answer. It covers the engine's ask-person
+  extension, the hold path a graph wires and the Simple inbox, a sample gateway that writes each question as a
+  file of commands, and names what is not built or not released yet.
 layer: knowledge-graph
 audience: [developer, architect, ai-agent]
 keywords: [ask a person, human in the loop, question, answer, notification, ask.person, ask.answer, notify.person,
   resume link, resume token, hold path, checkpoint, gate, screening, gateway, Simple inbox, auto-pilot agent,
-  Kafka topic, x-iteration-index, RFC-0022, ADR-0039]
+  Kafka topic, x-iteration-index, RFC-0022, ADR-0043, ADR-0039]
 related:
   - guides/ask-a-person.md
   - guides/inbox-dashboard-api.md
@@ -19,7 +19,7 @@ related:
   - guides/configuration-reference.md
 ---
 
-# Ask a Person on a Topic (draft)
+# Ask a Person on a Topic
 
 > **At a glance**
 >
@@ -27,22 +27,25 @@ related:
 >   topic, with a **signed resume link**. A gateway - an inbox, a chat bridge, an agent that screens first - reads
 >   the topic, delivers the question and sends the reply to the graph's own REST endpoint. The engine verifies the
 >   reply, publishes the answer to a second topic, and the run continues.
-> - **Why it matters** — the released design ([Ask a Person](ask-a-person.md), ADR-0039) works, and its use showed
->   what to streamline: there a language pack issues the link and knows of suspend and resume, each channel is
->   called in turn, and the reply passes through the pack. Here the engine issues the link, delivery is one message
->   that every gateway reads under its own consumer group, and the reply is an ordinary request on the graph.
+> - **Why it matters** — the design that this one supersedes ([Ask a Person](ask-a-person.md), ADR-0039) works,
+>   and its use showed what to streamline: there a language pack issues the link and knows of suspend and
+>   resume, each channel is called in turn, and the reply passes through the pack. Here the engine issues the
+>   link, delivery is one message that every gateway reads under its own consumer group, and the reply is an
+>   ordinary request on the graph.
 > - **The shape** — the engine asks and verifies; gateways deliver, collect and record; the graph knows no
 >   gateway; possession of the token is the authority to answer; one suspension holds one question.
-> - **Where** — **RFC-0022 is open** (the [RFC register](../arch-decisions/RFC.md); the design record is
->   `draft-design-specs/ask-a-person-protocol.md`). Built so far: the engine's `extensions/ask-person` and three
+> - **Where** — accepted as [ADR-0043](../arch-decisions/ADR.md#adr-0043) on 2026-12-25, after its live drive on
+>   both engines with both gateways (raised as RFC-0022 in the [RFC register](../arch-decisions/RFC.md); the
+>   design record is `draft-design-specs/ask-a-person-protocol.md`, and the drive's record is
+>   `docs/test-reports/ask-person-protocol-live-drive.md`). Built: the engine's `extensions/ask-person` and three
 >   reference graphs in `examples/minigraph-playground`, with their twins in the Rust port; the language packs'
 >   Kafka extension; the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
 >   the [Inbox Dashboard API](inbox-dashboard-api.md) and the [Inbox Store Contract](inbox-store-contract.md);
 >   and the second gateway, the [Simple inbox](#simple-inbox), a sample gateway among the extensions of both
 >   engines.
->   **Not built yet:** the Inbox page. No gateway is released, and the Inbox dashboard has not been run beside
->   an engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and
->   this page is a draft that follows the build.
+>   **Not released yet,** and not built: the Inbox page and the protocol's `comment` type. The current release
+>   ships the path of [Ask a Person](ask-a-person.md), and its extensions stay in the language packs until they
+>   are retired.
 
 ## The flow
 
@@ -126,7 +129,7 @@ which every gateway reads. The token is opaque to a gateway, and whoever may rea
 
 The reference shape, in the engine's existing vocabulary. `contract-review` in `examples/minigraph-playground` is
 a deterministic graph that asks; `order-assistant-next` and `plan-assistant-next` are the two agent-loop graphs
-on this hold path, beside the shipped ones until the protocol is proven by its live drive.
+on this hold path, beside the shipped ones until the earlier hold path is retired.
 
 ```mermaid
 flowchart LR
@@ -404,7 +407,7 @@ the test scope `MockAskPublisher` is bound to `ask.publish.route`, so `ContractR
 
 ## See also
 
-- [Ask a Person](ask-a-person.md) — the released design (ADR-0039), and the two ways the agent loop waits.
+- [Ask a Person](ask-a-person.md) — the design that this one supersedes (ADR-0039), which the current release ships, and the two ways the agent loop waits.
 - [Inbox Dashboard API](inbox-dashboard-api.md) — the calls of the first gateway, for a page and for an installation's own dashboard.
 - [Inbox Store Contract](inbox-store-contract.md) — the record that gateway keeps: every message, a question's state, the comments.
 - [Workflow Suspension](knowledge-graph/workflow-suspension.md) — the checkpoint, the resume node and the gate.

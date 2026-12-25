@@ -158,7 +158,7 @@ nav:
     - Built-in Agent Tools: guides/agent-tools.md
     - Tools from MCP Servers: guides/tools-from-mcp-servers.md
     - Ask a Person: guides/ask-a-person.md
-    - Ask a Person on a Topic (draft): guides/ask-a-person-protocol.md
+    - Ask a Person on a Topic: guides/ask-a-person-protocol.md
     - Inbox Dashboard API: guides/inbox-dashboard-api.md
     - Inbox Store Contract: guides/inbox-store-contract.md
     - Minimalist Kafka: guides/minimalist-kafka.md

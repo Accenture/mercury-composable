@@ -133,6 +133,7 @@
                     <include>test-reports/agent-loop-trace-lineage.md</include>
                     <include>test-reports/agent-question-ui-live-drive.md</include>
                     <include>test-reports/ask-a-person-live-drive.md</include>
+                    <include>test-reports/ask-person-protocol-live-drive.md</include>
                     <include>test-reports/event-over-http-interop.md</include>
                     <include>test-reports/hot-deploy-live-drive.md</include>
                     <include>test-reports/hot-deploy-store-live-drive.md</include>

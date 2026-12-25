@@ -13,8 +13,9 @@ to a scripted mock (`MockLlmChat`), so the graphs are tested without tokens. The
 (`examples/minigraph-playground` of mercury) ships these JSON models unchanged, compiled by that engine, and drove
 every one that 4.12.31 shipped live - the hold path's call to a person and `plan-assistant` with the others, on
 both engines through both language packs (its `docs/test-reports/agent-graphs-live-drive.md` and
-`release-4-12-31-live-drive.md`). The three graphs of RFC-0022, in a section of their own below, are in both
-examples too and wait for that protocol's live drive.
+`release-4-12-31-live-drive.md`). The three graphs of ADR-0043, in a section of their own below, are in both
+examples too and were driven live on both engines on 2026-12-25
+(`docs/test-reports/ask-person-protocol-live-drive.md`).
 
 ### `support-triage` - one AI node, the graph decides
 
@@ -138,10 +139,10 @@ acknowledgement and the outcome delivered as advices.
 
 ### `contract-review`, `order-assistant-next` and `plan-assistant-next` - ask a person on a topic
 
-Three graphs on the hold path of RFC-0022, which is open: the graph publishes one question to a Kafka topic with a
-signed resume link, suspends, and takes the reply on its own endpoint, where `ask.answer` verifies it. They stand
-beside `order-assistant` and `plan-assistant` until the protocol is proven by its live drive, and the Rust port's
-Playground example ships the three models unchanged. The draft guide is `docs/guides/ask-a-person-protocol.md`.
+Three graphs on the hold path of ADR-0043 (raised as RFC-0022): the graph publishes one question to a Kafka topic
+with a signed resume link, suspends, and takes the reply on its own endpoint, where `ask.answer` verifies it. They
+stand beside `order-assistant` and `plan-assistant` until the earlier hold path is retired, and the Rust port's
+Playground example ships the three models unchanged. The guide is `docs/guides/ask-a-person-protocol.md`.
 
 - **`contract-review`** is deterministic - no model. A clause that differs from the template goes to the
   contract's owner as one question with two items, a choice and a text, mapped from a dataset node. It is the

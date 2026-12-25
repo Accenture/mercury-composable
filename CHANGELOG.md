@@ -612,6 +612,26 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
     dashboard's `oauth2` sign-in, more than one instance of a piece, an assistant's question that expires. The
     report has an entry on the Test Reports page, the register's entry of RFC-0022 a paragraph on the drive,
     and the design spec the build notes of the step. RFC-0022 stays open until it is decided.
+10. **RFC-0022 promoted to ADR-0043 - ask a person, the protocol; ADR-0039 is superseded and moves to the
+    archive; no behaviour change.** The ledger's entry records the decision after the build in both engines and
+    both language packs and the live drive: a graph that waits for a person publishes one question in the
+    format `ask-person/1` to a Kafka topic with a signed resume link and suspends; the engine owns the wait
+    through the three functions of the opt-in `ask-person` extension, verifies a reply on the graph's own
+    endpoint, accepts the first and publishes the answer; a gateway is a trusted application that reads both
+    topics, delivers a question and sends the reply; the Inbox dashboard of the language packs keeps the
+    record, and the Simple inbox of the engines writes each question as a file of commands; one question for
+    each suspension is enforced; and the language packs know nothing of suspend and resume. ADR-0039 is marked
+    superseded and moves, whole, to `docs/arch-decisions/ARCHIVE.md`. Its guide, *Ask a Person*, says so and
+    stays, since its extensions stay in the language packs until they are retired. The register entry is
+    marked promoted. The guide *Ask a Person on a Topic* is no longer a draft, and the two contract pages, the
+    configuration reference, the reserved names, the AI index, the modules' READMEs, two module descriptions
+    and the comments of the Playground example's configuration name the decision in place of an open
+    proposal; the extensions' index gains a section for `ask-person`. The entry declares what is no part of
+    the decision: what the drive did not cover, and what is not built - the Inbox page (RFC-0024), the
+    `comment` type and the retirement of ADR-0039's extensions. The live drive's report is packaged with the
+    AI contract snapshot, since the ledger links to it. **Upgrade note:** none - a ledger entry and the pages
+    that name it. An installation that runs ADR-0039's flow keeps running, and the change that retires its
+    extensions will carry the upgrade note.
 
 ---
 ## Version 4.12.33, 12/10/2026

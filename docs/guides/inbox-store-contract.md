@@ -1,7 +1,7 @@
 ---
 title: Inbox Store Contract
-summary: The published contract of the inbox store of the ask-a-person protocol's Inbox dashboard (RFC-0022,
-  open) - every question, answer and notification as the dashboard received it from the two topics, a
+summary: The published contract of the inbox store of the ask-a-person protocol's Inbox dashboard (ADR-0043) -
+  every question, answer and notification as the dashboard received it from the two topics, a
   question's state, the comments people leave, and the change sequence that a feed reads - written by the
   language packs' inbox-dashboard application on PostgreSQL, so an installation can read the record and
   implement the same contract on its own database.
@@ -9,7 +9,7 @@ layer: operate
 audience: [architect, developer, operator]
 keywords: [inbox, inbox store, inbox dashboard, ask a person, question, answer, notification, comment, state,
   open, pending, answered, expired, change sequence, advisory lock, snapshot, postgresql, schema, purge,
-  retention, RFC-0022]
+  retention, RFC-0022, ADR-0043]
 related:
   - guides/inbox-dashboard-api.md
   - guides/ask-a-person-protocol.md
@@ -36,10 +36,11 @@ answers - the contract the Inbox dashboard writes and an installation may re-imp
 > - **For** architects and operators who run the Inbox dashboard, and anyone implementing the contract on a
 >   database other than PostgreSQL.
 > - **Where this stands** — schema version 1, built in both language packs from one shared vector file and one
->   schema file, and not released yet. **RFC-0022 is open** (the [RFC register](../arch-decisions/RFC.md);
->   the design record is `draft-design-specs/ask-a-person-protocol.md`, section 12) and is decided after its
->   live drive, so this contract may still change; the comment type of the protocol will bring a schema
->   version of its own. The calls that read and write this store for a page are the
+>   schema file, and not released yet. The protocol is accepted as
+>   [ADR-0043](../arch-decisions/ADR.md#adr-0043) (2026-12-25, after its live drive; raised as RFC-0022 in the
+>   [RFC register](../arch-decisions/RFC.md), and the design record is
+>   `draft-design-specs/ask-a-person-protocol.md`, section 12). The comment type of the protocol will bring a
+>   schema version of its own. The calls that read and write this store for a page are the
 >   [Inbox Dashboard API](inbox-dashboard-api.md).
 
 ## The record, and who writes it
@@ -380,13 +381,14 @@ application by name.
   behaviour as built; whether the intake should wait for its store instead is not ruled.
 - **A row is told as it stands when it is read.** A state that lasts less than a poll - `pending`, when the
   answer message follows at once - may never be seen by an instance that did not write it.
-- **Not run yet:** TLS to the database, a database other than PostgreSQL, and the dashboard beside a running
-  engine, which is the live drive of RFC-0022.
+- **Not run yet:** TLS to the database, and a database other than PostgreSQL. The dashboard ran beside both
+  engines in the protocol's live drive of 2026-12-25 (`docs/test-reports/ask-person-protocol-live-drive.md`).
 
 ## See also
 
 - [Inbox Dashboard API](inbox-dashboard-api.md) — the calls a page and an installation's own dashboard make, which read and write this store.
-- [Ask a Person on a Topic (draft)](ask-a-person-protocol.md) — the protocol whose messages the inbox records.
+- [Ask a Person on a Topic](ask-a-person-protocol.md) — the protocol whose messages the inbox records.
 - [Transcript Audit Schema](transcript-audit-schema.md) — the two tables beside the inbox, which a question joins by correlation id and graph id.
 - [Minimalist Kafka](minimalist-kafka.md) — the flow adapter's bindings, retries and dead-letter topic, which the packs' extension follows.
-- [RFC register](../arch-decisions/RFC.md) — RFC-0022, the proposal this store belongs to, and its rulings.
+- [ADR ledger](../arch-decisions/ADR.md#adr-0043) — ADR-0043, the decision this store belongs to.
+- [RFC register](../arch-decisions/RFC.md) — RFC-0022, where the protocol was proposed, and its rulings.

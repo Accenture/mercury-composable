@@ -1,6 +1,6 @@
 ---
 title: Inbox Dashboard API
-summary: The published contract of the API of the ask-a-person protocol's Inbox dashboard (RFC-0022, open) -
+summary: The published contract of the API of the ask-a-person protocol's Inbox dashboard (ADR-0043) -
   the calls under /api/inbox/ that list the questions an application asks a person, follow their changes as
   Server-Sent Events, send a signed-in person's answer to a question's resume link, keep comments and read
   the transcripts of a case - served by the language packs' inbox-dashboard application, for the Inbox page
@@ -9,7 +9,7 @@ layer: operate
 audience: [architect, developer, operator]
 keywords: [inbox, inbox dashboard, API, ask a person, question, answer, comment, follow up, assigned_to,
   Server-Sent Events, change sequence, cursor, replay, resume link, pending, inbox.identity, sign-in, oauth2,
-  PKCE, transcripts, rest.yaml, RFC-0022, RFC-0024]
+  PKCE, transcripts, rest.yaml, RFC-0022, ADR-0043, RFC-0024]
 related:
   - guides/inbox-store-contract.md
   - guides/ask-a-person-protocol.md
@@ -35,11 +35,11 @@ page calls and an installation's own dashboard builds on.*
 > - **For** developers who build a page on the inbox, and architects and operators who place the dashboard
 >   behind their own sign-in.
 > - **Where this stands** — version 1, built in both language packs (`extensions/inbox-dashboard`, Python and
->   Node.js) from one `rest.yaml` and one shared vector file, and not released yet. **RFC-0022 is open** (the
->   [RFC register](../arch-decisions/RFC.md); the design record is
->   `draft-design-specs/ask-a-person-protocol.md`, section 12) and is decided after its live drive, so this
->   contract may still change. The page that calls it is RFC-0024, open, and not built. The record behind the
->   calls is the [Inbox Store Contract](inbox-store-contract.md).
+>   Node.js) from one `rest.yaml` and one shared vector file, and not released yet. The protocol is accepted as
+>   [ADR-0043](../arch-decisions/ADR.md#adr-0043) (2026-12-25, after its live drive; raised as RFC-0022 in the
+>   [RFC register](../arch-decisions/RFC.md), and the design record is
+>   `draft-design-specs/ask-a-person-protocol.md`, section 12). The page that calls this API is RFC-0024, open,
+>   and not built. The record behind the calls is the [Inbox Store Contract](inbox-store-contract.md).
 
 ## Where the API is served
 
@@ -420,14 +420,16 @@ The order that misses no change:
   the token, a person's name and a comment's text. What the libraries beneath the application write is
   theirs.
 - **Personal data.** A question, an answer and a comment are shown as they were written.
-- **Not run yet:** the `oauth2` mode against an identity provider, a call relayed by an engine, and the
-  dashboard beside a running engine, which is the live drive of RFC-0022.
+- **Not run yet:** the `oauth2` mode against an identity provider, and a call relayed by an engine. The
+  dashboard ran beside both engines in the protocol's live drive of 2026-12-25
+  (`docs/test-reports/ask-person-protocol-live-drive.md`), with `inbox.auth=none`.
 
 ## See also
 
 - [Inbox Store Contract](inbox-store-contract.md) — the record behind these calls: the tables, a question's states and the change sequence.
-- [Ask a Person on a Topic (draft)](ask-a-person-protocol.md) — the protocol: the question, the resume link, the reply and the answer.
+- [Ask a Person on a Topic](ask-a-person-protocol.md) — the protocol: the question, the resume link, the reply and the answer.
 - [Transcript Audit Schema](transcript-audit-schema.md) — the conversations and turns that the two transcript calls return.
 - [HTTP Response Streaming](http-streaming.md) — how a function writes a stream of events through REST automation.
 - [REST Automation](rest-automation/index.md) — the `rest.yaml` entries and the authentication function.
-- [RFC register](../arch-decisions/RFC.md) — RFC-0022, the proposal this API belongs to, and RFC-0024, the page that calls it.
+- [ADR ledger](../arch-decisions/ADR.md#adr-0043) — ADR-0043, the decision this API belongs to.
+- [RFC register](../arch-decisions/RFC.md) — RFC-0022, where the protocol was proposed and ruled on, and RFC-0024, the page that calls this API.

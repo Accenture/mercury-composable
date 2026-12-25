@@ -7,7 +7,8 @@ summary: How an agent loop's wait for a person reaches that person and how the d
 layer: knowledge-graph
 audience: [developer, architect, ai-agent]
 keywords: [ask a person, human in the loop, approval, question, ask row, person.ask, resume link, ticket,
-  reply page, graph.suspend, re-advice, advice, agent-question app, store-and-forward, RFC-0014, ADR-0033, ADR-0039]
+  reply page, graph.suspend, re-advice, advice, agent-question app, store-and-forward, RFC-0014, ADR-0033, ADR-0039,
+  ADR-0043]
 related:
   - guides/knowledge-graph/workflow-suspension.md
   - guides/agent-tools.md
@@ -31,10 +32,15 @@ related:
 > - **The shape** — the engine waits, the pack delivers and collects; the tool sends an event and knows no channel;
 >   every channel is a store-and-forward system of its own; one reply path, the link, for all of them; a GET shows and
 >   only a submit resumes; a reply never starts a fresh run. The engines' loop changed nothing.
-> - **Where** — accepted as [ADR-0039](../arch-decisions/ADR.md#adr-0039) on 2026-12-06, after two live drives and
+> - **Where** — accepted as [ADR-0039](../arch-decisions/ARCHIVE.md#adr-0039) on 2026-12-06, after two live drives and
 >   the release with 4.12.31 (raised as RFC-0014 in the [RFC register](../arch-decisions/RFC.md); the design record is
 >   `draft-design-specs/ask-a-person-channel.md`). The Playground's `order-assistant` and `plan-assistant` are the
 >   reference graphs.
+> - **Superseded** — on 2026-12-25 by [ADR-0043](../arch-decisions/ADR.md#adr-0043), the protocol of
+>   [Ask a Person on a Topic](ask-a-person-protocol.md): the engine issues the resume link and publishes the
+>   question to a Kafka topic, and gateways deliver it and collect the answer. That protocol is not released yet.
+>   This page describes what the current release ships, and its extensions stay in the language packs until they
+>   are retired.
 
 ## Two ways the loop waits
 

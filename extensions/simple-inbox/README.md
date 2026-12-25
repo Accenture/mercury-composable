@@ -1,7 +1,7 @@
 # Simple inbox - a sample gateway of the ask-a-person protocol
 
-A gateway of RFC-0022, which is open, that keeps no store. It is an application that reads the question topic and
-the notify topic of the ask-a-person protocol and writes what it reads into a folder:
+A gateway of the ask-a-person protocol (ADR-0043) that keeps no store. It is an application that reads the
+question topic and the notify topic of the protocol and writes what it reads into a folder:
 
 - **a question becomes a Markdown file** with one `curl` command for each way to answer it;
 - **an answer marks that file** as answered, with who answered and when, whichever gateway collected it;
@@ -30,7 +30,7 @@ in a few classes.
 > never holds a message. The Inbox dashboard of the language packs is the gateway that keeps the token to itself
 > and signs people in.
 
-The design is section 13 of `draft-design-specs/ask-a-person-protocol.md`, and the draft guide is
+The design is section 13 of `draft-design-specs/ask-a-person-protocol.md`, and the guide is
 [Ask a Person on a Topic](../../docs/guides/ask-a-person-protocol.md). The Rust port ships the same gateway, and
 both write the same file for the same message: they run one vector file.
 

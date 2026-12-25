@@ -159,8 +159,8 @@ own; it is no part of this proposal.
 ---
 
 ## RFC-0022 — Ask a person, the protocol: the engine asks over a topic and is resumed through a signed link; gateways deliver, collect and record
-**Status:** Open · **Raised:** 2026-12-22 · **Serves:** vision-mercury-composable · **Thread:** `ask-person-protocol`
-<!-- id: rfc-0022 | status: open | thread: ask-person-protocol -->
+**Status:** Promoted → ADR-0043 · **Raised:** 2026-12-22 · **Serves:** vision-mercury-composable · **Thread:** `ask-person-protocol`
+<!-- id: rfc-0022 | status: promoted | thread: ask-person-protocol -->
 
 **Proposal.** ADR-0039 carries an agent loop's wait to a person through a language pack: the graph's hold path calls
 `person.ask` in the pack, the pack issues a signed ticket and a link to its own reply page, calls each configured
@@ -171,8 +171,8 @@ language packs should have no knowledge of suspend/resume"; a Kafka topic decoup
 a question; and one standardized message format lets the field write a gateway for a chat, mail or a ticketing
 system. This entry is his design note and architecture diagram of that day as the study of the same sitting read them
 against the code of both engines and both packs, with his rulings on the eight points the study raised. The design
-record is `draft-design-specs/ask-a-person-protocol.md`, round 2. The build is under way, and its state is the last
-paragraph of this entry.
+record is `draft-design-specs/ask-a-person-protocol.md`, round 2. The state of the build at the promotion is in the
+last paragraphs of this entry.
 
 **The engine asks and accepts the answer.** An elective extension, `ask-person` (Java first, the Rust crate in
 lockstep), holds three functions that a graph reaches with `graph.task`. `ask.person` builds the question, issues a
@@ -255,15 +255,14 @@ with no fixed version that the installer works with: "find an alternative for ta
 measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
 share are unchanged.
 
-**The build, to 2026-12-25 (the spec's sections 23 and 24).** Seven of the nine steps of the build plan are done,
-nothing of them is released, and the proposal stays Open until it is decided on the record of its live drive,
-the seventh step. The contract's
+**The build, to 2026-12-25 (the spec's sections 23 and 24).** Seven of the nine steps of the build plan were done
+at the promotion, the live drive the seventh, and nothing of them is released. The contract's
 vector file and the extension `ask-person` are in both engines, with `x-iteration-index` in the graph context of
 `graph.task` and three reference graphs in each engine's Playground example, beside the shipped ones. The packs'
 `minimalist-kafka` extension and the backend of the Inbox dashboard are on the `main` of both language packs, each
 from one vector file that the two packs share. The dashboard's two contracts are published, the
 [Inbox Store Contract](../guides/inbox-store-contract.md) and the
-[Inbox Dashboard API](../guides/inbox-dashboard-api.md), and the draft guide is
+[Inbox Dashboard API](../guides/inbox-dashboard-api.md), and the guide is
 [Ask a Person on a Topic](../guides/ask-a-person-protocol.md). The Simple inbox, a sample gateway that writes
 each question as a file of commands, is a module among the extensions of both engines, each from one vector
 file that the two share.
@@ -285,7 +284,11 @@ choice item, screened `both`, and the chosen option went back as the call's resu
 each combination held. Not driven: the dashboard's sign-in, more than one instance of a piece, and an
 assistant's question that expires.
 
-**Resolution.**
+**Resolution.** Promoted → ADR-0043 (2026-12-25, the maintainer: "promote RFC-0022 as ADR since live drive is
+successful"). ADR-0039 is superseded by it and is in the ledger's archive. Outside the decision, as the ADR's last
+paragraph declares: what the drive did not cover, and what is not built - the Inbox page of RFC-0024, the `comment`
+type and the retirement of ADR-0039's extensions, the eighth and ninth steps of the build plan. ADR-0039's
+extensions stay in the language packs until the Inbox page has been driven too.
 
 ---
 
