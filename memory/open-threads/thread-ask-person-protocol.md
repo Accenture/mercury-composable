@@ -216,8 +216,12 @@
     proposal open or the guide a draft; the live drive's report is packaged with the contract snapshot,
     since the ledger links to it. Raised on his word as #773 (squash `527cceb91`, MERGED 2026-12-25). The decision's
     fact is [[ask-person-engine-asks-gateways-deliver]]. ADR-0039's extensions stay in
-    the packs until step 9, which waits for the drive of the Inbox page (R16). The Rust repository's
-    texts that call the proposal open are not changed yet.
+    the packs until step 9, which waits for the drive of the Inbox page (R16). **The Rust twin, on his
+    word ("Do the Rust twin"; then "yes please add the "ask a person on a topic guide" for Rust and open
+    the PR with it"):** the Rust repository's texts name ADR-0043 with its ledger in place of an open
+    proposal, 26 statements in 18 files, and its site gains this guide - the Java page's text with twelve
+    differences, each for a reason of that repository's rule for its guides; raised as mercury #475
+    (Increment 258), open. Its ledger gains no entry. A change to the guide here is carried there.
   - **Left:** steps 8
     and 9 of the spec's section 23, each on his word;
     the `-next` graphs take the shipped names at the retirement step;
