@@ -3,7 +3,8 @@
 **Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
 note and architecture diagram of that day, and from his rulings on the eight points that the study of the note
 raised. Round 2, 2026-12-23, records his review of round 1: his answers to its eight questions and one instruction
-(section 18). Nothing is built. Raised as RFC-0022 in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
+(section 18). The build of section 23 is under way, and section 24 has the notes of each step that is built.
+Raised as RFC-0022 in [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (Track 2, the graph as AI SDLC).
 **Supersedes on acceptance:** [ADR-0039](../docs/arch-decisions/ADR.md#adr-0039) (raised as RFC-0014; its design
 record is [`ask-a-person-channel.md`](./ask-a-person-channel.md)). That design was built in both language packs,
@@ -508,53 +509,70 @@ the connected browsers. A question moves through four states:
 A reply that the engine refuses returns the question to `open` with the reason. A question is `answered` only through
 the topic, so the dashboard records an answer that came through any gateway in the same way as its own.
 
+A question whose answer arrived before it is written `answered`, and one that arrives past its expiry `expired`. Of
+two answer messages for one question the earlier one stands, by the message's time and then its id, whichever arrives
+first. A question that stays `pending` for longer than `inbox.pending.timeout` without its answer message is `open`
+again.
+
 ### 12.2 The inbox table
 
 Ruled on 2026-12-22 (R3): a new table in the same PostgreSQL store as the transcript tables. The schema file ships
 with the extension, byte for byte the same in the two packs; a memory store with the same interface is for the tests,
-and a field that keeps its record in another database implements the interface (ADR-0039's rule R13 stands).
+and a field that keeps its record in another database implements the interface (ADR-0039's rule R13 stands). The
+contract is published as [`docs/guides/inbox-store-contract.md`](../docs/guides/inbox-store-contract.md); the schema
+below is the file as shipped.
 
 ```sql
-CREATE TABLE IF NOT EXISTS inbox_schema (version INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS inbox_schema (
+  version     INTEGER PRIMARY KEY,
+  applied_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO inbox_schema (version) VALUES (1) ON CONFLICT DO NOTHING;
+
 CREATE SEQUENCE IF NOT EXISTS inbox_seq;
+
 CREATE TABLE IF NOT EXISTS inbox (
-  id              TEXT         PRIMARY KEY,   -- the message's id: a redelivery changes nothing
-  seq             BIGINT       NOT NULL,      -- the change sequence that a feed reads from
+  id              TEXT         PRIMARY KEY,              -- the message's id: a redelivery changes nothing
+  seq             BIGINT       NOT NULL,                 -- the change sequence that a feed reads from
   type            TEXT         NOT NULL CHECK (type IN ('question','answer','notification')),
-  question_id     TEXT,                       -- an answer's or a notification's question; a question's own id
-  graph_id        TEXT         NOT NULL,
-  correlation_id  TEXT         NOT NULL,      -- the transaction: joins the transcript tables
+  question_id     TEXT,                                  -- an answer's or a notification's question; a question's own id
+  graph_id        TEXT         NOT NULL,                 -- a graph's id, or a flow's
+  correlation_id  TEXT         NOT NULL,                 -- the transaction: joins the transcript tables
   node            TEXT,
   turn            INTEGER,
-  topic           TEXT         NOT NULL,      -- the topic it arrived on
-  summary         TEXT,                       -- a question's or a notification's one line, for the list and the search
-  message         JSONB        NOT NULL,      -- the message as received
-  sent_at         TIMESTAMPTZ  NOT NULL,      -- the message's time
+  topic           TEXT         NOT NULL,                 -- the topic it arrived on
+  summary         TEXT,                                  -- a question's or a notification's one line, for the list and the search
+  message         JSONB        NOT NULL,                 -- the message as received; a question's without its resume link once the wait is over
+  sent_at         TIMESTAMPTZ  NOT NULL,                 -- the message's time
   received_at     TIMESTAMPTZ  NOT NULL,
   state           TEXT         CHECK (state IN ('open','pending','answered','expired')),  -- a question's; else null
-  screening       TEXT,
-  expires_at      TIMESTAMPTZ,
-  assigned_to     TEXT,                       -- the person asked to follow up, if any
-  pending_by      TEXT,
+  screening       TEXT,                                  -- a question's: human, ai or both
+  expires_at      TIMESTAMPTZ,                           -- a question's
+  assigned_to     TEXT,                                  -- the person asked to follow up, if any
+  pending_by      TEXT,                                  -- who submitted an answer through this dashboard
   pending_at      TIMESTAMPTZ,
-  answered_by     JSONB,
-  answered_at     TIMESTAMPTZ,
+  answered_by     JSONB,                                 -- the answer message's answered_by: kind, id, via
+  answered_at     TIMESTAMPTZ,                           -- the answer message's time
   updated_at      TIMESTAMPTZ  NOT NULL
 );
+-- the feed, the questions that wait, a case's history, a question's answer and notifications, the list's order
 CREATE INDEX IF NOT EXISTS inbox_seq_idx   ON inbox (seq);
 CREATE INDEX IF NOT EXISTS inbox_open      ON inbox (state, sent_at) WHERE type = 'question';
 CREATE INDEX IF NOT EXISTS inbox_case      ON inbox (correlation_id, sent_at);
 CREATE INDEX IF NOT EXISTS inbox_question  ON inbox (question_id);
+CREATE INDEX IF NOT EXISTS inbox_sent      ON inbox (sent_at, id);
 
+-- the comments of this dashboard: its own in version 1, not messages
 CREATE TABLE IF NOT EXISTS inbox_comment (
   id           BIGSERIAL    PRIMARY KEY,
-  seq          BIGINT       NOT NULL,
+  seq          BIGINT       NOT NULL,                    -- the same change sequence as the inbox's
   question_id  TEXT         NOT NULL,
   author       TEXT         NOT NULL,
   text         TEXT         NOT NULL,
-  refer_to     TEXT,                          -- the person asked to follow up, if the comment names one
+  refer_to     TEXT,                                     -- the person asked to follow up, if the comment names one
   created_at   TIMESTAMPTZ  NOT NULL
 );
+CREATE INDEX IF NOT EXISTS inbox_comment_seq_idx  ON inbox_comment (seq);
 CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id, created_at);
 ```
 
@@ -568,6 +586,11 @@ CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id,
   `comment` type is built (9.7), a comment written here is also published, and a comment that arrives from another
   gateway is saved to the same table under its message id, so that the table holds the comments of every gateway.
   That change is a schema version of its own.
+- **One change sequence.** Every write of a row and every comment takes the next value of `inbox_seq`, in a
+  transaction that begins with one advisory lock, so the sequence is in the order of the commits. The rows and the
+  comments after a cursor are read on one snapshot. A feed that asks for every change after its cursor misses none.
+- **The dashboard never deletes a row.** The purge is the installation's, and `schema/purge.sql` holds its two
+  statements.
 - **ADR-0039's `question` table is left as it is.** It stays readable for the history of the earlier flow, and
   nothing is migrated.
 
@@ -576,15 +599,16 @@ CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id,
 Each call is a function of the dashboard and an entry of its `rest.yaml`. A field installation that integrates the
 dashboard into an operational dashboard of its own calls the same entries, and the UI reaches the same functions.
 Ruled on 2026-12-23 (RFC-0024, its Q6): this API is what the field builds on, and no UI module is published as a
-template. The API is therefore published as a contract on a page of its own, as the transcript audit schema is.
+template. The API is therefore published as a contract on a page of its own, as the transcript audit schema is:
+[`docs/guides/inbox-dashboard-api.md`](../docs/guides/inbox-dashboard-api.md).
 
 | Call | Does |
 | --- | --- |
 | `GET /api/inbox/config` | the sign-in mode and the title, without authentication |
-| `GET /api/inbox/messages` | a page of messages, newest first: `state`, `type`, `assigned_to`, `q` (a text search over the summary, the description, the graph and the correlation id), `before`, `since`, `limit` |
+| `GET /api/inbox/messages` | a page of messages, newest first: `state`, `type`, `assigned_to`, `q` (a text search over the summary, the description, the graph and the correlation id), `before`, `limit`; or, with `since`, the replay of every row and comment that changed after that cursor |
 | `GET /api/inbox/messages/{id}` | one message with its answer, its comments and the notifications that follow it |
-| `GET /api/inbox/events` | the stream of changes as Server-Sent Events, replayed from `Last-Event-ID` |
-| `POST /api/inbox/messages/{id}/answer` | sends `{answers}` to the resume link with the signed-in person as `answered_by`, and marks the question `pending` |
+| `GET /api/inbox/events` | the stream of changes as Server-Sent Events. Its first event is `ready` with the cursor it starts from: the present, or the cursor that `since` or `Last-Event-ID` names, after which it first tells every change |
+| `POST /api/inbox/messages/{id}/answer` | sends `{answers}` to the resume link with the signed-in person as `answered_by`, marks the question `pending`, and answers with the row and the engine's outcome |
 | `POST /api/inbox/messages/{id}/comments` | adds `{text, refer_to}`; a `refer_to` asks that person to follow up and sets `assigned_to` |
 | `GET /api/inbox/transcripts`, `GET /api/inbox/transcripts/{conversation}` | the conversations of a case and their turns, from the transcript tables |
 
@@ -1010,3 +1034,67 @@ the guide's draft.
 - **Not run in either pack:** SASL and TLS against a secured cluster, and a record between an engine and a pack,
   which is the live drive of step 7. In the Node.js pack, also the `snappy` and `lz4` codecs, which the helper
   broker does not carry.
+
+### Step 5, the Inbox dashboard's backend (2026-12-24 and 2026-12-25)
+
+Built in the Python pack first and then, from the same vector file, in the Node.js pack. The contracts are published
+as two pages, [Inbox Store Contract](../docs/guides/inbox-store-contract.md) and
+[Inbox Dashboard API](../docs/guides/inbox-dashboard-api.md).
+
+- **One vector file holds the pure half of both packs.** 498 cases in sixteen lists: what the intake does with a
+  message and the row it writes, how the states move step by step, the request a reply sends, the list and its page,
+  the replay, the stream's cursor, and the readers of a time, a text, a page size, an id and a setting. The Python
+  pack's generator writes it from inputs written by hand, the Node.js pack holds it byte for byte, and each pack pins
+  its digest. The engines' contract file of step 1 is copied to both packs for the rule of a consumer, and its
+  `consume` cases pass there.
+- **A stream without a cursor starts at the present, and its first event is `ready`.** ADR-0039's application
+  replayed its whole record through the stream. The inbox keeps growing and has a paged list, so the list reads what
+  is there and the stream follows. The pack's host writes no `id:` line, so a page had no cursor to come back with
+  before the first change: `ready` carries one. A page that opens the stream, waits for `ready` and then reads the
+  list misses no change.
+- **The health check reads the store.** The function taken over from ADR-0039's application answered that it was
+  running whatever the store did. A store that cannot be read now takes the application out of service, by the
+  failure's type.
+- **Of two answers the earlier one stands.** As first built, the first to arrive stood, so two orders of arrival
+  left two different rows. The rule is the message's time and then its id.
+- **A sequence alone does not order the changes.** A transaction that takes its value first may commit last, and a
+  feed that had read past that value would never be told the change. Every write therefore takes one advisory lock
+  for its transaction. With 24 questions and their answers written at the same moment through a pool of eight
+  connections, every question was answered in five runs of five; with the lock replaced by a statement that locks
+  nothing, the test failed in five of five.
+- **The feed's read is one snapshot.** Found by the port to the Node.js pack: the rows and the comments after a
+  cursor are two statements, and on two snapshots a comment written between them could be told while the row written
+  before it was not. Both packs now read them in one transaction that begins with a repeatable-read snapshot. Shown
+  on a live PostgreSQL with a write between the two statements: with the snapshot neither change is read, and
+  without it the comment alone.
+- **The store is open before a consumer starts.** Also found by the port: the application adopted the Kafka extension
+  before it registered its own start-up hook, the platform runs the hooks in the order they were registered, and a
+  consumer could hand a record to the intake before the store was open. The hooks are registered first.
+- **A settings case of the shared file names a connection by the configuration's names,** `host`, `port`,
+  `database`, `username`, `ssl` and `timeout_ms`, and without the password. The cases first held the Python driver's
+  own names, which a pack with another driver cannot meet.
+- **The answer call answers 200 with the row and the engine's outcome,** its status and its body, also when the
+  engine refused: the call did what it was asked, and the reason is the engine's to give. A link that does not answer
+  is the outcome 502. A redirect is not followed, since the token goes to the URL that the question names, and the
+  reply's content type is its own whatever the link's headers say.
+- **The Node.js pack sends the reply with the runtime's own HTTP client.** Its `fetch` refuses a port of the Fetch
+  standard's blocked list whatever listens there, and an engine may listen on one.
+- **What the sections left open,** each stated on the published pages: port 8093 and the configuration keys; the
+  list's order, by the message's time and then its id, with `<time>,<id>` as its cursor; the replay by `since`, which
+  takes no filter; a comment of at most 10,000 code points and a name of at most 200; a resume link whose method is
+  `POST`, `PUT` or `PATCH` and whose URL is `http` or `https`; the `X-Inbox-User` header of the `none` mode; a
+  refused message as a 400, which the adapter's retries end in the dead-letter topic.
+- **Where the two packs differ,** and a page does not see it: the Node.js pack writes an event's JSON without white
+  space and keeps every digit of a sequence past 2^53-1, and names a failure of its driver by the driver's fixed
+  text, since that driver reports its failures without a type of their own.
+- **The runs as a process,** each pack on a local broker and PostgreSQL in a container, with a stand-in for the resume
+  link. One instance of each pack on one database and in one consumer group: a question was on both streams within
+  a second, a comment written through the one reached the other's stream after a second, which is the poll, and an
+  answer sent through the one was told `answered` by both. A message that the intake refused held the message behind
+  it on its topic for 1.5 seconds, and a message on the other topic arrived in a tenth of a second.
+- **Not ruled: a store that does not answer for longer than the adapter's retries.** The messages that arrive
+  meanwhile are dead letters, after 46 seconds in the Python pack's run and about 26 in the Node.js pack's. Publishing
+  them again is safe, since a message whose id the inbox holds changes nothing. The retries are the Kafka extension's
+  and apply to every failure alike. The alternative is an intake that waits for its store.
+- **Not run in either pack:** the `oauth2` mode against an identity provider, TLS to the database, a call that an
+  engine relays, and the dashboard beside a running engine, which is the live drive of step 7.

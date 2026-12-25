@@ -171,7 +171,8 @@ language packs should have no knowledge of suspend/resume"; a Kafka topic decoup
 a question; and one standardized message format lets the field write a gateway for a chat, mail or a ticketing
 system. This entry is his design note and architecture diagram of that day as the study of the same sitting read them
 against the code of both engines and both packs, with his rulings on the eight points the study raised. The design
-record is `draft-design-specs/ask-a-person-protocol.md`, round 2. Nothing is built.
+record is `draft-design-specs/ask-a-person-protocol.md`, round 2. The build is under way, and its state is the last
+paragraph of this entry.
 
 **The engine asks and accepts the answer.** An elective extension, `ask-person` (Java first, the Rust crate in
 lockstep), holds three functions that a graph reaches with `graph.task`. `ask.person` builds the question, issues a
@@ -253,6 +254,17 @@ package of that family is unpacked by an installer whose archive library has fin
 with no fixed version that the installer works with: "find an alternative for tar", and, with the alternatives
 measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
 share are unchanged.
+
+**The build, to 2026-12-25 (the spec's sections 23 and 24).** Five of the nine steps of the build plan are built,
+nothing of them is released, and the proposal stays Open until its live drive, the seventh step. The contract's
+vector file and the extension `ask-person` are in both engines, with `x-iteration-index` in the graph context of
+`graph.task` and three reference graphs in each engine's Playground example, beside the shipped ones. The packs'
+`minimalist-kafka` extension and the backend of the Inbox dashboard are on the `main` of both language packs, each
+from one vector file that the two packs share. The dashboard's two contracts are published, the
+[Inbox Store Contract](../guides/inbox-store-contract.md) and the
+[Inbox Dashboard API](../guides/inbox-dashboard-api.md), and the draft guide is
+[Ask a Person on a Topic](../guides/ask-a-person-protocol.md). Not built: the Simple inbox, the Inbox page of
+RFC-0024, the live drive, the `comment` type and the retirement of ADR-0039's extensions.
 
 **Resolution.**
 

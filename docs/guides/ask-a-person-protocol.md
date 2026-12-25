@@ -11,6 +11,8 @@ keywords: [ask a person, human in the loop, question, answer, notification, ask.
   RFC-0022, ADR-0039]
 related:
   - guides/ask-a-person.md
+  - guides/inbox-dashboard-api.md
+  - guides/inbox-store-contract.md
   - guides/knowledge-graph/workflow-suspension.md
   - guides/minimalist-kafka.md
   - guides/configuration-reference.md
@@ -32,9 +34,12 @@ related:
 >   gateway; possession of the token is the authority to answer; one suspension holds one question.
 > - **Where** — **RFC-0022 is open** (the [RFC register](../arch-decisions/RFC.md); the design record is
 >   `draft-design-specs/ask-a-person-protocol.md`). Built so far: the engine's `extensions/ask-person` and three
->   reference graphs in `examples/minigraph-playground`. **Not built yet:** the Rust twin, the language packs'
->   Kafka extension and the gateways, so nothing shipped reads the topics. The proposal is decided after its live
->   drive; until then the released path is ADR-0039's, and this page is a draft that follows the build.
+>   reference graphs in `examples/minigraph-playground`, with their twins in the Rust port; the language packs'
+>   Kafka extension; and the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
+>   the [Inbox Dashboard API](inbox-dashboard-api.md) and the [Inbox Store Contract](inbox-store-contract.md).
+>   **Not built yet:** the Inbox page and the Simple inbox, and no gateway is released or has been run beside an
+>   engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and this
+>   page is a draft that follows the build.
 
 ## The flow
 
@@ -282,8 +287,9 @@ question was asked.
 
 ## Running the reference graphs
 
-There is no gateway yet, so a run is driven by hand: read the question from the topic with any Kafka client,
-and send the reply with `curl`. It needs a broker and Redis; the helpers of this repository serve both.
+No gateway is released yet, and the Inbox dashboard has not been run beside an engine, so a run is driven by
+hand: read the question from the topic with any Kafka client, and send the reply with `curl`. It needs a
+broker and Redis; the helpers of this repository serve both.
 
 ```bash
 java -jar helpers/redis-standalone/target/redis-standalone-<version>.jar            # 127.0.0.1:6379
@@ -304,6 +310,8 @@ the test scope `MockAskPublisher` is bound to `ask.publish.route`, so `ContractR
 ## See also
 
 - [Ask a Person](ask-a-person.md) — the released design (ADR-0039), and the two ways the agent loop waits.
+- [Inbox Dashboard API](inbox-dashboard-api.md) — the calls of the first gateway, for a page and for an installation's own dashboard.
+- [Inbox Store Contract](inbox-store-contract.md) — the record that gateway keeps: every message, a question's state, the comments.
 - [Workflow Suspension](knowledge-graph/workflow-suspension.md) — the checkpoint, the resume node and the gate.
 - [Minimalist Kafka](minimalist-kafka.md) — `simple.kafka.notification`, the default publisher.
 - [Reserved names and headers](reserved-names-and-headers.md) — the three routes and the graph context headers.
