@@ -171,10 +171,23 @@
     library; the Rust crate not published. Raised on his word ("Open both PRs") as #770 and mercury #473
     (Increment 256; merge `88c8c062`, MERGED 2026-12-25, every check passed). Not run: the final code on a broker - the Java run was before the move, the Rust run
     before the two added rules.
-  - **For the live drive (the maintainer, 2026-12-25: "let's investigate during the live drive after code
-    complete"):** the Rust gateway's first question and first answer reached it about three seconds after
-    they were published, a tenth of that after its restart, and the Java gateway's in under a tenth of a
-    second.
+  - **The first delivery, measured (2026-12-25).** In the step's run the Rust gateway's first question and
+    first answer reached it 3.2 and 3.1 seconds after they were published, the Java gateway's in under a
+    tenth of a second. The maintainer first left it for the live drive, then named the experiment: "creating
+    a new topic first. Then have a consumer subscribes to the topic. When a producer publishes the first
+    message. Check the time between message publication and reception." With the topic created first a
+    plain librdkafka client received the first message after 14 ms, and the Rust gateway wrote its first
+    question after 23 ms and the later ones after about 10 ms. **It is not the gateway and not a cost of a
+    first message: in the step's run the topics did not exist when the Rust gateway subscribed.** The
+    Playground's first publish created each, and under the consumer group protocol a member is given the
+    partition of a topic created after its subscription at its next heartbeat, every five seconds: the
+    broker's log has the group's new assignment 3.05 and 3.13 seconds after each creation, and the control
+    showed 1.2, 4.5 and 2.8 seconds with a plain client and 1.1 seconds with the gateway. The Java gateway
+    did not show it, because the Java client's consumer has the broker create a subscribed topic at once
+    (`allow.auto.create.topics`, on by default in the Java client and off in librdkafka): its topics
+    existed before the first question. The maintainer: "Generally in the field installations, Kafka topics
+    are created administively ahead of application startup." Nothing is changed in an engine. For the live
+    drive: its topics are created before the gateways start.
   - **Left:** steps 7 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
