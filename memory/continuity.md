@@ -923,8 +923,8 @@
   backend: the Python half is on the pack's `main` (mercury-python #123, merge `9879145`, MERGED 2026-12-24);
   the Node.js twin is on its `main` (mercury-nodejs #178, merge `4b97c88`, MERGED 2026-12-25), and its port
   found three defects in the merged Python backend, fixed in mercury-python #124 (merge `268dc5c`, MERGED the
-  same day); the two published pages, the Inbox Store Contract and the Inbox Dashboard API, are raised with the
-  spec's build notes as #769 (2026-12-25, open).
+  same day); the two published pages, the Inbox Store Contract and the Inbox Dashboard API, are on `main` with
+  the spec's build notes (#769, squash `fd2293ce4`, MERGED 2026-12-25), which completes step 5.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

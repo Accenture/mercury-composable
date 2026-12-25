@@ -59,7 +59,8 @@
     the contract, after the generator and the Java extension; controls showed that the file is read. A smoke
     run on a local broker and Redis behaved as the Java example's did. Decided in the port: the HMAC is
     `ring`'s, and `ask.resume.url` is read as text. This repository's example READMEs and the draft guide
-    said that the Rust port does not ship the graphs; the correction is in #769 (2026-12-25, open).
+    said that the Rust port does not ship the graphs; the correction is on `main` with #769 (squash
+    `fd2293ce4`, MERGED 2026-12-25).
   - **The build, its fourth change, the Python half (2026-12-24; mercury-python #121, merge `548d01f`,
     MERGED 2026-12-24):** `extensions/minimalist-kafka` in the Python pack, on
     `confluent-kafka` (librdkafka) behind a `kafka` extra - the inbound adapter in the engines' grammar, where
@@ -148,11 +149,12 @@
     pages")** are written on the branch `docs/inbox-dashboard-contract`: `docs/guides/inbox-store-contract.md`,
     which says that the two kinds of change are read as of one instant, and
     `docs/guides/inbox-dashboard-api.md`, with section 12 of the spec as built and the build notes of the
-    step. A script compared them with both merged backends. Raised as #769 (2026-12-25, open), one commit. On
+    step. A script compared them with both merged backends. Raised as #769, one commit (squash `fd2293ce4`,
+    MERGED 2026-12-25, its checks passed in CI). On
     his word ("please update RFC-0022 status and the 2 READMEs of the playground example") the same pull
     request brings the register's entry of RFC-0022 up to date and makes the two READMEs of the Playground
-    example say that the Rust port ships the three graphs.
-  - **Left:** the rest of step 5 and steps 6 to 9 of the spec's section 23, each on the maintainer's word;
+    example say that the Rust port ships the three graphs. **With this merge step 5 is complete.**
+  - **Left:** steps 6 to 9 of the spec's section 23, each on the maintainer's word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
