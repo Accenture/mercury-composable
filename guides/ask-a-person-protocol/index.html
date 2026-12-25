@@ -2092,6 +2092,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#simple-inbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Simple inbox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-the-reference-graphs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3083,6 +3094,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#simple-inbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Simple inbox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-the-reference-graphs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3141,11 +3163,13 @@
 <li><strong>Where</strong> — <strong>RFC-0022 is open</strong> (the <a href="../../arch-decisions/RFC/">RFC register</a>; the design record is
   <code>draft-design-specs/ask-a-person-protocol.md</code>). Built so far: the engine's <code>extensions/ask-person</code> and three
   reference graphs in <code>examples/minigraph-playground</code>, with their twins in the Rust port; the language packs'
-  Kafka extension; and the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
-  the <a href="../inbox-dashboard-api/">Inbox Dashboard API</a> and the <a href="../inbox-store-contract/">Inbox Store Contract</a>.
-  <strong>Not built yet:</strong> the Inbox page and the Simple inbox, and no gateway is released or has been run beside an
-  engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and this
-  page is a draft that follows the build.</li>
+  Kafka extension; the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
+  the <a href="../inbox-dashboard-api/">Inbox Dashboard API</a> and the <a href="../inbox-store-contract/">Inbox Store Contract</a>;
+  and the second gateway, the <a href="#simple-inbox">Simple inbox</a>, a sample gateway among the extensions of both
+  engines.
+  <strong>Not built yet:</strong> the Inbox page. No gateway is released, and the Inbox dashboard has not been run beside
+  an engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and
+  this page is a draft that follows the build.</li>
 </ul>
 </blockquote>
 <h2 id="the-flow">The flow<a class="headerlink" href="#the-flow" title="Permanent link">&para;</a></h2>
@@ -3375,20 +3399,108 @@ question was asked.</p>
   reference graphs end the run with the error and report it.</li>
 <li><strong>The signing text stays out of the files.</strong> <code>ask.token.key=${ASK_TOKEN_KEY}</code> reads it from the environment.</li>
 </ul>
-<h2 id="running-the-reference-graphs">Running the reference graphs<a class="headerlink" href="#running-the-reference-graphs" title="Permanent link">&para;</a></h2>
-<p>No gateway is released yet, and the Inbox dashboard has not been run beside an engine, so a run is driven by
-hand: read the question from the topic with any Kafka client, and send the reply with <code>curl</code>. It needs a
-broker and Redis; the helpers of this repository serve both.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/redis-standalone/target/redis-standalone-&lt;version&gt;.jar<span class="w">            </span><span class="c1"># 127.0.0.1:6379</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/kafka-standalone/target/kafka-standalone-&lt;version&gt;-exec.jar<span class="w">       </span><span class="c1"># 127.0.0.1:9092</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ASK_TOKEN_KEY</span><span class="o">=</span><span class="s1">'a long random text'</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>java<span class="w"> </span>-Dkafka.producer.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>-jar<span class="w"> </span>examples/minigraph-playground/target/minigraph-playground-&lt;version&gt;.jar
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8085/api/graph/contract-review<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'x-correlation-id: contract101'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"contract": "C-2041", "clause": 14, "supplier_wording": "The liability is limited to the contract value."}'</span>
+<h2 id="simple-inbox">The Simple inbox<a class="headerlink" href="#simple-inbox" title="Permanent link">&para;</a></h2>
+<p><code>extensions/simple-inbox</code> is a sample gateway that keeps no store: an application on the
+<a href="../minimalist-kafka/">Minimalist Kafka library</a> whose flow adapter binds both topics, under its own consumer
+group, to one function that writes Markdown files into a folder. It is a working gateway - the inbox that an
+auto-pilot AI agent and a person screen together - and the sample to start from for a gateway of your own. The
+Rust port ships the same gateway, and the two write the same file for the same message.</p>
+<ul>
+<li><strong>A question becomes a file,</strong> named by the message's local time and the graph:
+  <code>20261222-083020-001-contract-review.md</code>. It holds the summary, the description and the details, the facts of
+  the question and of each item, and one <code>curl</code> command for each way to answer it - yes and no, each option, a
+  text to fill in. A question of several items has one command with a placeholder for each, since one reply
+  answers them all.</li>
+<li><strong>An answer marks the file.</strong> The file's fourth line carries the state - <code>open</code>, <code>answered</code> or <code>expired</code>. The
+  answer message changes it and adds who answered and when, whichever gateway collected the answer. Nothing else
+  in the file is touched, so a comment stays.</li>
+<li><strong>A notification becomes a file of its own,</strong> and a question whose expiry has passed is marked expired.</li>
+<li><strong>The application never deletes a file,</strong> and the folder is not a record: an installation that wants one runs
+  the Inbox dashboard.</li>
+</ul>
+<p>The file of the question that <code>contract-review</code> asks, with its token cut short:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="gh"># Clause 14 of contract C-2041 differs from the template</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">-</span><span class="w"> </span>Question <span class="sb">`42d2265d94d343838854367296e7e2ea`</span> of graph <span class="sb">`contract-review`</span>, case <span class="sb">`contract101`</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">-</span><span class="w"> </span>Screening: <span class="sb">`both`</span> - Expires: 2026-12-26 17:40:11 -08:00 - State: open
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>Contract review: a clause needs the owner's decision
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>The liability is limited to the contract value.
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="gu">## Facts</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="sb">```json</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="p">{</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="w">  </span><span class="nt">"clause"</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="p">,</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">  </span><span class="nt">"contract"</span><span class="p">:</span><span class="w"> </span><span class="s2">"C-2041"</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="p">}</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="sb">```</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="gu">## Which wording applies?</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>Item <span class="sb">`wording`</span>: answer with the value of one option.
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>
+<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="k">-</span><span class="w"> </span><span class="sb">`template`</span> - Keep the template
+<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="k">-</span><span class="w"> </span><span class="sb">`supplier`</span> - Accept the supplier's wording
+<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>
+<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a><span class="gu">## What should the supplier be told?</span>
+<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>
+<a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>Item <span class="sb">`note`</span>: answer with a text.
+<a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>
+<a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a><span class="gu">## Reply</span>
+<a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a>
+<a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a>One reply answers every item. Replace each placeholder, then run the command:
+<a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a>
+<a id="__codelineno-7-34" name="__codelineno-7-34" href="#__codelineno-7-34"></a><span class="sb">```bash</span>
+<a id="__codelineno-7-35" name="__codelineno-7-35" href="#__codelineno-7-35"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s1">'http://127.0.0.1:8085/api/graph/contract-review'</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-36" name="__codelineno-7-36" href="#__codelineno-7-36"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'X-Correlation-Id: contract101'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-37" name="__codelineno-7-37" href="#__codelineno-7-37"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'X-Resume-Token: v1.eyJjIjoi...'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-38" name="__codelineno-7-38" href="#__codelineno-7-38"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"answers":[{"id":"wording","value":"OPTION-VALUE"},{"id":"note","value":"YOUR-TEXT"}],"answered_by":{"kind":"human","id":"YOUR-ID","via":"simple-inbox"}}'</span>
+<a id="__codelineno-7-39" name="__codelineno-7-39" href="#__codelineno-7-39"></a><span class="sb">```</span>
+<a id="__codelineno-7-40" name="__codelineno-7-40" href="#__codelineno-7-40"></a>
+<a id="__codelineno-7-41" name="__codelineno-7-41" href="#__codelineno-7-41"></a><span class="gu">## Comments</span>
+<a id="__codelineno-7-42" name="__codelineno-7-42" href="#__codelineno-7-42"></a>
+<a id="__codelineno-7-43" name="__codelineno-7-43" href="#__codelineno-7-43"></a>Add a comment as a line of its own: <span class="sb">`- YYYY-MM-DD HH:MM name: text`</span>. Begin the text with <span class="sb">`@ai`</span> or <span class="sb">`@human`</span> to hand the question over.
 </code></pre></div>
-<p>The reply is <code>{"type": "waiting", "question_id": ..., "expires_at": ...}</code>, and the question is on the topic
-<code>ask-person</code>. The Playground's producer is off by default, so that the application starts without a broker;
+<blockquote>
+<p><strong>The file holds the resume token,</strong> since its commands send the reply: whoever can read the folder can answer.
+Give the folder to the person and the agent who screen it, and to nobody else. The application's log never
+holds a message. The Inbox dashboard is the gateway that keeps the token to itself and signs people in.</p>
+</blockquote>
+<p><strong>An agent and a person screen it together.</strong> The framework ships no agent. Any agent that reads a folder,
+queries its knowledge base and runs a command can take the role of the protocol's auto-pilot, and the Simple inbox
+is its interface. Its rules:</p>
+<ul>
+<li>It picks up a question only when the <code>screening</code> is <code>ai</code> or <code>both</code>.</li>
+<li>It answers with <code>kind</code> set to <code>ai</code> and its own name as the <code>id</code>.</li>
+<li>When its knowledge base does not hold the answer, it does not guess. It adds a comment to the file that says
+  what is missing and begins with <code>@human</code>, which hands the question to a person.</li>
+<li>A person hands a question to the agent with a comment that begins with <code>@ai</code>. For a question screened <code>human</code>
+  the agent adds what it finds as a comment, and the person answers.</li>
+</ul>
+<p>A comment is a line of its own under the file's <code>## Comments</code> heading. It stays in its file: the protocol's
+<code>comment</code> type, by which a comment reaches the other gateways, is a later step of the build. The module's
+<code>README.md</code> holds the file's layout, what the application does with each message, its one configuration key
+(<a href="../configuration-reference/#simple-inbox"><code>simple.inbox.folder</code></a>) and its limits.</p>
+<h2 id="running-the-reference-graphs">Running the reference graphs<a class="headerlink" href="#running-the-reference-graphs" title="Permanent link">&para;</a></h2>
+<p>The Simple inbox is the gateway to run them with. A run needs a broker and Redis; the helpers of this
+repository serve both.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/redis-standalone/target/redis-standalone-&lt;version&gt;.jar<span class="w">            </span><span class="c1"># 127.0.0.1:6379</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/kafka-standalone/target/kafka-standalone-&lt;version&gt;-exec.jar<span class="w">       </span><span class="c1"># 127.0.0.1:9092</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ASK_TOKEN_KEY</span><span class="o">=</span><span class="s1">'a long random text'</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>java<span class="w"> </span>-Dkafka.producer.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>-jar<span class="w"> </span>examples/minigraph-playground/target/minigraph-playground-&lt;version&gt;.jar
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>java<span class="w"> </span>-jar<span class="w"> </span>extensions/simple-inbox/target/simple-inbox-&lt;version&gt;.jar<span class="w">                  </span><span class="c1"># /tmp/questions/inbox</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8085/api/graph/contract-review<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'x-correlation-id: contract101'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"contract": "C-2041", "clause": 14, "supplier_wording": "The liability is limited to the contract value."}'</span>
+</code></pre></div>
+<p>The reply is <code>{"type": "waiting", "question_id": ..., "expires_at": ...}</code>, the question is on the topic
+<code>ask-person</code>, and the Simple inbox has written its file into <code>/tmp/questions/inbox</code>. The file's command, with
+its placeholders replaced, sends the reply: the graph answers with its decision, the file's state line turns
+to <code>answered</code>, and the graph's notification is a second file. The same command again is answered 409. Without
+the Simple inbox, read the question from the topic with any Kafka client and send its <code>resume</code> request with
+<code>curl</code>. The Playground's producer is off by default, so that the application starts without a broker;
 without <code>-Dkafka.producer.enabled=true</code> the request is answered 503, "the question could not be published". In
 the test scope <code>MockAskPublisher</code> is bound to <code>ask.publish.route</code>, so <code>ContractReviewTest</code>,
 <code>OrderAssistantNextTest</code> and <code>PlanAssistantNextTest</code> run the three graphs without a broker.</p>

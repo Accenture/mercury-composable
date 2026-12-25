@@ -4948,6 +4948,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#simple-inbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simple inbox (simple-inbox sample gateway)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simple inbox (simple-inbox sample gateway)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#simpleinboxfolder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        simple.inbox.folder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#serialization-content-types" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7834,6 +7862,34 @@
     <span class="md-ellipsis">
       
         ask.publish.route
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simple-inbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simple inbox (simple-inbox sample gateway)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simple inbox (simple-inbox sample gateway)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#simpleinboxfolder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        simple.inbox.folder
       
     </span>
   </a>
@@ -11440,6 +11496,28 @@ of the resume link in a question. A URL that holds a user id and a password is r
 answers when the record is acknowledged. The default is the <code>minimalist-kafka</code> library's function, which the
 application adds as a dependency of its own. An installation without Kafka names a function with the same
 contract.</p>
+<h2 id="simple-inbox">Simple inbox (<code>simple-inbox</code> sample gateway)<a class="headerlink" href="#simple-inbox" title="Permanent link">&para;</a></h2>
+<p>The Simple inbox is a sample gateway of the ask-a-person protocol of RFC-0022, which is open: an application of
+the <code>extensions</code> folder that writes each question of the question topic as a Markdown file of <code>curl</code> commands
+and marks it when the answer arrives. Its topics, its consumer group and its dead-letter topic are in its
+<code>kafka-flow-adapter.yaml</code>. The module's <code>README.md</code> is its reference.</p>
+<h3 id="simpleinboxfolder"><code>simple.inbox.folder</code><a class="headerlink" href="#simpleinboxfolder" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code> (path)</td>
+<td><code>/tmp/questions/inbox</code></td>
+</tr>
+</tbody>
+</table>
+<p>Where the files go. The folder is created when it is not there. A question's file holds its resume token, so
+whoever can read the folder can answer: give it to the person and the agent who screen it, and to nobody else.</p>
 <hr />
 <h2 id="serialization-content-types">Serialization &amp; Content Types<a class="headerlink" href="#serialization-content-types" title="Permanent link">&para;</a></h2>
 <h3 id="customcontenttypes"><code>custom.content.types</code><a class="headerlink" href="#customcontenttypes" title="Permanent link">&para;</a></h3>
