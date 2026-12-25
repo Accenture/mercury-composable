@@ -590,6 +590,28 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
     the AI contract's inventory (`skill/files.list`). The register's entry of RFC-0022 gains a paragraph on
     the state of the build and no longer says that nothing is built, and the two READMEs of the Playground
     example say that the Rust port's example ships the three graphs of RFC-0022 unchanged.
+ 9. **The live drive of the ask-a-person protocol is on record - step 7 of RFC-0022's build; no behaviour change.**
+    `docs/test-reports/ask-person-protocol-live-drive.md`: both engines, each as its Playground example with its
+    Simple inbox, and the Inbox dashboard of both language packs, on one broker, a Redis and a PostgreSQL, with
+    the controls first - the engine without its producer (503) and without its signing text (500). In each of
+    the four combinations, nine steps and 131 checks: a question answered through the file's command and
+    through the dashboard's API; two replies at the same moment, of which one stands and the other is answered
+    409; a choice that is no option (400), a changed token (401) and an answer of kind `ai` for a question
+    screened `human` (403); a reply after the token's expiry, answered 410 while the run waits and 409 once
+    nothing waits, with both gateways marking the question expired; each gateway stopped across a question and
+    its answer, and caught up about five seconds after its start; a scripted agent and a person who hand a
+    question over in its file with `@human` and `@ai`; and an ask node under a `for_each` and in a subgraph
+    iteration, each answered 400 with nothing published. No log held a token, a person's id, an answer's text
+    or a comment's text. With the topics created before the applications, the first question reached both
+    gateways within 69 ms. Two checks that failed were the drive's own and are reported. A second part drove
+    the example's two assistants on a model through each pack's LLM helper, four steps and 75 checks in each
+    combination: `order-assistant-next` asks a supervisor for the refund that its model proposes, one yes/no
+    item screened `human`, and a Yes runs the call while a No refuses it; `plan-assistant-next` asks its owner
+    to pick one of the plans that its model drafted, one choice item screened `both`, and the chosen option is
+    the call's result; with the helper stopped an assistant answers 500 and publishes nothing. Not driven: the
+    dashboard's `oauth2` sign-in, more than one instance of a piece, an assistant's question that expires. The
+    report has an entry on the Test Reports page, the register's entry of RFC-0022 a paragraph on the drive,
+    and the design spec the build notes of the step. RFC-0022 stays open until it is decided.
 
 ---
 ## Version 4.12.33, 12/10/2026
