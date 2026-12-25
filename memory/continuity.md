@@ -117,7 +117,8 @@
   brought up to date - [[docs-tracks-converging]] (90), `pack-interceptor-answer-trace-context` (69) and
   [[llm-chat-attachments]] (50) wait there, and [[java25-baseline]] (48) and [[lab-poms-scanned-by-snyk]]
   (48) are added; no new contradiction. Live facts 54 -> 52; continuity 1,029 -> 1,030 lines.
-  Smoke test not run.)
+  Smoke test not run. The gate was walked and closed the same day (2026-12-25-225030.md): three threads closed,
+  two re-affirmed, and two facts brought back from the archive to be reworded by the ruling on a lab's poms.)
   Prior: 2026-12-24 | through 2026-12-24-042511.md (on the maintainer's word and cadence: no fact had faded;
   1 completed thread swept; [[llm-chat-attachments]] added to the stalled-thread gate and
   `bp-agent-orchestration` left it; live facts 54 -> 53; lines 966 -> 968).
@@ -895,6 +896,35 @@
   on the served site (`mkdocs serve` from the uv environment), on the page itself and on a page reached from it,
   and the built site is read page by page with the build without the change as the control.
   <!-- id: test-reports-on-one-page | created: 2026-12-18 | last_used: 2026-12-25 | uses: 3 | tier: active | origin: 2026-12-18-182808 -->
+
+- **A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23).** The field's static code analysis scans
+  the modules the root `pom.xml` declares, registers each one, and keeps scanning it for good. A module listed there
+  becomes a long-term field scan target, and removing it later needs a placeholder pom, the reason the Spring Boot 3
+  placeholders stay ([[snyk-retired-manifest-placeholders]]). A module outside the root reactor is not scanned by an
+  analysis that follows the root pom.
+  **Snyk is the exception (seen 2026-12-02):** it imports every manifest that it finds in the repository, whatever
+  the root pom lists. The field's Snyk project list for 4.12.31 holds `lab-edge` and `lab-worker`, two of the seven
+  projects that failed, so a lab's poms take every dependency fix that the reactor's poms take (#708).
+  **Ruled 2026-12-25 (the maintainer, at the stalled-thread gate: "No placeholder"):** a retired lab module gets no
+  placeholder pom, and its Snyk project is removed by the field's admin. The ruling closed the contradiction
+  `lab-poms-scanned-by-snyk`.
+  **How to apply:** a lab gets its own aggregator in its folder, as `lab/dynatrace-oneagent/pom.xml` does. It lists by
+  relative path the Mercury modules the lab uses, so Maven builds them from source instead of resolving the released
+  version of the same number from `~/.m2`, and installs nothing. Its literal version joins the release version sweep.
+  Before adding any module to the root reactor, ask whether it ships to the field's artifact repository.
+  <!-- id: conv-lab-outside-root-reactor | created: 2026-10-23 | last_used: 2026-12-25 | uses: 21 | tier: active | origin: 2026-10-23-215957 -->
+
+- **Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team +
+  Eric).** Snyk keys a project on repository+branch+manifest path and never retires it —
+  deleting a module freezes its findings on the last resolved dependency tree, failing
+  the security gate forever. A parentless dependency-free `packaging=pom` placeholder
+  re-tests to an empty graph (zero findings). Live at `system/rest-spring-3/` +
+  `examples/rest-spring-3-example/` (PR #305) with relocation metadata to the Boot-4 twins;
+  **release version sweeps must include these non-reactor poms deliberately.** Relates
+  [[stack-integration-spring-boot4]]. **A lab (2026-10-23, reworded 2026-12-25):** a lab stays out of the root
+  reactor ([[conv-lab-outside-root-reactor]]), and Snyk imports its poms all the same. The maintainer ruled on
+  2026-12-25 that a retired lab module gets no placeholder: its Snyk project is removed by the field's admin.
+  <!-- id: snyk-retired-manifest-placeholders | created: 2026-09-01 | last_used: 2026-12-25 | uses: 39 | tier: active | origin: 2026-09-01-022524 -->
 
 ## Blueprint  *(gap from Current State → Vision; `(blueprint)` threads serve `vision-mercury-composable`)*
 

@@ -1,10 +1,10 @@
-- [ ] **Contradiction: a lab outside the root reactor is scanned by Snyk after all - resolve (reword the two
-  sentences, and rule on a placeholder).** [[conv-lab-outside-root-reactor]] says "A module outside the root reactor
-  is never scanned and needs no placeholder", and [[snyk-retired-manifest-placeholders]] says that a lab "never
-  needs a placeholder". The Snyk project list read on 2026-12-02 holds the lab's two modules, `lab-edge` and
-  `lab-worker`: Snyk imports the manifests it finds in the repository, whatever the root pom lists, and the two
-  were among the seven projects that failed 4.12.31. For the maintainer: say which scanners the sentence about
-  the reactor is true of, and rule whether a lab module that is retired gets a placeholder pom, as a retired
-  reactor module does. Until then a lab's poms take every dependency fix that the reactor's poms take (#708), and
-  the lab stays out of the root reactor as ruled.
-  <!-- id: lab-poms-scanned-by-snyk | created: 2026-12-02 | last_used: 2026-12-11 | uses: 2 | tier: working | origin: 2026-12-02-184959 -->
+- [x] **Contradiction: a lab outside the root reactor is scanned by Snyk after all - RESOLVED and CLOSED
+  2026-12-25 at the stalled-thread gate (the maintainer: "No placeholder").** Outcome: Snyk imports every
+  manifest that it finds in the repository, whatever the root pom lists, so a lab's poms take every dependency
+  fix that the reactor's poms take (#708); a retired lab module gets no placeholder pom, and its Snyk project
+  is removed by the field's admin. The two sentences are reworded in [[conv-lab-outside-root-reactor]] and
+  [[snyk-retired-manifest-placeholders]], both brought back from the archive for it. Lesson: a sentence about
+  what a scanner reads names the scanner - the one about the reactor was true of the static analysis and not
+  of Snyk.
+  - origin: 2026-12-02-184959
+  <!-- id: lab-poms-scanned-by-snyk | created: 2026-12-02 | last_used: 2026-12-25 | uses: 3 | tier: active | origin: 2026-12-02-184959 -->

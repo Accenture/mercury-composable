@@ -30,6 +30,10 @@
     `docs/guides/transcript-audit-schema.md`: how the record is carried, the two rows' values, what is recorded
     and what leaves no row, the switch, and that RFC-0015 is open with its defaults not ruled. Read from both
     packs and the shared vector file. Left: the packs' schema file headers, the reader's filter, a live drive.
+  - **Carries RFC-0016's open work since 2026-12-25** (the maintainer at the stalled-thread gate: "Fold into
+    RFC-0015"; the thread `llm-chat-attachments` is closed): the measurement of a PDF cut beside a stream, and
+    attachments in the live drive, so that one drive covers both proposals. RFC-0016 stays open in the
+    register with its defaults not ruled; its entry there still names the closed thread.
   → proposal: RFC-0015
   → serves: vision-mercury-composable
-  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-23 | uses: 5 | tier: working | origin: 2026-11-24-051753 -->
+  <!-- id: llm-chat-single-call-audit | created: 2026-11-24 | last_used: 2026-12-25 | uses: 6 | tier: working | origin: 2026-11-24-051753 -->

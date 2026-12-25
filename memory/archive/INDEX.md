@@ -324,7 +324,7 @@
 - transcript-audit-published-contract — The transcript audit store: every model turn of an agent loop recorded by the pack's helpe… (ADR-0035) — faded — 2026-Q4.md
 - node-version-statements-and-ci-runtime — A Node statement names the current Node.js LTS as the version to use and keeps the true mi… — faded — 2026-Q4.md
 - conv-upgrade-check-java-baseline — A dependency upgrade is checked against the Java baseline, never against the local JDK (20… — faded — 2026-Q4.md
-- snyk-retired-manifest-placeholders — Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team + — faded — 2026-Q4.md
+- snyk-retired-manifest-placeholders — Retired Maven modules need placeholder manifests for Snyk (2026-09-01, Snyk team + — faded — 2026-Q4.md — REACTIVATED 2026-12-25, back in continuity.
 - ci-maven-cache-key-per-job — A CI job that sets up Java with a Maven cache has a cache key of its own (2026-12-01; #707… — faded — 2026-Q4.md
 - snyk-code-medium-findings-answered — The ten Medium findings of the field's Snyk Code report are false alarms, and none needs a… — superseded by finding-answered-for-every-input-of-its-line — 2026-Q4.md
 - date-month-year-plugins-rust-twin — The Rust engine gains `f:addMonths`, `f:monthsBetween`, `f:addYears` and `f:yearsBetween`… — completed thread, swept — 2026-Q4.md
@@ -349,7 +349,7 @@
 - rest-automation-packs — REST automation in the language packs: `rest.yaml` as the router of a Python or Node appli… — faded — 2026-Q4.md
 - route-flow-control-and-bulk-publish — Bulk publishing through `simple.kafka.notification`, and flow control per route - CLOSED 2… — faded — 2026-Q4.md
 - conv-template-version-sweep — Release version sweeps must include the starter templates (2026-09-11). The Java — faded — 2026-Q4.md
-- conv-lab-outside-root-reactor — A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23). The field's st… — faded — 2026-Q4.md
+- conv-lab-outside-root-reactor — A lab or dev-machine tool stays out of the root reactor (Eric, 2026-10-23). The field's st… — faded — 2026-Q4.md — REACTIVATED 2026-12-25, back in continuity.
 - finding-answered-for-every-input-of-its-line — A static-analysis finding is answered for every input of the line it names, and by a run w… — faded — 2026-Q4.md
 - adr-ledger-archive-move — Move the superseded ADRs to `docs/arch-decisions/ARCHIVE.md` — done 2026-12-17, on the mai… — completed thread past archive_window — 2026-Q4.md
 - rust-twin-openapi-file-name — The Rust engine's twin of #735: a draft's OpenAPI file name by the graph-id rule, and the… — completed thread past archive_window — 2026-Q4.md

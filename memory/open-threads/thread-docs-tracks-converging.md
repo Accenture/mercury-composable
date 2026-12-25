@@ -9,5 +9,9 @@
   certification gate, the deployment mechanism) and what stays distinct (AI at run time); and what the certification
   practice looks like as the field runs it (dry-run, certify, stage, approve, production - now with hot deployment as the
   production step), told generically per Core Rule 6, never by installation. Eric may add further items to this todo.
+  - **Re-affirmed 2026-12-25 at the stalled-thread gate** (the maintainer: "Keep open"): it stays his todo for a
+    documentation sprint, with its scope settled at that sprint's start. Nothing of it is delivered: no guide
+    names the two tracks, and no change to the guides since 2026-11-25 concerns the tracks or the certification
+    practice.
   → serves: vision-mercury-composable
-  <!-- id: docs-tracks-converging | created: 2026-11-25 | last_used: 2026-11-25 | uses: 1 | tier: working | origin: 2026-11-25-054937 -->
+  <!-- id: docs-tracks-converging | created: 2026-11-25 | last_used: 2026-12-25 | uses: 2 | tier: working | origin: 2026-11-25-054937 -->
