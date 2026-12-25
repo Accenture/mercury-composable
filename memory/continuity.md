@@ -386,7 +386,7 @@
   or to the masking rules is first a case in the shared vector file, in the four repositories; no detector of
   credentials or personal data enters an engine; a protocol that carries no user id and password in its URL -
   OTLP and MCP, the maintainer's ruling of 2026-12-06 - gets no refusal of its own. (ADR-0040)
-  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-25 | uses: 15 | tier: active | origin: 2026-12-06-171610 -->
+  <!-- id: log-masks-best-effort-declared | created: 2026-12-06 | last_used: 2026-12-25 | uses: 16 | tier: active | origin: 2026-12-06-171610 -->
 
 - **Hot deployment without a shared volume: a deployment store holds the hot-deployed graph sets in Redis, a
   change is committed there before it is served, and every instance follows the store (ADR-0042, accepted
@@ -476,7 +476,7 @@
   stay in the packs until their retirement, which waits for the drive of the Inbox page
   ([[playground-ui-modules]]); a drive creates its topics before the applications start. The open work is
   the thread [[ask-person-protocol]]: the `comment` type and the retirement. (ADR-0043)
-  <!-- id: ask-person-engine-asks-gateways-deliver | created: 2026-12-25 | last_used: 2026-12-25 | uses: 1 | tier: working | supersedes: ask-person-engine-waits-pack-delivers | origin: 2026-12-25-191027 -->
+  <!-- id: ask-person-engine-asks-gateways-deliver | created: 2026-12-25 | last_used: 2026-12-25 | uses: 2 | tier: active | supersedes: ask-person-engine-waits-pack-delivers | origin: 2026-12-25-191027 -->
 
 ## Conventions
 
@@ -504,7 +504,7 @@
   chosen by Eric, and still the only fix by construction for a PR of several commits: squash the branch to one
   commit before the handoff, or set the repository's squash default to the PR title and description.
   Relates [[thread-otlp-export-retry]].
-  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 191 | tier: active | origin: 2026-08-19-195244 -->
+  <!-- id: conv-squash-title-prefill-check | created: 2026-08-19 | last_used: 2026-12-25 | uses: 192 | tier: active | origin: 2026-08-19-195244 -->
 - **Derive a release's CHANGELOG from `git log <previous-tag>..HEAD`, never from what this session
   did — and re-verify any COUNT before restating it (2026-09-17, Eric caught the gap).** The v4.12.12
   CHANGELOG shipped describing one fix, because that is what the release session had worked on. PR
@@ -531,7 +531,7 @@
   evidence that a release is untagged, and a section whose tag exists takes no edit, the change being an entry
   under Unreleased. Relates [[conv-template-version-sweep]] (the sibling rule for the version sweep: re-derive,
   never carry the prior count forward).
-  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 134 | tier: active | origin: 2026-09-17-183008 -->
+  <!-- id: conv-changelog-from-tag-range | created: 2026-09-17 | last_used: 2026-12-25 | uses: 135 | tier: active | origin: 2026-09-17-183008 -->
 - Add capability: function (`@PreLoad` + `TypedLambdaFunction`) → flow YAML →
   register in `flows.yaml` → `rest.yaml` mapping if HTTP-facing.
   <!-- id: conv-add-capability | created: 2026-06-20 | last_used: 2026-06-24 | uses: 2 | tier: core -->
@@ -677,7 +677,7 @@
     name that the claims registry pins (`check-doc-canon.py` fails otherwise). A third grammar fix that changed
     the meaning: "a best effort" to "the best effort". #724, squash `b4f10c7a1`, MERGED 2026-12-07.
   Relates [[conv-library-pins-are-direct-dependencies]] (the Snyk half of the same gate).
-  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-25 | uses: 67 | tier: active | origin: 2026-10-13-001452 -->
+  <!-- id: conv-sonar-gate-heuristics | created: 2026-10-12 | last_used: 2026-12-25 | uses: 68 | tier: active | origin: 2026-10-13-001452 -->
 
 - **A reactor build rewrites every example's `target/*.jar` in place, so an app running from one fails at the next class it loads
   for the first time (2026-10-22).** `mvn verify` repackages `examples/*/target/<name>-<version>.jar`. A JVM running from that jar
@@ -690,7 +690,7 @@
   (`stat -f %Sc`) with the error; the modification time is the reproducible-build timestamp, 1980. Normal close detection is
   sound (`Session ... closed (1000, ok)`, `SessionManagementTest`), and the idle check expires an unclosed session after 60
   seconds. Since 4.12.26 the WebSocket warning names the exception type.
-  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-25 | uses: 74 | tier: active | origin: 2026-10-22-232342 -->
+  <!-- id: example-jar-rewritten-by-reactor-build | created: 2026-10-22 | last_used: 2026-12-25 | uses: 75 | tier: active | origin: 2026-10-22-232342 -->
 
 - **A help-page edit is not done until the Playground bundle is rebuilt and committed (2026-10-02; PR #491 squash `f9ddf3c7`; the Rust twin is mercury #346).** The Playground's help pages
   (`system/minigraph-playground-engine/src/main/resources/help/*.md`) are compiled INTO the webapp bundle (`webapp/src/data/helpContent.ts`, `import.meta.glob`), so an edit shows in the Playground only after
@@ -871,7 +871,7 @@
   key*). Beside it: the Rust engine carried the same pair, shown there by a run, and its twin is mercury #463
   (merge `c61cffa2`, MERGED 2026-12-18); open, the client templates pass a client's own names through the same reader
   ([[client-template-key-pairs]]). Relates [[hot-deploy-redis-store]].
-  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-25 | uses: 9 | tier: active | origin: 2026-12-18-002537 -->
+  <!-- id: conv-config-key-value-or-parent | created: 2026-12-18 | last_used: 2026-12-25 | uses: 10 | tier: active | origin: 2026-12-18-002537 -->
 
 - **A test report is no entry of the site's navigation: it is listed on the Test Reports page (the maintainer,
   2026-12-18: "putting a "Test Reports" selection in the left navigation panel instead of all the individual
@@ -964,7 +964,10 @@
   is successful"; [[ask-person-engine-asks-gateways-deliver]]): ADR-0039 is superseded and in the ledger's
   archive, and its extensions stay in the packs until the retirement step. The promotion is on `main` (#773,
   squash `527cceb91`, MERGED 2026-12-25).
-  Left of the build: the `comment` type and the retirement.
+  Step 8, the `comment` type: its first change - the message, its contract and the Simple inbox's half in
+  both engines, with the maintainer's agreement on where a comment is published (the spec's R20) - is
+  raised as #774 and mercury #476 (2026-12-25).
+  Left of the build: the Inbox dashboard's half of the `comment` type, in the two packs, and the retirement.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
@@ -980,7 +983,7 @@
   pattern is solved and inherited; the runtime posture is the open problem - and why the engine core stays vendor-free with
   adapters as functions ON the wrappers: the gateway/MCP edge is where vendor specifics live.
   → serves: vision-mercury-composable
-  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 65 | tier: working | origin: 2026-08-25-213703 -->
+  <!-- id: bp-agent-orchestration | created: 2026-08-25 | last_used: 2026-12-25 | uses: 66 | tier: working | origin: 2026-08-25-213703 -->
 ## Open Threads
 
 > Open Threads live **one per file** in `memory/open-threads/` (`thread-<id>.md`;

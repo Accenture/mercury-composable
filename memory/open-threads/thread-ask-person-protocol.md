@@ -223,10 +223,29 @@
     differences, each for a reason of that repository's rule for its guides; mercury #475
     (Increment 258), merge `2d3531f2`, MERGED 2026-12-25. Its ledger gains no entry. A change to the guide
     here is carried there.
-  - **Left:** steps 8
-    and 9 of the spec's section 23, each on his word;
+  - **Step 8, the `comment` type, first change (2026-12-25; the maintainer: "start step 8 please").** A
+    comment is a fourth message type that a gateway, not the engine, publishes to the notify topic: its
+    question, its `text`, who wrote it and optionally `refer_to`, a name; no token, and no graph is
+    resumed. He stated that flow himself and it was confirmed with two precisions - a gateway publishes
+    for the person or the agent, and the other gateways receive the comment, not a changed question - and
+    he agreed the two points that no ruling covered ("I agree with your design"; R20): a gateway
+    publishes to the notify topic that its configuration names, and the Simple inbox publishes the
+    comments of its files by its sweep. Built in both engines from the same two vector files:
+    `MessageCheck` knows a comment (`ask-person-vectors.json`, 109 cases); in the Simple inbox a line
+    `- YYYY-MM-DD HH:MM name: text` under a file's comments heading is a comment, `@name` hands the
+    question over, the id is computed from the question and the line, the sweep publishes to the topic of
+    `simple.inbox.comment.topic`, and a comment of another gateway becomes one line that is never
+    published (`simple-inbox-vectors.json`, 55 cases). Both modules passed the 55 on their first run, six
+    planted drifts failed the same cases in both, and each ran on a local broker beside the Playground
+    example. Raised on his word ("Open both PRs") as #774 and mercury #476 (Increment 259). **The
+    defaults of the dashboard's half, stated and not ruled:** publish first and save then, 503 when the
+    broker does not take it; a foreign comment saved under its message id as schema version 2;
+    `refer_to` sets `assigned_to`, by the latest comment that refers. The Rust guide now has thirteen
+    differences from this one.
+  - **Left:** the Inbox dashboard's half of step 8, in the two language packs, which take the new
+    `ask-person-vectors.json` with it, and step 9 of the spec's section 23, each on his word;
     the `-next` graphs take the shipped names at the retirement step;
     the sprint's two other proposals, [[transcript-single-store]] and [[playground-ui-modules]].
   → proposal: RFC-0022
   → serves: vision-mercury-composable
-  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 14 | tier: working | origin: 2026-12-22-194741 -->
+  <!-- id: ask-person-protocol | created: 2026-12-22 | last_used: 2026-12-25 | uses: 15 | tier: working | origin: 2026-12-22-194741 -->
