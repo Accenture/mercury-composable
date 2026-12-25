@@ -220,8 +220,9 @@
     word ("Do the Rust twin"; then "yes please add the "ask a person on a topic guide" for Rust and open
     the PR with it"):** the Rust repository's texts name ADR-0043 with its ledger in place of an open
     proposal, 26 statements in 18 files, and its site gains this guide - the Java page's text with twelve
-    differences, each for a reason of that repository's rule for its guides; raised as mercury #475
-    (Increment 258), open. Its ledger gains no entry. A change to the guide here is carried there.
+    differences, each for a reason of that repository's rule for its guides; mercury #475
+    (Increment 258), merge `2d3531f2`, MERGED 2026-12-25. Its ledger gains no entry. A change to the guide
+    here is carried there.
   - **Left:** steps 8
     and 9 of the spec's section 23, each on his word;
     the `-next` graphs take the shipped names at the retirement step;
