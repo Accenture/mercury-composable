@@ -662,6 +662,30 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
     AI contract snapshot, since the ledger links to it. **Upgrade note:** none - a ledger entry and the pages
     that name it. An installation that runs ADR-0039's flow keeps running, and the change that retires its
     extensions will carry the upgrade note.
+11. **The Inbox dashboard's two contracts are at schema version 2: the dashboard publishes its comments and keeps those
+    of every gateway - its half of step 8 of ADR-0043's build; no behaviour change here.** The Inbox dashboard of the
+    language packs (`extensions/inbox-dashboard`, Python and Node.js, not released; mercury-python #125 and
+    mercury-nodejs #179) takes the protocol's `comment` type, whose contract and Simple inbox half are item 9 of
+    *Added*. A comment that a person writes in the dashboard is published to the notify topic and then kept. A comment
+    of another gateway - a hand-over that an agent wrote into a file of the Simple inbox - is kept once under its
+    message id, with who wrote it, of which kind and through which gateway. A question is assigned to whoever its latest
+    comment with a `refer_to` names, in every order of arrival. The two pages say so:
+    - *Inbox Store Contract*: the four new columns of a comment and the unique index on its message id, the
+      schema as shipped at version 2, how a database of version 1 is brought up and in which order an
+      installation upgrades, the write of a comment and why it runs under the lock, the purge's third
+      statement for a comment whose question the inbox does not hold, and the writer's right to read the
+      schema's version.
+    - *Inbox Dashboard API*: a comment's fields, the comment call step by step with its two 503s, follow-up
+      and `assigned_to`, the key `inbox.comment.topic`, and the dashboard's right to write to the notify
+      topic.
+
+    The schema and the purge on the store page are the shipped files' statements, compared by a script. The
+    design spec states sections 12.2 to 12.4 as built, the defaults set in the build (section 19), the
+    declared limits of a comment in the dashboard (section 22) and the build notes of the second change with
+    its runs: on a live PostgreSQL, and each pack's dashboard beside the Java engine's Playground example and
+    its Simple inbox, the two gateways exchanging comments. The guide *Ask a Person on a Topic* and the Simple
+    inbox's README no longer say that the dashboard's half is not built. **Upgrade note:** none in this
+    repository. The packs carry theirs: apply the schema file, then replace the instances.
 
 ---
 ## Version 4.12.33, 12/10/2026

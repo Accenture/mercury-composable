@@ -528,8 +528,8 @@ the `agent-question` application of ADR-0039 and is the backend of the Inbox das
 ### 12.1 Intake and states
 
 The flow adapter binds the question topic and the notify topic - one pair or several - to `inbox.intake`, under the
-dashboard's group. The function checks `spec` and `type`, writes the message to the inbox table and wakes the feed of
-the connected browsers. A question moves through four states:
+dashboard's group. The function checks `spec` and `type`, writes the message to the inbox table - a comment to the
+comment table (12.4) - and wakes the feed of the connected browsers. A question moves through four states:
 
 | State | Set when |
 | --- | --- |
@@ -552,7 +552,7 @@ Ruled on 2026-12-22 (R3): a new table in the same PostgreSQL store as the transc
 with the extension, byte for byte the same in the two packs; a memory store with the same interface is for the tests,
 and a field that keeps its record in another database implements the interface (ADR-0039's rule R13 stands). The
 contract is published as [`docs/guides/inbox-store-contract.md`](../docs/guides/inbox-store-contract.md); the schema
-below is the file as shipped.
+below is the file as shipped, at version 2.
 
 ```sql
 CREATE TABLE IF NOT EXISTS inbox_schema (
@@ -560,6 +560,7 @@ CREATE TABLE IF NOT EXISTS inbox_schema (
   applied_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO inbox_schema (version) VALUES (1) ON CONFLICT DO NOTHING;
+INSERT INTO inbox_schema (version) VALUES (2) ON CONFLICT DO NOTHING;
 
 CREATE SEQUENCE IF NOT EXISTS inbox_seq;
 
@@ -594,18 +595,31 @@ CREATE INDEX IF NOT EXISTS inbox_case      ON inbox (correlation_id, sent_at);
 CREATE INDEX IF NOT EXISTS inbox_question  ON inbox (question_id);
 CREATE INDEX IF NOT EXISTS inbox_sent      ON inbox (sent_at, id);
 
--- the comments of this dashboard: its own in version 1, not messages
+-- the comments of every gateway: the ones written in this dashboard, which it publishes, and the ones it reads from
+-- the notify topic
 CREATE TABLE IF NOT EXISTS inbox_comment (
   id           BIGSERIAL    PRIMARY KEY,
   seq          BIGINT       NOT NULL,                    -- the same change sequence as the inbox's
-  question_id  TEXT         NOT NULL,
-  author       TEXT         NOT NULL,
+  question_id  TEXT         NOT NULL,                    -- the question it is on, which may arrive after it
+  author       TEXT         NOT NULL,                    -- the comment's by.id: who wrote it
   text         TEXT         NOT NULL,
-  refer_to     TEXT,                                     -- the person asked to follow up, if the comment names one
-  created_at   TIMESTAMPTZ  NOT NULL
+  refer_to     TEXT,                                     -- whoever is asked to follow up: a name, or human or ai
+  created_at   TIMESTAMPTZ  NOT NULL,                    -- the comment's time, as its gateway wrote it
+  message_id   TEXT,                                     -- the comment message's id: a redelivery changes nothing
+  kind         TEXT,                                     -- the comment's by.kind: human or ai
+  via          TEXT,                                     -- the comment's by.via: the gateway it was written in
+  received_at  TIMESTAMPTZ                               -- when this dashboard took it
 );
+-- from version 1: the four columns on a table that version 1 created, and its comments as what they are - a person's,
+-- written in this dashboard and never published, so without a message id
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS message_id TEXT;
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS kind TEXT;
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS via TEXT;
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ;
+UPDATE inbox_comment SET kind = 'human', via = 'inbox-dashboard', received_at = created_at WHERE via IS NULL;
 CREATE INDEX IF NOT EXISTS inbox_comment_seq_idx  ON inbox_comment (seq);
 CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS inbox_comment_message ON inbox_comment (message_id);
 ```
 
 - **Every message is a row,** as it was received. A question's row also carries its state. The writes are
@@ -614,15 +628,16 @@ CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id,
 - **The token leaves the row with the wait.** A question's `message` holds the `resume` object while the question is
   `open` or `pending`, because the dashboard needs it to answer. The intake removes it when the question is answered
   or expired. No call of the API returns it.
-- **Comments are a second table** (R7). In version 1 they are the dashboard's own and are not messages. When the
-  dashboard's half of the `comment` type is built (9.7), a comment written here is also published, and a comment
-  that arrives from another gateway is saved to the same table under its message id, so that the table holds the
-  comments of every gateway. That change is a schema version of its own.
+- **Comments are a second table** (R7), and since schema version 2 the comments of every gateway (9.7, 12.4): one
+  row for each comment message, held once under the message's id, with who wrote it, of which kind and through
+  which gateway. In version 1 they were the dashboard's own and no messages. The file brings a database of
+  version 1 to version 2: it adds four columns and marks the comments it finds as a person's, written in the
+  dashboard. The dashboard reads the version when it starts and does not start on an earlier one.
 - **One change sequence.** Every write of a row and every comment takes the next value of `inbox_seq`, in a
   transaction that begins with one advisory lock, so the sequence is in the order of the commits. The rows and the
   comments after a cursor are read on one snapshot. A feed that asks for every change after its cursor misses none.
-- **The dashboard never deletes a row.** The purge is the installation's, and `schema/purge.sql` holds its two
-  statements.
+- **The dashboard never deletes a row.** The purge is the installation's, and `schema/purge.sql` holds its three
+  statements; the third removes a comment whose question the inbox does not hold.
 - **ADR-0039's `question` table is left as it is.** It stays readable for the history of the earlier flow, and
   nothing is migrated.
 
@@ -641,7 +656,7 @@ template. The API is therefore published as a contract on a page of its own, as 
 | `GET /api/inbox/messages/{id}` | one message with its answer, its comments and the notifications that follow it |
 | `GET /api/inbox/events` | the stream of changes as Server-Sent Events. Its first event is `ready` with the cursor it starts from: the present, or the cursor that `since` or `Last-Event-ID` names, after which it first tells every change |
 | `POST /api/inbox/messages/{id}/answer` | sends `{answers}` to the resume link with the signed-in person as `answered_by`, marks the question `pending`, and answers with the row and the engine's outcome |
-| `POST /api/inbox/messages/{id}/comments` | adds `{text, refer_to}`; a `refer_to` asks that person to follow up and sets `assigned_to` |
+| `POST /api/inbox/messages/{id}/comments` | publishes `{text, refer_to}` as a comment message to the notify topic and keeps it; a `refer_to` asks that one to follow up and sets `assigned_to` |
 | `GET /api/inbox/transcripts`, `GET /api/inbox/transcripts/{conversation}` | the conversations of a case and their turns, from the transcript tables |
 
 The list is paged because an inbox that nobody answers grows to hundreds of messages.
@@ -650,9 +665,20 @@ The list is paged because an inbox that nobody answers grows to hundreds of mess
 
 A person adds a comment or further context to a question, and may ask another product expert to follow it up (R7).
 The comment is kept with the question, the named person sees the question as assigned to them, and anyone who may
-answer the question may still answer it. In version 1 of the dashboard a comment stays inside it. A comment
-travels between the gateways by the `comment` type of 9.7 (R12): the Simple inbox publishes and reads it, and once
-the dashboard's half is built the dashboard records the comments of every gateway.
+answer the question may still answer it. In version 1 of the dashboard a comment stayed inside it. A comment
+travels between the gateways by the `comment` type of 9.7 (R12): the Simple inbox publishes and reads it, and so
+does the dashboard since the second change of step 8 (section 24).
+
+- **Published, then kept.** The comment call builds the comment message - by the signed-in person, of kind
+  `human`, through `inbox-dashboard` - publishes it to the notify topic that `inbox.comment.topic` names (R20), and
+  keeps it then, under the message's id. The comment that comes back from the topic changes nothing. A broker that
+  does not take the comment is a 503, and nothing is kept.
+- **The comments of every gateway.** The intake accepts a `comment` from the notify topic and keeps it once, with
+  who wrote it, of which kind and through which gateway. It may arrive before its question.
+- **Follow-up.** A `refer_to` sets the question's `assigned_to`, `human` and `ai` included, so an agent's
+  hand-overs are the questions assigned to `human`. A question is assigned to whoever its latest comment with a
+  `refer_to` names, by the comment's time and then its message id, in every order in which the comments and the
+  question arrive.
 
 ### 12.5 Sign-in
 
@@ -882,7 +908,7 @@ were put to him as the build's defaults, and he agreed: "I agree with your desig
 - The item kinds `yes_no`, `choice` and `text`; a choice is a single choice.
 - No record key and no partition on a publish.
 - The dashboard removes the `resume` object from a row whose wait is over, and its API never returns it.
-- A comment stays inside its gateway until the reserved type is built (R12).
+- A comment stayed inside its gateway until the reserved type was built (R12), which is step 8.
 - The Simple inbox's counter for a file name that exists, and its mark on an answered file.
 - Round 2: status 400 for the refusal of an iteration, and the name `x-iteration-index` for a node's own `for_each`
   as for a subgraph iteration.
@@ -898,6 +924,15 @@ were put to him as the build's defaults, and he agreed: "I agree with your desig
   a text as `refer_to`, without the punctuation after it; a comment's id from its line; the line of another
   gateway's comment, with the gateway in brackets; which files a sweep reads; the key
   `simple.inbox.comment.topic`; and what a comment is refused for (section 24).
+- Step 8, the dashboard's half. Four were stated before the build, and the maintainer started it: a comment is
+  published first and kept then, and a broker that does not take it is a 503; a comment of another gateway is
+  kept under its message id, as schema version 2; `refer_to` sets `assigned_to`, `human` and `ai` included; and
+  the assignment is that of the latest comment that asks, whatever the order of arrival. Set in the build: the
+  latest is by the comment's time and then its message id; the four columns of a comment, and the mark on the
+  comments of version 1; a dashboard that does not start on an earlier schema; the key `inbox.comment.topic` with
+  the default `notify-person`; ten seconds for the broker; the parts of `by` that are missing as `unknown`; a
+  comment that names no question of the inbox is kept; a dashboard without an adapter file keeps a comment and
+  does not publish it; the writer's right to read the schema's version; and the purge's third statement.
 
 ## 20. The questions of round 1, and their answers
 
@@ -971,6 +1006,13 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
   added to a file after its question was answered or has expired, and after a sweep has found no new comment
   there, stays in the file. A line that is not in the form of a comment is not published, and nothing says so. A
   comment that is changed in its file is published as another comment, and the first stays where it was shown.
+- **A comment in the dashboard.** A comment is published and then kept, so a comment whose call was told 503
+  may be in the inbox: the broker took it and the store did not, or the Kafka client delivered it after the ten
+  seconds. A person who sends it again writes a second comment. Nothing edits or removes a comment. The
+  assignment goes by the times that the comments state, each its gateway's own: a comment line of a file states
+  its time to the minute, so within one minute a comment of the dashboard is the later one, and a gateway whose
+  clock is behind does not take an assignment over. An instance of schema version 1 that still runs ignores the
+  comments it takes from the topic.
 - **Who answered is a statement** of the gateway, and so is who commented. The engine does not verify it.
 - **Infrastructure.** Asking a person needs a broker, or another publisher bound to `ask.publish.route`. The engine's
   suspended graphs stay in its state store, Redis as shipped; a PostgreSQL store for it is a follow-up sprint
@@ -997,8 +1039,8 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
    iteration, each refused before a question is published. Its record is a test report; the promotion of RFC-0022
    follows the drive. Done on 2026-12-25, and RFC-0022 was promoted to ADR-0043 the same day.
 8. **The comment type** (9.7), in the dashboard and the Simple inbox, with the schema version for the comments of
-   other gateways. Its contract and the Simple inbox of both engines are the first change (section 24); the
-   dashboard's half in the two packs follows.
+   other gateways. Its contract and the Simple inbox of both engines are the first change, and the dashboard's
+   half in the two packs is the second (section 24). Built on 2026-12-25.
 9. **The retirement** of ADR-0039's extensions after this drive and the UI's (R16), the guides, and the release's
    upgrade notes.
 
@@ -1325,7 +1367,8 @@ the plan held in each. What the drive adds to the sections above:
 ### Step 8, the comment type (2026-12-25)
 
 Built in two changes: the contract and the Simple inbox, in the Java engine and in its Rust twin, and then the
-dashboard's half in the two packs with its schema version. This note covers the first.
+dashboard's half in the two packs with its schema version. This note covers the first, and the next one the
+second.
 
 - **The contract.** `ask-person-vectors.json` states what a consumer does with a comment: the case of the
   reserved type, which was ignored, is accepted now, and a comment without its question, its text or its writer
@@ -1378,7 +1421,77 @@ dashboard's half in the two packs with its schema version. This note covers the 
   rule of the Java `LocalDateTime.atZone` - a time that the zone has twice is the earlier one, and a time that
   it skips is read with the offset before the gap. The vector file runs on fixed offsets and holds no case of
   that rule. Run beside the Java engine's Playground example, the Rust gateway did what the Java module did.
-- **Not built yet:** the dashboard's half - the schema version, the intake of a comment, the publication of its
-  own, and the pages of its store and its API.
-- **Not run:** two gateways that exchange comments, which waits for the dashboard's half; a broker with TLS or
-  SASL; a zone with a change of its offset at the time that a comment line names.
+- **Not built in this change:** the dashboard's half - the schema version, the intake of a comment, the
+  publication of its own, and the pages of its store and its API - which is the next note.
+- **Not run in this change:** two gateways that exchange comments, which waited for the dashboard's half; a
+  broker with TLS or SASL; a zone with a change of its offset at the time that a comment line names.
+
+### Step 8, the dashboard's half of the comment type (2026-12-25)
+
+Built in the Python pack and ported to the Node.js pack, both from one vector file (mercury-python #125 and
+mercury-nodejs #179), with the two published pages brought to schema version 2.
+
+- **The intake keeps a comment.** `inbox.intake` accepts a `comment` and writes it to `inbox_comment` under the
+  message's id, with `by.id` as its author, `by.kind`, `by.via`, the message's time and the time the inbox took
+  it. A comment is no row of `inbox`: it has no state and answers nothing. The packs hold the engines' contract
+  file of 109 cases byte for byte, and refuse a comment with the engines' reasons.
+- **The comment call publishes.** It reads the question - 404 when the id is no question, before anything is
+  published - builds the message with a new id, hands it to `simple.kafka.notification` with the headers `topic`,
+  `type`, `spec` and `graph_id` and no key, and writes the comment when the publisher has answered. The other
+  order would keep a comment that no other gateway ever shows when the broker fails. The price is the reverse
+  case, which section 22 declares: the broker took the comment and the store did not.
+- **One writer of a comment.** Two instances may take the same comment at the same moment: the one that
+  published it writes it after the call, and another reads it from the topic. The write looks for the message's
+  id and inserts when there is none, inside the advisory lock that every write of the inbox takes; a unique index
+  holds the id once. An `INSERT ... ON CONFLICT DO NOTHING` was the first form and was given up, since a conflict
+  spends a value of the comment's number and of the change sequence.
+- **The assignment is a function of what the inbox holds.** A comment with a `refer_to` does not simply set
+  `assigned_to`: after its insert the store reads the question's latest comment that asks - by the comment's time,
+  then its message id, then its number - and sets the row when it says something else. A question that arrives
+  after its comments is settled with the same read. The assignment is therefore the same in every order of
+  arrival, which the vector file's state cases show in both orders.
+- **Schema version 2.** Four columns on `inbox_comment` and a unique index on the message's id. The same file
+  brings a database of version 1 up: `ADD COLUMN IF NOT EXISTS`, and one update that marks the comments without a
+  gateway as a person's, written in the dashboard, with the time they were written as the time they were taken.
+  The store reads `inbox_schema` when it opens and refuses an earlier version by name, since its first comment
+  would otherwise fail on a column. That read needs a right the writer's role did not have, so the file's role
+  comments grant it; opened as that role without the grant, the store was refused by the database.
+- **The purge reaches a comment without a question.** In version 1 a comment was written only for a question
+  that the inbox held, and the purge removed the comments of the questions it removed. A comment of another
+  gateway may name a question that never arrives, or one that an earlier purge removed, and the two statements
+  left it for good. A third statement removes it once the inbox has held it for the retention. Run on seeded
+  rows, the released purge left three such comments and the new one left the one that was held for a day.
+- **`inbox.comment.topic`** names the topic, `notify-person` unless set, since the adapter file binds topics by
+  their names and a question does not name its notify topic (R20). A dashboard without an adapter file keeps a
+  comment and publishes nothing, and says so when it starts.
+- **The vector file** `inbox-dashboard-vectors.json` is version 2 and holds 536 cases, 38 more: 21 intake cases
+  of a comment in place of the one case of the reserved type; 12 new state cases, where a step may be a comment
+  message; 4 cases of the message that a person's comment is published as; and 2 settings cases. The Node.js port
+  passed the file on its first run.
+- **On a live PostgreSQL,** in both packs: a database of version 1 was refused by name and one without the
+  schema by the failure's type; the file, applied twice, brought version 1 to version 2 and its comment read back
+  as a person's; the 30 state cases ran step by step against the reference store; and 24 comments, each written
+  twice at the same moment, were kept once each in each of 3 runs. With the lock taken out of the comment's write
+  each of 3 runs failed on the unique index, in both packs. The store of the released dashboard ran on the
+  version 2 database beside the new one: each read the other's comments and assignments, the released one ignored
+  a comment message, and a comment written through it had no kind and no gateway until the file was applied once
+  more. That is the order of an upgrade: the file first, then the instances.
+- **Two gateways exchanged comments,** on one broker with the Java engine's Playground example, the Java Simple
+  inbox and one pack's dashboard on PostgreSQL, the topics created first and no model in the run. A hand-over
+  written into the file of an open `contract-review` question was a comment in the dashboard at the Simple
+  inbox's next sweep - by `autopilot`, `ai`, through `simple-inbox` - and assigned the question to `human`, by
+  which the list found it. A comment written in the dashboard with `refer_to: ai` became a line of the file,
+  `[inbox-dashboard] jane.doe (human): ...`, and assigned the question to `ai`. Each gateway held each comment
+  once, and its own comment coming back changed nothing. After 40 seconds the notify topic held the two comments
+  and no other, the dashboard's without a key and with the headers `type`, `spec` and `graph_id`. The reply
+  through the file's command was accepted, both gateways marked the question answered, and the assignment stayed.
+  The answered question took a further comment, which reached the file. No answer of the dashboard held a resume
+  link, and its log held no token, no comment's text and no name. 20 of 20 checks held with the Python pack and
+  20 of 20 with the Node.js pack.
+- **A broker that is down.** With the broker stopped after the question had arrived, the comment call answered
+  503 after ten seconds, `the comment could not be published`, in both packs; nothing was kept and nobody was
+  assigned, and the log named the publisher's status and not the comment.
+- **Not run:** the `oauth2` mode; a broker with TLS or SASL; a record that the Kafka client delivers after the
+  ten seconds; dashboards of both packs at once; the Rust engine and its Simple inbox beside a dashboard, whose
+  comment message is the Java module's by the shared vector file; and a comment that the Simple inbox shows with
+  a name it puts in front, which its own vector file holds.

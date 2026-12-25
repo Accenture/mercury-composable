@@ -2,14 +2,14 @@
 title: Inbox Store Contract
 summary: The published contract of the inbox store of the ask-a-person protocol's Inbox dashboard (ADR-0043) -
   every question, answer and notification as the dashboard received it from the two topics, a
-  question's state, the comments people leave, and the change sequence that a feed reads - written by the
+  question's state, the comments of every gateway, and the change sequence that a feed reads - written by the
   language packs' inbox-dashboard application on PostgreSQL, so an installation can read the record and
   implement the same contract on its own database.
 layer: operate
 audience: [architect, developer, operator]
 keywords: [inbox, inbox store, inbox dashboard, ask a person, question, answer, notification, comment, state,
   open, pending, answered, expired, change sequence, advisory lock, snapshot, postgresql, schema, purge,
-  retention, RFC-0022, ADR-0043]
+  retention, schema version, refer_to, RFC-0022, ADR-0043]
 related:
   - guides/inbox-dashboard-api.md
   - guides/ask-a-person-protocol.md
@@ -25,8 +25,9 @@ answers - the contract the Inbox dashboard writes and an installation may re-imp
 >
 > - **What** — one row for every message of the ask-a-person protocol that the Inbox dashboard received - a
 >   question, an answer, a notification - as it was received, with a question's state beside it; a second
->   table for the comments people leave on a question; and one change sequence that both tables draw from, so
->   a reader can ask for every change after a cursor. PostgreSQL is the reference store, shipped with the
+>   table for the comments on a question, those written in the dashboard and those of every other gateway; and
+>   one change sequence that both tables draw from, so a reader can ask for every change after a cursor.
+>   PostgreSQL is the reference store, shipped with the
 >   Python and Node.js packs as `extensions/inbox-dashboard/schema/postgres.sql`, in the database of the
 >   [transcript audit tables](transcript-audit-schema.md).
 > - **Why it matters** — a question that waits for a person is an event on a topic, and a topic is no place to
@@ -35,20 +36,21 @@ answers - the contract the Inbox dashboard writes and an installation may re-imp
 >   pack, write one inbox.
 > - **For** architects and operators who run the Inbox dashboard, and anyone implementing the contract on a
 >   database other than PostgreSQL.
-> - **Where this stands** — schema version 1, built in both language packs from one shared vector file and one
->   schema file, and not released yet. The protocol is accepted as
+> - **Where this stands** — schema version 2, which holds the comments of every gateway where version 1 held
+>   the dashboard's own, built in both language packs from one shared vector file and one schema file, and not
+>   released yet. The protocol is accepted as
 >   [ADR-0043](../arch-decisions/ADR.md#adr-0043) (2026-12-25, after its live drive; raised as RFC-0022 in the
 >   [RFC register](../arch-decisions/RFC.md), and the design record is
->   `draft-design-specs/ask-a-person-protocol.md`, section 12). The comment type of the protocol will bring a
->   schema version of its own. The calls that read and write this store for a page are the
->   [Inbox Dashboard API](inbox-dashboard-api.md).
+>   `draft-design-specs/ask-a-person-protocol.md`, section 12). The calls that read and write this store for
+>   a page are the [Inbox Dashboard API](inbox-dashboard-api.md).
 
 ## The record, and who writes it
 
 An engine publishes a question to a Kafka topic and suspends; it publishes the answer it accepted, and its
 notifications, to a second topic ([Ask a Person on a Topic](ask-a-person-protocol.md)). The Inbox dashboard is a
 gateway: it reads both topics under its own consumer group and writes every message it accepts to the inbox.
-It is the store's only writer, and any number of its instances share the store.
+It is the store's only writer, and any number of its instances share the store. One message it publishes
+itself: a comment that a person writes in it goes to the notify topic, where every gateway reads it.
 
 Three properties shape everything below:
 
@@ -81,7 +83,7 @@ Three properties shape everything below:
 | `state` | a question's state (below); null for an answer and a notification |
 | `screening` | a question's `screening`, as the message gave it |
 | `expires_at` | a question's expiry |
-| `assigned_to` | the person whom the latest comment with a `refer_to` asked to follow up |
+| `assigned_to` | whoever the latest comment with a `refer_to` asks to follow up: a person, an agent, or `human` or `ai` for a hand-over that names nobody. The latest is by the comment's `created_at` and then its `message_id` |
 | `pending_by`, `pending_at` | who submitted an answer through this dashboard, and when. Null again when the question returns to `open`; left as they are when the answer message arrives, so an answered row still says who submitted here |
 | `answered_by`, `answered_at` | from the answer message that stands: its `answered_by` object (`kind`, `id`, `via`) and its `time` |
 | `updated_at` | the row's last write |
@@ -92,15 +94,22 @@ Three properties shape everything below:
 |:--|:--|
 | `id` | the comment's number, from the table's own sequence |
 | `seq` | the change sequence, the same one as the inbox's |
-| `question_id` | the question the comment is on |
-| `author` | the signed-in person who wrote it |
-| `text` | the comment; the API takes at most 10,000 characters |
-| `refer_to` | the person the comment asks to follow up, or null. A comment that names one sets the question's `assigned_to` |
-| `created_at` | when it was written |
+| `question_id` | the question the comment is on, which may arrive after it |
+| `author` | the comment's `by.id`: who wrote it. For a comment written here, the signed-in person |
+| `kind` | the comment's `by.kind`: `human` or `ai` |
+| `via` | the comment's `by.via`: the gateway it was written in, `inbox-dashboard` for one written here |
+| `text` | the comment as it was written; the API takes at most 10,000 characters |
+| `refer_to` | whoever the comment asks to follow up, or null: a name, or `human` or `ai` |
+| `created_at` | the comment message's `time`: when its gateway says it was written |
+| `received_at` | when the inbox took it |
+| `message_id` | the comment message's id, held once: a comment that is delivered again changes nothing. Null for a comment that version 1 wrote, which was never published |
 
-In this version a comment is the dashboard's own and is no message of the protocol. When the protocol's
-`comment` type is built, a comment written here is also published and a comment of another gateway is saved to
-the same table, under a schema version of its own.
+A comment is the fourth message of the protocol ([Ask a Person on a Topic](ask-a-person-protocol.md)): one
+that a person writes in the dashboard, which the dashboard publishes to the notify topic, and one of another
+gateway, which arrives from it - a hand-over that an auto-pilot agent wrote into a file of the Simple inbox,
+for instance. It is no row of `inbox`: it answers nothing and changes no state. A part of `by` that a comment
+leaves out is written `unknown`. Who commented is a statement of the gateway that published the comment, as
+who answered is.
 
 ## A question's state
 
@@ -140,8 +149,10 @@ whoever reads the `message` column of an open question can answer it.
 ## The reference schema (PostgreSQL)
 
 Shipped as `extensions/inbox-dashboard/schema/postgres.sql` in each language pack, byte for byte the same,
-and applied once by an installation's own migration or, for development, by the pack's
-`extensions/inbox-dashboard/dev/schema-apply.sh`. Every statement is safe to repeat.
+and applied by an installation's own migration or, for development, by the pack's
+`extensions/inbox-dashboard/dev/schema-apply.sh`. Every statement is safe to repeat. This is version 2. The
+dashboard reads `inbox_schema` when it starts and does not start on an earlier version; its refusal names the
+file.
 
 ```sql
 CREATE TABLE IF NOT EXISTS inbox_schema (
@@ -149,6 +160,7 @@ CREATE TABLE IF NOT EXISTS inbox_schema (
   applied_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO inbox_schema (version) VALUES (1) ON CONFLICT DO NOTHING;
+INSERT INTO inbox_schema (version) VALUES (2) ON CONFLICT DO NOTHING;
 
 CREATE SEQUENCE IF NOT EXISTS inbox_seq;
 
@@ -183,22 +195,50 @@ CREATE INDEX IF NOT EXISTS inbox_case      ON inbox (correlation_id, sent_at);
 CREATE INDEX IF NOT EXISTS inbox_question  ON inbox (question_id);
 CREATE INDEX IF NOT EXISTS inbox_sent      ON inbox (sent_at, id);
 
--- the comments of this dashboard: its own in version 1, not messages
+-- the comments of every gateway: the ones written in this dashboard, which it publishes, and the ones it reads from
+-- the notify topic
 CREATE TABLE IF NOT EXISTS inbox_comment (
   id           BIGSERIAL    PRIMARY KEY,
   seq          BIGINT       NOT NULL,                    -- the same change sequence as the inbox's
-  question_id  TEXT         NOT NULL,
-  author       TEXT         NOT NULL,
+  question_id  TEXT         NOT NULL,                    -- the question it is on, which may arrive after it
+  author       TEXT         NOT NULL,                    -- the comment's by.id: who wrote it
   text         TEXT         NOT NULL,
-  refer_to     TEXT,                                     -- the person asked to follow up, if the comment names one
-  created_at   TIMESTAMPTZ  NOT NULL
+  refer_to     TEXT,                                     -- whoever is asked to follow up: a name, or human or ai
+  created_at   TIMESTAMPTZ  NOT NULL,                    -- the comment's time, as its gateway wrote it
+  message_id   TEXT,                                     -- the comment message's id: a redelivery changes nothing
+  kind         TEXT,                                     -- the comment's by.kind: human or ai
+  via          TEXT,                                     -- the comment's by.via: the gateway it was written in
+  received_at  TIMESTAMPTZ                               -- when this dashboard took it
 );
+-- from version 1: the four columns on a table that version 1 created, and its comments as what they are - a person's,
+-- written in this dashboard and never published, so without a message id
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS message_id TEXT;
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS kind TEXT;
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS via TEXT;
+ALTER TABLE inbox_comment ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ;
+UPDATE inbox_comment SET kind = 'human', via = 'inbox-dashboard', received_at = created_at WHERE via IS NULL;
 CREATE INDEX IF NOT EXISTS inbox_comment_seq_idx  ON inbox_comment (seq);
 CREATE INDEX IF NOT EXISTS inbox_comment_question ON inbox_comment (question_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS inbox_comment_message ON inbox_comment (message_id);
 ```
 
 The `question` table of the earlier ask-a-person flow ([Ask a Person](ask-a-person.md), ADR-0039) is left as it
 is, and nothing is migrated.
+
+### From version 1
+
+Version 1 held the comments of the dashboard alone, which were no messages. The same file brings a database of
+version 1 to version 2 and keeps what it holds: it adds the four columns to `inbox_comment`, marks the comments
+it finds as what they are - a person's, written in the dashboard, without a message id - and records the
+version.
+
+To upgrade, apply the file and then replace the instances. An instance of version 1 keeps working on a
+database of version 2, with two effects until the last one is gone:
+
+- it ignores a comment that it takes from the notify topic, as a type it does not know, so that comment is not
+  kept;
+- a comment written through it is not published, and has no `kind`, `via` and `received_at` until the file is
+  applied once more.
 
 ## The change sequence
 
@@ -227,7 +267,8 @@ A value travels the same way in both packs, so they run the same statements: JSO
 **The intake is idempotent.** A message is `INSERT ... ON CONFLICT (id) DO NOTHING`: a message whose id the
 inbox holds changes nothing and moves no sequence. A question is settled before it is inserted - the store
 looks for the earliest answer row that names it, and the row is written `answered` with that answer's
-`answered_by` and time, `expired` when its expiry has passed, or `open`. After an answer is inserted the
+`answered_by` and time, `expired` when its expiry has passed, or `open` - and it is written with the
+`assigned_to` that the comments which arrived before it ask for. After an answer is inserted the
 store reads the earliest answer of its question and updates the question's row unless the row already says
 the same; that update sets `answered`, `answered_by`, `answered_at` and removes `resume`. The intake returns
 the rows it changed, and the dashboard wakes its feed when there are any.
@@ -241,10 +282,16 @@ question is not open any more: of two people who submit at once, one is told so 
 an instant, and then marks every open question whose expiry has passed `expired`, without its `resume`. The
 two statements are one transaction.
 
-**A comment is an insert and, when it names a person, an assignment.** The store checks that the question is
-in the inbox, inserts the comment and, with a `refer_to`, sets the question's `assigned_to`, which moves the
-question's sequence too. A comment does not change a question's state, and an answered question takes
-comments.
+**A comment is kept once, and the latest one that asks decides the assignment.** The store looks for a
+comment with the message's id and, when it holds one, changes nothing and moves no sequence. Otherwise it
+inserts the comment, whether its question is in the inbox or not. When the question is there, the store reads
+the question's latest comment with a `refer_to` - by `created_at`, then `message_id`, then `id` - and sets the
+question's `assigned_to` to the name it gives unless the row already says so, which moves the question's
+sequence too. A question that arrives after its comments is written with the same assignment, so the outcome
+does not depend on the order of arrival. A comment does not change a question's state, and an answered or an
+expired question takes comments. The look-up and the insert run under the write's lock: without it, two
+instances that take one comment at the same moment both find nothing, and the second insert fails on the
+index.
 
 **Nothing is deleted.** The dashboard never deletes a row. The inbox is a record, and a person who was away
 wants to see what happened without them.
@@ -282,11 +329,11 @@ same name in the Node.js pack. This is what an implementation on another databas
 | Operation | Does | Answers |
 |:--|:--|:--|
 | `open`, `close` | opens the store when the application starts, before the first record is taken, and closes it at shutdown | - |
-| `intake(fields, now)` | writes an accepted message | the rows it changed: none for a message it holds; the row; and for an answer its question's row when that changed |
+| `intake(fields, now)` | writes an accepted question, answer or notification | the rows it changed: none for a message it holds; the row; and for an answer its question's row when that changed |
 | `pending(question_id, who, now)` | claims an open question that is in time for the person who submitted | the row, or nothing when the question is not open |
 | `reopen(question_id, now)` | returns a pending question to `open` | the row, or nothing when it is not pending |
 | `sweep(now, pending_before)` | reopens the questions pending since before the instant, then expires the open ones past their expiry | the rows it changed |
-| `comment(question_id, author, text, refer_to, now)` | adds a comment and, with a `refer_to`, assigns the question | the comment and the question's row, or nothing when the inbox holds no such question |
+| `comment(fields, now)` | writes a comment under its message's id - one written here, after it was published, or one read from the notify topic - and assigns its question to whoever the latest comment with a `refer_to` names | the comment as the store holds it; the question's row, or nothing while the question has not arrived; and the changes, none for a comment it holds |
 | `get(id)` | reads one row | the row with its `resume`, or nothing: the dashboard needs the link to send a reply |
 | `detail(id)` | reads one message with what belongs to it | the row, its answer, its comments and its notifications |
 | `page(query)` | reads a page | the rows, newest first |
@@ -302,9 +349,9 @@ class to its copy of the extension and constructs it where the application choos
 
 ## Retention, roles and TLS
 
-**Retention and purge are the installation's.** Each pack ships `schema/purge.sql`, the two statements a purge
-is, and `dev/inbox-purge.sh`, a sample a developer runs against the development container by hand. Operations
-run the same statements on their own schedule and with their own interval:
+**Retention and purge are the installation's.** Each pack ships `schema/purge.sql`, the three statements a
+purge is, and `dev/inbox-purge.sh`, a sample a developer runs against the development container by hand.
+Operations run the same statements on their own schedule and with their own interval:
 
 ```sql
 -- the comments of a question that is about to go
@@ -315,29 +362,41 @@ DELETE FROM inbox_comment WHERE question_id IN (
 -- a message that waits for nobody and has not changed for the retention
 DELETE FROM inbox WHERE (state IS NULL OR state IN ('answered', 'expired'))
   AND updated_at < now() - interval '30 days';
+
+-- a comment whose question the inbox does not hold - it never arrived, or it went in an earlier purge - once the
+-- inbox has held the comment for the retention
+DELETE FROM inbox_comment c WHERE COALESCE(c.received_at, c.created_at) < now() - interval '30 days'
+  AND NOT EXISTS (SELECT 1 FROM inbox q WHERE q.id = c.question_id AND q.type = 'question');
 ```
 
-A question that is `open` or `pending` is never purged. The transcript tables keep their own retention.
+A question that is `open` or `pending` is never purged, and neither are its comments. A comment may name a
+question that the inbox does not hold - one that never arrived, or one that an earlier purge removed - and the
+third statement removes it once the inbox has held it for the retention. The transcript tables keep their own
+retention.
 
 **Roles.** The dashboard connects as a writer that may `SELECT`, `INSERT` and `UPDATE` the inbox, `SELECT` and
-`INSERT` its comments, use the two sequences (`inbox_seq`, `inbox_comment_id_seq`) and `SELECT` the two
-transcript tables. People and an SQL browser connect as a reader with `SELECT` only. A reader of `inbox` reads
-the resume link of every question that waits, so the role is given as a credential is.
+`INSERT` its comments, use the two sequences (`inbox_seq`, `inbox_comment_id_seq`), `SELECT` the version
+(`inbox_schema`), which it reads when it starts, and `SELECT` the two transcript tables. It deletes nothing,
+so the purge runs under a role of its own. People and an SQL browser connect as a reader with `SELECT` only. A
+reader of `inbox` reads the resume link of every question that waits, so the role is given as a credential is.
 
 **TLS** is on by default (`inbox.postgres.ssl`).
 
 **What the inbox holds is personal data until proven otherwise.** A question, an answer and a comment are kept
-as they were written, with the names of the people who answered and commented. The store does not redact.
+as they were written, with the names of the people who answered and commented - a comment of another gateway
+included. The store does not redact.
 
 ## Implementing the contract on another database
 
 An installation that keeps its inbox elsewhere implements the operations above with these properties:
 
 - the two tables, or their equivalent: one row for each message under the message's id with the columns
-  above and the message's JSON unchanged, and one row for each comment;
-- the key semantics: a message whose id the store holds changes nothing; a question and its answer settle
-  the same way in either order of arrival; of two answers the earlier one stands, by time and then id;
-  `pending` succeeds for one caller only;
+  above and the message's JSON unchanged, and one row for each comment under its message's id;
+- the key semantics: a message whose id the store holds changes nothing, and so does a comment whose message
+  id it holds; a question and its answer settle the same way in either order of arrival; of two answers the
+  earlier one stands, by time and then id; a question is assigned to whoever its latest comment with a
+  `refer_to` names, in every order in which the comments and the question arrive; `pending` succeeds for one
+  caller only;
 - the four state values, null for a message that is no question, and `resume` removed from a question's
   message when the wait is over;
 - one change sequence for both kinds of change, **in the order in which the changes become visible** to a
@@ -347,13 +406,15 @@ An installation that keeps its inbox elsewhere implements the operations above w
 - the list's order and its search: `sent_at` and then `id`, and the text search over the four fields in any
   letter case;
 - the indexes that the reads use: the sequence of each table, a question's state with its time, a
-  correlation id with its time, a question id, the time with the id, and a comment's question with its time;
-- the version, in `inbox_schema.version`.
+  correlation id with its time, a question id, the time with the id, a comment's question with its time, and
+  a comment's message id, once;
+- the version, in `inbox_schema.version`: 2.
 
 The pure half of the contract - the row a message is written as, how the states move step by step, the page
-and the replay - is pinned by the packs' shared vector file, `inbox-dashboard-vectors.json`, 498 cases, byte
+and the replay - is pinned by the packs' shared vector file, `inbox-dashboard-vectors.json`, 536 cases, byte
 for byte the same in the two packs. Its state cases are the ones to run a new store against: each is a
-sequence of writes with the changes and the rows it must leave.
+sequence of writes - a message, a claim, a sweep, a comment - with the changes, the rows and the comments it
+must leave.
 
 ## Configuration (the dashboard, both packs)
 
@@ -381,8 +442,13 @@ application by name.
   behaviour as built; whether the intake should wait for its store instead is not ruled.
 - **A row is told as it stands when it is read.** A state that lasts less than a poll - `pending`, when the
   answer message follows at once - may never be seen by an instance that did not write it.
+- **A comment may be in the inbox although its call said 503.** The dashboard publishes a comment and keeps
+  it then. When the store fails after the broker took the comment, the call answers 503 and the comment is kept
+  when it arrives from the topic ([Inbox Dashboard API](inbox-dashboard-api.md#comments-and-follow-up)).
 - **Not run yet:** TLS to the database, and a database other than PostgreSQL. The dashboard ran beside both
-  engines in the protocol's live drive of 2026-12-25 (`docs/test-reports/ask-person-protocol-live-drive.md`).
+  engines in the protocol's live drive of 2026-12-25 (`docs/test-reports/ask-person-protocol-live-drive.md`),
+  on schema version 1. On version 2 each pack's dashboard ran beside the Java engine and its Simple inbox,
+  the two gateways exchanging comments; the record is the build notes of the design record, section 24.
 
 ## See also
 
