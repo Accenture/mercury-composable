@@ -36,7 +36,8 @@ import java.util.TreeMap;
  * agent who screen it.
  * <p>
  * The fourth line of a question's file carries its state. An answer and an expiry change that line and nothing
- * below it, so what a person or an agent added to the file stays.
+ * below it, so what a person or an agent added to the file stays. The comments below the file's last heading are
+ * {@link InboxComment}'s.
  */
 final class InboxPage {
     /** The gateway's name in {@code answered_by.via}. */
@@ -53,8 +54,9 @@ final class InboxPage {
     private static final String FENCE = "```";
     private static final String ITEM_FACTS = "Facts of this item:";
     private static final String YOUR_TEXT = "YOUR-TEXT";
-    private static final String COMMENT_HINT = "Add a comment as a line of its own: `- YYYY-MM-DD HH:MM name: text`. "
-            + "Begin the text with `@ai` or `@human` to hand the question over.";
+    private static final String COMMENT_HINT = "Add a comment as a line of its own: `- YYYY-MM-DD HH:MM name: text`; "
+            + "an agent signs as `name (ai)`. Begin the text with `@ai` or `@human` to hand the question over. "
+            + "The inbox sends a comment to the other gateways.";
     private static final int ID_LENGTH = 32;
     private static final int HEADER_LINES = 4;
     private static final int GRAPH_MOST = 80;
@@ -168,7 +170,7 @@ final class InboxPage {
         } else {
             severalItems(lines, items, resume);
         }
-        lines.add("## Comments");
+        lines.add(InboxComment.HEADING);
         lines.add("");
         lines.add(COMMENT_HINT);
         return String.join("\n", lines) + "\n";

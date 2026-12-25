@@ -25,19 +25,24 @@ import java.util.Map;
  * What a consumer of the two topics does with a message (RFC-0022 section 9.1): it accepts a message of a type it
  * knows, ignores a field it does not know and a message whose type it does not know, and refuses another major
  * version. A gateway written in Java - the Simple inbox is one - calls it before it reads a message.
+ * <p>
+ * The engine publishes a question, an answer and a notification. A comment is a gateway's message (section 9.7):
+ * the engine neither publishes nor reads one, and a gateway finds here what a comment needs.
  */
 public final class MessageCheck {
     public static final String SPEC = "ask-person/1";
     public static final String QUESTION = "question";
     public static final String ANSWER = "answer";
     public static final String NOTIFICATION = "notification";
+    public static final String COMMENT = "comment";
     private static final String SPEC_FIELD = "spec";
     private static final String TYPE_FIELD = "type";
     private static final List<String> COMMON = List.of("id", "time", "graph_id", "correlation_id");
     private static final Map<String, List<String>> NEEDS = Map.of(
             QUESTION, List.of("description", "summary", "items", "screening", "expires_at", "resume"),
             ANSWER, List.of("question_id", "answers", "answered_by"),
-            NOTIFICATION, List.of("summary"));
+            NOTIFICATION, List.of("summary"),
+            COMMENT, List.of("question_id", "text", "by"));
 
     private MessageCheck() { }
 

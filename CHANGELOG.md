@@ -247,6 +247,36 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    file holds its resume token, so whoever can read the folder can answer; the folder is given to the person
    and the agent who screen it.
 
+9. **A comment travels: the protocol's `comment` type, its contract and the Simple inbox's half - the first
+   change of the eighth step of ADR-0043's build.** A comment is the fourth message type of the format
+   `ask-person/1`. A gateway, not the engine, publishes it to the notify topic, so that a comment or a hand-over
+   that is written in one gateway shows in the others. It names its question, its `text`, who wrote it (`by`,
+   in the shape of an answer's `answered_by`) and optionally `refer_to`, the name of whoever is asked to follow
+   up. It answers nothing: it carries no token, the engine does not read it, and the graph stays suspended.
+   `ask-person-vectors.json` states what a consumer does with a comment - 109 cases - and the engine's
+   `MessageCheck` says what a comment needs; `ask.person`, `ask.answer` and `notify.person` are unchanged. In
+   the Simple inbox a person or an agent writes a comment as a line of its own under a file's comments heading,
+   `- YYYY-MM-DD HH:MM name: text`, and an agent signs as `name (ai)`; a text that begins with `@` and a name
+   asks that one to follow up, so `@ai` and `@human` hand the question over. The sweep reads the comments of
+   the open questions every 30 seconds and publishes the ones it has not published through
+   `simple.kafka.notification` to the topic of the new key `simple.inbox.comment.topic`, the notify topic by
+   default. A comment's id is computed from the question and the line, so the file is all that the gateway
+   needs: after a restart the same line is the same comment. A comment of another gateway becomes one line of
+   its question's file, `- YYYY-MM-DD HH:MM [gateway] name (kind): text`, and a line whose name begins with a
+   bracket is never published. The maintainer confirmed the event flow and agreed the two points that no
+   ruling covered - where a comment goes, and that the sweep publishes - which the design spec records as R20.
+   `simple-inbox-vectors.json` holds 55 cases, 22 of them new, and the Rust port's twin holds it byte for byte;
+   each engine's gateway passed them on its first run, and six planted drifts failed the same cases in both.
+   Run on a local broker with the Playground example, each engine's gateway in turn: a hand-over written
+   into a file was on the notify topic at the next sweep, a comment of another gateway sent twice became one
+   line, nothing was published twice, a comment written just before the reply was published after the answer,
+   and the log held neither a token nor a comment's text. The guide, the configuration reference and the
+   module's README state it. **Not built in this change:** the Inbox dashboard's half in the two language
+   packs. **Upgrade note:** none for a released version - the protocol is not released.
+   READ: the hint under a file's comments heading has changed; a sweep now reads the file of every open
+   question; the Simple inbox publishes to the notify topic, so its Kafka principal needs the right to write
+   there.
+
 ### Changed
 
 1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired

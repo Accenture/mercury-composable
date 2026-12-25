@@ -82,7 +82,9 @@ See the module's own `README.md` and the guide
 A gateway of the ask-a-person protocol (ADR-0043) that keeps no store: an application on `system/minimalist-kafka` that
 reads the question topic and the notify topic and writes a folder of Markdown files. A question becomes a file
 with one `curl` command for each way to answer it, the answer message marks that file, and a notification
-becomes a file of its own. It is the inbox that an auto-pilot AI agent and a person screen together, and the
+becomes a file of its own. A comment that a person or an agent writes into a file is published for the other
+gateways, and a comment of another gateway becomes a line of the file. It is the inbox that an auto-pilot AI
+agent and a person screen together, and the
 sample to start from for a gateway of your own. Unlike the libraries of this folder it is run, not added as a
 dependency: `java -jar extensions/simple-inbox/target/simple-inbox-<version>.jar`. The engine side of the
 protocol is the `ask-person` module.

@@ -564,16 +564,19 @@ notify = [
 # --- what a consumer does with a message ------------------------------------------------------
 
 A_MESSAGE = answer_message(Q1, "answer", A1, JANE)
+# a comment is a gateway's message: its time is the gateway's own, and it names no node
+C1 = {"spec": SPEC, "type": "comment", "id": "3d9c1b7e2a5f48c06e1d4b8a9f0c7e25", "time": "2026-12-22T07:41:00.000Z",
+      "graph_id": "contract-review", "correlation_id": "contract101", "question_id": QID,
+      "text": "@human the knowledge base holds no earlier decision on a liability limit", "by": PILOT,
+      "refer_to": "human"}
 consume = [
     {"name": "a question", "message": Q1, "expect": "accept"},
     {"name": "an answer", "message": A_MESSAGE, "expect": "accept"},
     {"name": "a notification", "message": N2, "expect": "accept"},
     {"name": "a field that the consumer does not know is ignored", "message": {**N1, "priority": "high"},
      "expect": "accept"},
-    {"name": "the reserved type of a later version is ignored",
-     "message": {"spec": SPEC, "type": "comment", "id": NID, "time": NOTE_TIME, "graph_id": "contract-review",
-                 "correlation_id": "contract101", "question_id": QID, "text": "@human no earlier decision",
-                 "by": PILOT}, "expect": "ignore"},
+    {"name": "a comment", "message": C1, "expect": "accept"},
+    {"name": "a comment that asks nobody to follow up", "message": without(C1, "refer_to"), "expect": "accept"},
     {"name": "a type that the consumer does not know is ignored", "message": {**N1, "type": "reminder"},
      "expect": "ignore"},
     {"name": "another major version is refused", "message": {**Q1, "spec": "ask-person/2"}, "expect": "refuse",
@@ -589,6 +592,12 @@ consume = [
      "reason": "an answer needs question_id"},
     {"name": "a notification without a summary", "message": without(N1, "summary"), "expect": "refuse",
      "reason": "a notification needs summary"},
+    {"name": "a comment that names no question", "message": without(C1, "question_id"), "expect": "refuse",
+     "reason": "a comment needs question_id"},
+    {"name": "a comment without a text", "message": without(C1, "text"), "expect": "refuse",
+     "reason": "a comment needs text"},
+    {"name": "a comment that does not say who wrote it", "message": without(C1, "by"), "expect": "refuse",
+     "reason": "a comment needs by"},
     {"name": "a message without an id", "message": without(N1, "id"), "expect": "refuse",
      "reason": "a notification needs id"},
 ]
@@ -596,7 +605,8 @@ consume = [
 vectors = {
     "spec": SPEC,
     "about": "The contract of RFC-0022 as cases: the resume token, the three functions of the engine's extension "
-             "and what a consumer does with a message. Each implementation runs every case that applies to it. "
+             "and what a consumer does with a message - a question, an answer, a notification or a gateway's "
+             "comment. Each implementation runs every case that applies to it. "
              "The signing texts are fixtures and sign nothing else.",
     "settings": SETTINGS,
     "token": token,

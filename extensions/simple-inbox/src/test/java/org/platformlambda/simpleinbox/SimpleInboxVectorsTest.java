@@ -43,7 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the shared vector file: each case is a run of messages, sweeps, restarts and a person's own changes in an
- * empty folder, and the folder must then hold the case's files byte for byte. The file is written by
+ * empty folder, and the folder must then hold the case's files byte for byte. A sweep also states the comments
+ * that it hands to its publisher, which publishes them unless the step says that it fails. The file is written by
  * {@code scripts/generate-simple-inbox-vectors.py}, an implementation of its own, and the Rust twin of this
  * gateway runs the same copy.
  */
@@ -69,7 +70,7 @@ class SimpleInboxVectorsTest {
         var vectors = vectors();
         assertEquals(InboxPage.VIA, vectors.get("via"));
         assertEquals(SimpleInbox.KEPT_MOST, ((Number) vectors.get("kept_most")).intValue());
-        assertTrue(((List<?>) vectors.get("cases")).size() >= 30, "the vector file holds its cases");
+        assertTrue(((List<?>) vectors.get("cases")).size() >= 55, "the vector file holds its cases");
     }
 
     @TestFactory
@@ -95,7 +96,7 @@ class SimpleInboxVectorsTest {
             if (step.containsKey(MESSAGE)) {
                 message(inbox, step, where);
             } else if (step.containsKey("sweep")) {
-                assertEquals(step.get("expired"), inbox.sweep(Instant.parse((String) step.get("at"))), where);
+                sweep(inbox, step, where);
             } else if (step.containsKey("restart")) {
                 inbox = new SimpleInbox(folder, zone);
             } else {
@@ -113,6 +114,18 @@ class SimpleInboxVectorsTest {
         var expected = new TreeMap<>((Map<String, String>) given.get("files"));
         assertEquals(expected.keySet(), held.keySet(), "the files of the folder");
         expected.forEach((name, text) -> assertEquals(text, held.get(name), name));
+    }
+
+    /** A sweep marks what has expired and hands over the comments; its publisher takes them, or fails. */
+    private static void sweep(SimpleInbox inbox, Map<String, Object> step, String where) throws IOException {
+        var swept = inbox.sweep(Instant.parse((String) step.get("at")));
+        assertEquals(step.get("expired"), swept.expired(), where);
+        assertEquals(step.get("comments"), swept.comments(), where);
+        if (!step.containsKey("publisher")) {
+            swept.comments().forEach(inbox::published);
+        } else {
+            assertEquals("fails", step.get("publisher"), where);
+        }
     }
 
     private static void message(SimpleInbox inbox, Map<String, Object> step, String where) throws IOException,

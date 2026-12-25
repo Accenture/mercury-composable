@@ -31,7 +31,9 @@ import java.util.Map;
 
 /**
  * The target of both topics in {@code kafka-flow-adapter.yaml}: a message of the question topic or of the notify
- * topic is handed to the {@link SimpleInbox}, which writes it into the folder.
+ * topic is handed to the {@link SimpleInbox}, which writes it into the folder. A comment of another gateway
+ * becomes a line of its question's file; a comment that this gateway published comes back here, as every
+ * message of the notify topic does, and changes nothing.
  * <p>
  * A {@code task://} target is invoked directly by the flow adapter with the decoded record as the body. A message
  * that the inbox refuses - another version of the format, a question that has no command - and a folder that
@@ -39,7 +41,7 @@ import java.util.Map;
  * dead-letter topic.
  * <p>
  * The log line names the type, the outcome and the file. It never holds the message: a question carries its
- * resume token, and its text and an answer's may be personal data (ADR-0040).
+ * resume token, and its text, an answer's and a comment's may be personal data (ADR-0040).
  */
 @PreLoad(route = InboxIntake.ROUTE, instances = 10)
 public class InboxIntake implements TypedLambdaFunction<Object, Map<String, Object>> {
