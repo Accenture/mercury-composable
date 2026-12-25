@@ -2042,6 +2042,22 @@ answers when the record is acknowledged. The default is the `minimalist-kafka` l
 application adds as a dependency of its own. An installation without Kafka names a function with the same
 contract.
 
+## Simple inbox (`simple-inbox` sample gateway) {#simple-inbox}
+
+The Simple inbox is a sample gateway of the ask-a-person protocol of RFC-0022, which is open: an application of
+the `extensions` folder that writes each question of the question topic as a Markdown file of `curl` commands
+and marks it when the answer arrives. Its topics, its consumer group and its dead-letter topic are in its
+`kafka-flow-adapter.yaml`. The module's `README.md` is its reference.
+
+### `simple.inbox.folder`
+
+| Type | Default |
+|------|---------|
+| `String` (path) | `/tmp/questions/inbox` |
+
+Where the files go. The folder is created when it is not there. A question's file holds its resume token, so
+whoever can read the folder can answer: give it to the person and the agent who screen it, and to nobody else.
+
 ---
 
 ## Serialization & Content Types

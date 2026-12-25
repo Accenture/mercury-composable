@@ -3,12 +3,13 @@ title: Ask a Person on a Topic (draft)
 summary: The draft guide of the ask-a-person protocol of RFC-0022, which is open - a graph publishes a question
   in one standard format to a Kafka topic with a signed resume link, gateways deliver it and send the reply to
   the graph's own endpoint, and the engine verifies the reply and publishes the answer. It covers what is built
-  so far - the engine's ask-person extension and the hold path a graph wires - and names what is not.
+  so far - the engine's ask-person extension, the hold path a graph wires and the Simple inbox, a sample
+  gateway that writes each question as a file of commands - and names what is not.
 layer: knowledge-graph
 audience: [developer, architect, ai-agent]
 keywords: [ask a person, human in the loop, question, answer, notification, ask.person, ask.answer, notify.person,
-  resume link, resume token, hold path, checkpoint, gate, screening, gateway, Kafka topic, x-iteration-index,
-  RFC-0022, ADR-0039]
+  resume link, resume token, hold path, checkpoint, gate, screening, gateway, Simple inbox, auto-pilot agent,
+  Kafka topic, x-iteration-index, RFC-0022, ADR-0039]
 related:
   - guides/ask-a-person.md
   - guides/inbox-dashboard-api.md
@@ -35,11 +36,13 @@ related:
 > - **Where** — **RFC-0022 is open** (the [RFC register](../arch-decisions/RFC.md); the design record is
 >   `draft-design-specs/ask-a-person-protocol.md`). Built so far: the engine's `extensions/ask-person` and three
 >   reference graphs in `examples/minigraph-playground`, with their twins in the Rust port; the language packs'
->   Kafka extension; and the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
->   the [Inbox Dashboard API](inbox-dashboard-api.md) and the [Inbox Store Contract](inbox-store-contract.md).
->   **Not built yet:** the Inbox page and the Simple inbox, and no gateway is released or has been run beside an
->   engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and this
->   page is a draft that follows the build.
+>   Kafka extension; the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
+>   the [Inbox Dashboard API](inbox-dashboard-api.md) and the [Inbox Store Contract](inbox-store-contract.md);
+>   and the second gateway, the [Simple inbox](#simple-inbox), a sample gateway among the extensions of both
+>   engines.
+>   **Not built yet:** the Inbox page. No gateway is released, and the Inbox dashboard has not been run beside
+>   an engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and
+>   this page is a draft that follows the build.
 
 ## The flow
 
@@ -285,24 +288,116 @@ question was asked.
   reference graphs end the run with the error and report it.
 - **The signing text stays out of the files.** `ask.token.key=${ASK_TOKEN_KEY}` reads it from the environment.
 
+## The Simple inbox {#simple-inbox}
+
+`extensions/simple-inbox` is a sample gateway that keeps no store: an application on the
+[Minimalist Kafka library](minimalist-kafka.md) whose flow adapter binds both topics, under its own consumer
+group, to one function that writes Markdown files into a folder. It is a working gateway - the inbox that an
+auto-pilot AI agent and a person screen together - and the sample to start from for a gateway of your own. The
+Rust port ships the same gateway, and the two write the same file for the same message.
+
+- **A question becomes a file,** named by the message's local time and the graph:
+  `20261222-083020-001-contract-review.md`. It holds the summary, the description and the details, the facts of
+  the question and of each item, and one `curl` command for each way to answer it - yes and no, each option, a
+  text to fill in. A question of several items has one command with a placeholder for each, since one reply
+  answers them all.
+- **An answer marks the file.** The file's fourth line carries the state - `open`, `answered` or `expired`. The
+  answer message changes it and adds who answered and when, whichever gateway collected the answer. Nothing else
+  in the file is touched, so a comment stays.
+- **A notification becomes a file of its own,** and a question whose expiry has passed is marked expired.
+- **The application never deletes a file,** and the folder is not a record: an installation that wants one runs
+  the Inbox dashboard.
+
+The file of the question that `contract-review` asks, with its token cut short:
+
+````markdown
+# Clause 14 of contract C-2041 differs from the template
+
+- Question `42d2265d94d343838854367296e7e2ea` of graph `contract-review`, case `contract101`
+- Screening: `both` - Expires: 2026-12-26 17:40:11 -08:00 - State: open
+
+Contract review: a clause needs the owner's decision
+
+The liability is limited to the contract value.
+
+## Facts
+
+```json
+{
+  "clause": 14,
+  "contract": "C-2041"
+}
+```
+
+## Which wording applies?
+
+Item `wording`: answer with the value of one option.
+
+- `template` - Keep the template
+- `supplier` - Accept the supplier's wording
+
+## What should the supplier be told?
+
+Item `note`: answer with a text.
+
+## Reply
+
+One reply answers every item. Replace each placeholder, then run the command:
+
+```bash
+curl -s -X POST 'http://127.0.0.1:8085/api/graph/contract-review' -H 'content-type: application/json' \
+  -H 'X-Correlation-Id: contract101' \
+  -H 'X-Resume-Token: v1.eyJjIjoi...' \
+  -d '{"answers":[{"id":"wording","value":"OPTION-VALUE"},{"id":"note","value":"YOUR-TEXT"}],"answered_by":{"kind":"human","id":"YOUR-ID","via":"simple-inbox"}}'
+```
+
+## Comments
+
+Add a comment as a line of its own: `- YYYY-MM-DD HH:MM name: text`. Begin the text with `@ai` or `@human` to hand the question over.
+````
+
+> **The file holds the resume token,** since its commands send the reply: whoever can read the folder can answer.
+> Give the folder to the person and the agent who screen it, and to nobody else. The application's log never
+> holds a message. The Inbox dashboard is the gateway that keeps the token to itself and signs people in.
+
+**An agent and a person screen it together.** The framework ships no agent. Any agent that reads a folder,
+queries its knowledge base and runs a command can take the role of the protocol's auto-pilot, and the Simple inbox
+is its interface. Its rules:
+
+- It picks up a question only when the `screening` is `ai` or `both`.
+- It answers with `kind` set to `ai` and its own name as the `id`.
+- When its knowledge base does not hold the answer, it does not guess. It adds a comment to the file that says
+  what is missing and begins with `@human`, which hands the question to a person.
+- A person hands a question to the agent with a comment that begins with `@ai`. For a question screened `human`
+  the agent adds what it finds as a comment, and the person answers.
+
+A comment is a line of its own under the file's `## Comments` heading. It stays in its file: the protocol's
+`comment` type, by which a comment reaches the other gateways, is a later step of the build. The module's
+`README.md` holds the file's layout, what the application does with each message, its one configuration key
+([`simple.inbox.folder`](configuration-reference.md#simple-inbox)) and its limits.
+
 ## Running the reference graphs
 
-No gateway is released yet, and the Inbox dashboard has not been run beside an engine, so a run is driven by
-hand: read the question from the topic with any Kafka client, and send the reply with `curl`. It needs a
-broker and Redis; the helpers of this repository serve both.
+The Simple inbox is the gateway to run them with. A run needs a broker and Redis; the helpers of this
+repository serve both.
 
 ```bash
 java -jar helpers/redis-standalone/target/redis-standalone-<version>.jar            # 127.0.0.1:6379
 java -jar helpers/kafka-standalone/target/kafka-standalone-<version>-exec.jar       # 127.0.0.1:9092
 export ASK_TOKEN_KEY='a long random text'
 java -Dkafka.producer.enabled=true -jar examples/minigraph-playground/target/minigraph-playground-<version>.jar
+java -jar extensions/simple-inbox/target/simple-inbox-<version>.jar                  # /tmp/questions/inbox
 curl -s -X POST http://127.0.0.1:8085/api/graph/contract-review -H 'content-type: application/json' \
   -H 'x-correlation-id: contract101' \
   -d '{"contract": "C-2041", "clause": 14, "supplier_wording": "The liability is limited to the contract value."}'
 ```
 
-The reply is `{"type": "waiting", "question_id": ..., "expires_at": ...}`, and the question is on the topic
-`ask-person`. The Playground's producer is off by default, so that the application starts without a broker;
+The reply is `{"type": "waiting", "question_id": ..., "expires_at": ...}`, the question is on the topic
+`ask-person`, and the Simple inbox has written its file into `/tmp/questions/inbox`. The file's command, with
+its placeholders replaced, sends the reply: the graph answers with its decision, the file's state line turns
+to `answered`, and the graph's notification is a second file. The same command again is answered 409. Without
+the Simple inbox, read the question from the topic with any Kafka client and send its `resume` request with
+`curl`. The Playground's producer is off by default, so that the application starts without a broker;
 without `-Dkafka.producer.enabled=true` the request is answered 503, "the question could not be published". In
 the test scope `MockAskPublisher` is bound to `ask.publish.route`, so `ContractReviewTest`,
 `OrderAssistantNextTest` and `PlanAssistantNextTest` run the three graphs without a broker.

@@ -16,8 +16,8 @@ are used as they are. ADR-0035 stands for this paper; its working store is the s
 alone, without the Redis working store; and the Playground UI built from modules, with the Inbox dashboard UI as one
 of them. This paper defines the Inbox dashboard's backend and its API, which is the seam the UI stands on.
 **Repo scope:** the engines (Java first, Rust in lockstep) - an elective extension `ask-person` with three functions,
-one header in the graph context of `graph.task`, the Playground's reference graphs, an example application
-`simple-inbox`, the guide. The language packs (Python first, Node.js in lockstep) - an extension `minimalist-kafka`
+one header in the graph context of `graph.task`, the Playground's reference graphs, a sample gateway
+`simple-inbox` among the extensions (R19), the guide. The language packs (Python first, Node.js in lockstep) - an extension `minimalist-kafka`
 and the Inbox dashboard's backend, `inbox-dashboard`. Retired once this design is proven by its live drives (R16):
 the packs' `ask-person`, `agent-question` and `agent-question-ui`.
 
@@ -637,28 +637,35 @@ with its Q2).
 
 ## 13. The Simple inbox
 
-An example application in Java and in Rust, `examples/simple-inbox`, on `minimalist-kafka`. It shows how the resume
-works, and it is the inbox of an AI agent that reads files. Its flow adapter binds both topics, under its own group,
-to a function that writes Markdown.
+A sample gateway in Java and in Rust, the module `extensions/simple-inbox`: an application on `minimalist-kafka`
+(R19). It is the inbox that an auto-pilot AI agent and a person screen together (section 14) - a working gateway,
+and the sample from which a field writes a gateway of its own - and it shows how the resume works. Its flow
+adapter binds both topics, under its own group, to a function that writes Markdown.
 
 - **A question becomes a file** in `simple.inbox.folder` (`/tmp/questions/inbox`), named
-  `{date_time}-{graph_id}.md`, where the date and time are local with milliseconds:
-  `20261222-073020-001-contract-review.md`. A name that exists gets a counter.
+  `{date_time}-{graph_id}.md`, where the date and time are the message's `time`, local and with milliseconds:
+  `20261222-083020-001-contract-review.md`. Of the graph's id only letters, digits, the hyphen and the underscore
+  are kept. A name that exists gets a counter.
 - **The file holds** the summary, the facts of the question, each item with one `curl` command for each way to answer
   it - yes and no, each option, a text to fill in - and a section for comments. A question of several items holds one
-  command with a placeholder for each item, since one reply answers them all.
+  command with a placeholder for each item, since one reply answers them all. Every word of a command is quoted
+  for the shell.
 - **A person or an agent** copies a command, changes the payload if needed and runs it in a terminal. The file may be
   deleted or archived afterwards.
 - **An answer message** marks the question's file as answered, with who answered and when, so that nobody answers it
-  again. **A notification** becomes a file of its own. The application never deletes a file.
+  again: the state in the file's fourth line and one line below it, and nothing else of the file. **A
+  notification** becomes a file of its own, whose name ends in `-notification`. **An expiry** is marked by a sweep
+  every 30 seconds. The application never deletes a file.
+- **What it remembers** lasts until it stops: where each message's file is, read from the folder when it starts,
+  and up to 1,000 answers that arrived before their questions (9.6). The folder is not a record (section 22).
 
 ````markdown
 # Clause 14 differs from the template
 
 - Question `7f3a9c2e5b1d4f60a8c3e7d2b9f41a06` of graph `contract-review`, case `contract101`
-- Screening: `both` - Expires: 2026-12-24 08:30:20 - State: open
+- Screening: `both` - Expires: 2026-12-24 08:30:20 +01:00 - State: open
 
-Contract review: a clause needs the owner's decision.
+Contract review: a clause needs the owner's decision
 
 ## Which wording applies?
 
@@ -666,7 +673,8 @@ Keep the template:
 
 ```bash
 curl -s -X POST 'https://graphs.example.com/api/graph/contract-review' -H 'content-type: application/json' \
-  -H 'X-Correlation-Id: contract101' -H 'X-Resume-Token: v1.eyJjIjoi...' \
+  -H 'X-Correlation-Id: contract101' \
+  -H 'X-Resume-Token: v1.eyJjIjoi...' \
   -d '{"answers":[{"id":"a1","value":"1"}],"answered_by":{"kind":"human","id":"YOUR-ID","via":"simple-inbox"}}'
 ```
 
@@ -716,8 +724,9 @@ there. This paper builds none of them; the message format and the reply are ever
   The guide's advice stands: protect the graph's endpoint with `rest.yaml` `authentication` and use ids that cannot
   be guessed.
 - **The token is not written to a log.** The engine's refusals name the reason; a gateway that logs a message leaves
-  the `resume` object out. The Simple inbox writes the token into a file on purpose: it is an example for a
-  developer's machine, and the guide says so.
+  the `resume` object out. The Simple inbox writes the token into a file on purpose: the file is the place where
+  the answer is sent from (section 10), so whoever can read the folder can answer, and the folder is given to the
+  person and the agent who screen it. The guide says so.
 - **Rotation and expiry.** A new `ask.token.key` with the old one as `ask.token.previous-key` keeps the open
   questions answerable. An expired token is refused without a look at the store.
 
@@ -787,6 +796,16 @@ client".
 
 - **R18.** The Node.js pack's Kafka client is written in JavaScript. R10 stands for the Python pack.
 
+### The build of step 6, 2026-12-25
+
+The Simple inbox was being built as an example application, as section 13 said. The maintainer: "let's
+reposition the simple-inbox as a sample gateway and relocate it in the extension folder. It is because the
+simple-inbox is a fully functional utility that is useful for integration with an "auto-pilot" AI agent that
+collaborates with a user to screen the inbox and answer the questions."
+
+- **R19.** The Simple inbox is a sample gateway and a module of the extensions folder, `extensions/simple-inbox`,
+  in both engines.
+
 ## 19. Defaults set without a ruling
 
 - The function names `ask.person`, `ask.answer` and `notify.person`, and the extension's name.
@@ -805,6 +824,11 @@ client".
   as for a subgraph iteration.
 - Round 2: the fields of a comment in 9.7, and a later schema version for the comments of other gateways.
 - Round 2: the dashboard's API on a published page of its own (12.3).
+- Step 6, the Simple inbox: a file's name from the message's `time`, and `-notification` at the end of a
+  notification's; the times of a file with their offset; one header on each line of a command; the placeholders
+  `YOUR-ID`, `YOUR-TEXT`, `OPTION-VALUE` and `TRUE-OR-FALSE`; the hint under the comments heading; the first answer
+  to arrive stands; at most 1,000 answers kept; a sweep every 30 seconds; what the inbox refuses (section 24);
+  and, with its place among the extensions, the package `org.platformlambda.simpleinbox` and a jar that runs.
 
 ## 20. The questions of round 1, and their answers
 
@@ -893,7 +917,7 @@ Answered by the maintainer on 2026-12-23. The rulings are R9 to R16 of section 1
    Python pack and on a client written in JavaScript in the Node.js pack (R18), with its vector file.
 5. **The Inbox dashboard's backend,** Python then Node.js, with the schema, the published store contract and the
    published page of its API.
-6. **The Simple inbox,** Java and Rust.
+6. **The Simple inbox,** Java and Rust, a sample gateway among the extensions (R19).
 7. **The live drive,** controls first, on both engines and both packs with a broker and the two gateways running
    together: a question answered through each, two replies to one question, an expired token, a refused reply, a
    gateway that is down and catches up, an auto-pilot hand-over, and an ask node under `for_each` and in a subgraph
@@ -1098,3 +1122,68 @@ as two pages, [Inbox Store Contract](../docs/guides/inbox-store-contract.md) and
   and apply to every failure alike. The alternative is an intake that waits for its store.
 - **Not run in either pack:** the `oauth2` mode against an identity provider, TLS to the database, a call that an
   engine relays, and the dashboard beside a running engine, which is the live drive of step 7.
+
+### Step 6, the Simple inbox (2026-12-25)
+
+`extensions/simple-inbox` in both engines, an application on each engine's `minimalist-kafka`: both topics go to
+the function `simple.inbox.intake` under the group `simple-inbox`, and a timer sends `simple.inbox.sweep` an event
+every 30 seconds.
+
+- **A sample gateway among the extensions (R19).** It was first built as `examples/simple-inbox`, as section 13
+  said, and moved on the maintainer's word while it was built. As a module of the extensions folder it states its
+  own license and identity and carries the license text, which the repository's guard checks for every module
+  there, and its package is the framework's. It stays an application with a jar that runs: a gateway is an
+  application (section 10), and nothing takes it as a dependency.
+
+- **A vector file states what the folder holds.** `simple-inbox-vectors.json`, 33 cases of 128 steps, is written
+  by `scripts/generate-simple-inbox-vectors.py`, an implementation of its own, and is byte for byte the same in
+  both repositories. A case is a run in an empty folder - messages at a time of the clock, sweeps, restarts of the
+  application, and what a person does to a file by hand - and the files that the folder then holds. The Java
+  module passed the 31 cases of the file as first written on its first run, and so did the Rust port; four
+  planted drifts - a character of a file, an outcome, a refusal's reason, a sweep's list - each failed their
+  case in both.
+- **What the Rust port settled.** Its build found three points where the script, the Java module and the port
+  could differ, and two cases were added, which failed in both engines until each took the rule. A text is
+  blank when it holds nothing but the 24 characters of white space that the Inbox dashboard takes off a text,
+  not by either language's own rule. A details text is shown when something is left of it as a paragraph. The
+  keys of a facts block and the headers of a command are in the order of their UTF-16 code units, which is
+  Java's order of strings.
+- **The file as built.** The name is the message's `time`, local and to the millisecond, so the sample of section
+  13 is `20261222-083020-001` at one hour east of UTC, not `073020`. Every time in a file carries its offset: a
+  time without one cannot be read back, and a sweep after a restart reads the expiry from the file. The
+  description is written as the message gives it. A command has one header on each line, the headers in the order
+  of their names. The facts of a question and of an item are a JSON block with its keys sorted.
+- **The first four lines are the application's.** The fourth carries the state. An answer and an expiry replace
+  that line - an answer adds one below it - and nothing else, so a comment stays. A file whose state line a person
+  changed is left alone, and so is a file that the application did not write.
+- **A message cannot write a command that runs something else.** Every word of a command is quoted for a POSIX
+  shell, a text that must fit on one line is put on one, and a resume link whose URL or headers hold a control
+  character is refused. Only letters, digits, the hyphen and the underscore of a graph's id reach a file name.
+- **What it refuses** is what the Inbox dashboard refuses, with the dashboard's reader of a time, so the two
+  gateways dead-letter the same messages; and an item without a prompt, of a kind that has no command, or a
+  choice without options, in the engine's own words. A refusal is status 400, which the flow adapter retries and
+  then writes to the dead-letter topic `simple-inbox-dlq`.
+- **Order and repetition (9.6).** A message whose file exists changes nothing. An answer without a file is kept
+  in memory, 1,000 at most, and its question is written as answered. Of two answers the first to arrive stands;
+  the dashboard keeps the earlier by time, so the two can name different people for a question that was answered
+  twice, which the engine does not accept.
+- **Decided without a ruling:** the points that section 19 lists for this step.
+- **Declared in the module's README:** the folder is not a record; what the application remembers lasts until
+  it stops, so a question whose answer was kept before a restart is written as open; one instance for a folder;
+  a file is replaced whole when its state changes, so an editor that holds it open may write its own copy back;
+  a file saved with other line ends is not recognised; a comment stays in its file until step 8.
+- **The run of the Java module,** on one broker with the Java engine's Playground example: `contract-review`
+  asked and the file was there; the file's own command, its placeholders replaced, was answered 200 with the
+  decision; the answer message marked the file and the notification became a second file; the same command again
+  was answered 409; neither application's log held the token. The gateway was stopped, a question was asked, and
+  after its start the file was written. An open file with an expiry in the past, put into the folder by hand,
+  was marked by the timer. A message of another version and a record that is no JSON were each tried four times
+  and written to the dead-letter topic with the adapter's `dlq.error`.
+- **The Rust twin** is the crate `simple-inbox`, an application that is not published, as the port's API
+  playground is not; it links no crate that the workspace did not have. Run beside the Java engine's Playground
+  example, it did what the Java module did, the restart and the dead letters included. Its first question and
+  its first answer reached it about three seconds after they were published, and a tenth of that after its
+  restart; the cause was not looked into in this step. The maintainer, 2026-12-25: "let's investigate
+  during the live drive after code complete", which is step 7.
+- **Not run:** the Inbox dashboard beside it and a reply through each gateway, which is step 7; an agent that
+  screens; a broker with TLS or SASL.

@@ -64,6 +64,7 @@
         <module>extensions/agent-loop</module>
         <module>extensions/ask-person</module>
         <module>extensions/log-masking</module>
+        <module>extensions/simple-inbox</module>
 
         <!-- Core cloud libraries -->
         <module>connectors/core/cloud-connector</module>
