@@ -1183,7 +1183,28 @@ every 30 seconds.
   playground is not; it links no crate that the workspace did not have. Run beside the Java engine's Playground
   example, it did what the Java module did, the restart and the dead letters included. Its first question and
   its first answer reached it about three seconds after they were published, and a tenth of that after its
-  restart; the cause was not looked into in this step. The maintainer, 2026-12-25: "let's investigate
-  during the live drive after code complete", which is step 7.
+  restart; the next note has the cause.
+- **The first delivery, measured (2026-12-25).** The maintainer first left the three seconds for the live drive
+  ("let's investigate during the live drive after code complete") and then named the experiment: "creating a
+  new topic first. Then have a consumer subscribes to the topic. When a producer publishes the first message.
+  Check the time between message publication and reception." It was run on a local broker after the step was
+  merged. With the topic created first, a plain librdkafka client, with no code of an engine, received the
+  first message 14 ms after its publication and the later ones after about 10 ms, and the Rust gateway wrote
+  its first question after 23 ms and the later ones after about 11 ms. With the topic absent at the
+  subscription, which was the condition of the step's run, the plain client received the first message after
+  1.2, 4.5 and 2.8 seconds in three runs and the Rust gateway after 1.1 seconds; every message after the
+  assignment took about 10 ms. **The cause is the consumer group protocol and not the gateway:** a member that
+  subscribed before its topic existed is given the topic's partition at its next heartbeat, and the heartbeats
+  are five seconds apart. In the step's run the broker's log has the creation of each topic at the
+  Playground's first publish and the group's new assignment 3.05 and 3.13 seconds later. Under the classic
+  protocol the Rust gateway wrote its first question 4.0 seconds after its publication, in one run: its client
+  found the new topic within a second and joined the group, and the broker holds the first rebalance of a new
+  group for three seconds. The Java gateway did not show it, because the Java client's consumer has a broker
+  that creates topics create a subscribed topic at the subscription (`allow.auto.create.topics`, on by default
+  in the Java client and off in librdkafka): its topics existed before the first question, and started with
+  its topics absent it wrote its first question after 44 ms. Nothing is changed in an engine. The maintainer:
+  "Generally in the field installations, Kafka topics are created administively ahead of application startup."
+  The Rust gateway's README says that the topics are created before the gateway starts, and the live drive
+  creates its topics first.
 - **Not run:** the Inbox dashboard beside it and a reply through each gateway, which is step 7; an agent that
   screens; a broker with TLS or SASL.
