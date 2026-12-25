@@ -1619,6 +1619,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1987,6 +1991,62 @@
     
   
     Ask a Person on a Topic (draft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/inbox-dashboard-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inbox Dashboard API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/inbox-store-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inbox Store Contract
   
 
     
@@ -3214,7 +3274,8 @@ language packs should have no knowledge of suspend/resume"; a Kafka topic decoup
 a question; and one standardized message format lets the field write a gateway for a chat, mail or a ticketing
 system. This entry is his design note and architecture diagram of that day as the study of the same sitting read them
 against the code of both engines and both packs, with his rulings on the eight points the study raised. The design
-record is <code>draft-design-specs/ask-a-person-protocol.md</code>, round 2. Nothing is built.</p>
+record is <code>draft-design-specs/ask-a-person-protocol.md</code>, round 2. The build is under way, and its state is the last
+paragraph of this entry.</p>
 <p><strong>The engine asks and accepts the answer.</strong> An elective extension, <code>ask-person</code> (Java first, the Rust crate in
 lockstep), holds three functions that a graph reaches with <code>graph.task</code>. <code>ask.person</code> builds the question, issues a
 signed, expiring, stateless token, and publishes one question message with the resume link to a topic - <code>ask-person</code>
@@ -3288,6 +3349,16 @@ package of that family is unpacked by an installer whose archive library has fin
 with no fixed version that the installer works with: "find an alternative for tar", and, with the alternatives
 measured, "Pure JavaScript client". The contract of the packs' extension and the vector file that the two packs
 share are unchanged.</p>
+<p><strong>The build, to 2026-12-25 (the spec's sections 23 and 24).</strong> Five of the nine steps of the build plan are built,
+nothing of them is released, and the proposal stays Open until its live drive, the seventh step. The contract's
+vector file and the extension <code>ask-person</code> are in both engines, with <code>x-iteration-index</code> in the graph context of
+<code>graph.task</code> and three reference graphs in each engine's Playground example, beside the shipped ones. The packs'
+<code>minimalist-kafka</code> extension and the backend of the Inbox dashboard are on the <code>main</code> of both language packs, each
+from one vector file that the two packs share. The dashboard's two contracts are published, the
+<a href="../../guides/inbox-store-contract/">Inbox Store Contract</a> and the
+<a href="../../guides/inbox-dashboard-api/">Inbox Dashboard API</a>, and the draft guide is
+<a href="../../guides/ask-a-person-protocol/">Ask a Person on a Topic</a>. Not built: the Simple inbox, the Inbox page of
+RFC-0024, the live drive, the <code>comment</code> type and the retirement of ADR-0039's extensions.</p>
 <p><strong>Resolution.</strong></p>
 <hr />
 <h2 id="rfc-0021-hot-deployment-without-a-shared-volume-graph-sets-held-in-redis-and-announced-over-redis-pubsub-each-pods-folder-ephemeral">RFC-0021 — Hot deployment without a shared volume: graph sets held in Redis and announced over Redis pub/sub, each pod's folder ephemeral<a class="headerlink" href="#rfc-0021-hot-deployment-without-a-shared-volume-graph-sets-held-in-redis-and-announced-over-redis-pubsub-each-pods-folder-ephemeral" title="Permanent link">&para;</a></h2>

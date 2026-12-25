@@ -16,7 +16,7 @@
         <link rel="prev" href="../ask-a-person/">
       
       
-        <link rel="next" href="../minimalist-kafka/">
+        <link rel="next" href="../inbox-dashboard-api/">
       
       
         
@@ -1621,6 +1621,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2113,6 +2117,62 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inbox-dashboard-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inbox Dashboard API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inbox-store-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inbox Store Contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3080,9 +3140,12 @@
   gateway; possession of the token is the authority to answer; one suspension holds one question.</li>
 <li><strong>Where</strong> — <strong>RFC-0022 is open</strong> (the <a href="../../arch-decisions/RFC/">RFC register</a>; the design record is
   <code>draft-design-specs/ask-a-person-protocol.md</code>). Built so far: the engine's <code>extensions/ask-person</code> and three
-  reference graphs in <code>examples/minigraph-playground</code>. <strong>Not built yet:</strong> the Rust twin, the language packs'
-  Kafka extension and the gateways, so nothing shipped reads the topics. The proposal is decided after its live
-  drive; until then the released path is ADR-0039's, and this page is a draft that follows the build.</li>
+  reference graphs in <code>examples/minigraph-playground</code>, with their twins in the Rust port; the language packs'
+  Kafka extension; and the backend of the first gateway, the Inbox dashboard, in both packs - its contracts are
+  the <a href="../inbox-dashboard-api/">Inbox Dashboard API</a> and the <a href="../inbox-store-contract/">Inbox Store Contract</a>.
+  <strong>Not built yet:</strong> the Inbox page and the Simple inbox, and no gateway is released or has been run beside an
+  engine. The proposal is decided after its live drive; until then the released path is ADR-0039's, and this
+  page is a draft that follows the build.</li>
 </ul>
 </blockquote>
 <h2 id="the-flow">The flow<a class="headerlink" href="#the-flow" title="Permanent link">&para;</a></h2>
@@ -3313,8 +3376,9 @@ question was asked.</p>
 <li><strong>The signing text stays out of the files.</strong> <code>ask.token.key=${ASK_TOKEN_KEY}</code> reads it from the environment.</li>
 </ul>
 <h2 id="running-the-reference-graphs">Running the reference graphs<a class="headerlink" href="#running-the-reference-graphs" title="Permanent link">&para;</a></h2>
-<p>There is no gateway yet, so a run is driven by hand: read the question from the topic with any Kafka client,
-and send the reply with <code>curl</code>. It needs a broker and Redis; the helpers of this repository serve both.</p>
+<p>No gateway is released yet, and the Inbox dashboard has not been run beside an engine, so a run is driven by
+hand: read the question from the topic with any Kafka client, and send the reply with <code>curl</code>. It needs a
+broker and Redis; the helpers of this repository serve both.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/redis-standalone/target/redis-standalone-&lt;version&gt;.jar<span class="w">            </span><span class="c1"># 127.0.0.1:6379</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>java<span class="w"> </span>-jar<span class="w"> </span>helpers/kafka-standalone/target/kafka-standalone-&lt;version&gt;-exec.jar<span class="w">       </span><span class="c1"># 127.0.0.1:9092</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ASK_TOKEN_KEY</span><span class="o">=</span><span class="s1">'a long random text'</span>
@@ -3331,6 +3395,8 @@ the test scope <code>MockAskPublisher</code> is bound to <code>ask.publish.route
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../ask-a-person/">Ask a Person</a> — the released design (ADR-0039), and the two ways the agent loop waits.</li>
+<li><a href="../inbox-dashboard-api/">Inbox Dashboard API</a> — the calls of the first gateway, for a page and for an installation's own dashboard.</li>
+<li><a href="../inbox-store-contract/">Inbox Store Contract</a> — the record that gateway keeps: every message, a question's state, the comments.</li>
 <li><a href="../knowledge-graph/workflow-suspension/">Workflow Suspension</a> — the checkpoint, the resume node and the gate.</li>
 <li><a href="../minimalist-kafka/">Minimalist Kafka</a> — <code>simple.kafka.notification</code>, the default publisher.</li>
 <li><a href="../reserved-names-and-headers/">Reserved names and headers</a> — the three routes and the graph context headers.</li>
@@ -3392,13 +3458,13 @@ the test scope <code>MockAskPublisher</code> is bound to <code>ask.publish.route
         
         
           
-          <a href="../minimalist-kafka/" class="md-footer__link md-footer__link--next" aria-label="Next: Minimalist Kafka">
+          <a href="../inbox-dashboard-api/" class="md-footer__link md-footer__link--next" aria-label="Next: Inbox Dashboard API">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Minimalist Kafka
+                Inbox Dashboard API
               </div>
             </div>
             <div class="md-footer__button md-icon">
