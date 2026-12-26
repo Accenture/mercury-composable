@@ -45,9 +45,11 @@ related:
 >   engines.
 >   The protocol's `comment` type, by which a comment that is written in one gateway shows in the others, is
 >   built in both gateways: the Simple inbox of both engines and the Inbox dashboard of both packs.
->   **Not released yet,** and not built: the Inbox page. The current release
->   ships the path of [Ask a Person](ask-a-person.md), and its extensions stay in the language packs until they
->   are retired.
+>   **Not released yet.** The Inbox page is a module of the engines' web application, and an engine whose
+>   [`inbox.ui.enabled`](configuration-reference.md#inbox-ui-enabled) is `true` offers it at `/inbox` and relays
+>   its calls to the dashboard (RFC-0024, which is open; the page's own sign-in is not built). The current
+>   release ships the path of [Ask a Person](ask-a-person.md), and its extensions stay in the language packs
+>   until they are retired.
 
 ## The flow
 

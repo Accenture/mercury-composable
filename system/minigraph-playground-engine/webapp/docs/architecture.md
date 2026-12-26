@@ -4,8 +4,9 @@ A single-page React application in two parts: a small **shell** that every envir
 **modules** that the shell loads on demand. The shell asks the engine what the application is and
 registers the modules on offer. There are two modules: the **Playground**, offered in development
 mode alone, and the **Inbox**, the page of the ask-a-person protocol's Inbox dashboard, for every
-environment in which the engine offers it. No engine offers the Inbox yet: the relay that leads its
-calls to the dashboard is a later step of RFC-0024's build. With no module at `/`, the shell shows
+environment in which the engine offers it. An engine offers the Inbox when `inbox.ui.enabled` is
+`true`: it names the module in its answer to the config call and relays the module's calls under
+`/api/inbox/` to the dashboard (RFC-0024's build, step 3). With no module at `/`, the shell shows
 its home view there.
 
 The Playground talks to a MiniGraph engine over one WebSocket per playground and a handful of REST

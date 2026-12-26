@@ -311,6 +311,40 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
      written in the page and one of another gateway. **Not built in this change:** the relay, the sign-in and
      the live drive. **Upgrade note:** none.
 
+11. **An engine offers the Inbox page: the relay and the stream relay, behind `inbox.ui.enabled` - the third
+    step of RFC-0024's build.** The Inbox dashboard runs in a language pack, and an entry of `rest.yaml` cannot
+    name a function of another process. With
+    [`inbox.ui.enabled=true`](docs/guides/configuration-reference.md#inbox-ui-enabled) the engine module relays
+    the page's calls to the dashboard, names `inbox` among the modules of `GET /api/ui/config` - in development
+    mode and outside it - and the web application shows the page at `/inbox`. The switch is off by default.
+    - **The relay** (`relay.inbox.config`, `.messages`, `.message`, `.answer`, `.comment`, `.transcripts` and
+      `.transcript`) is one function under seven routes, each the dashboard's route behind `relay.`. It sends the
+      request as REST automation built it to that route, which the Event-over-HTTP map leads to the dashboard,
+      and returns the reply's status, headers and body as they came. It reads no header and holds no data: the
+      dashboard resolves who is at the page from each request.
+    - **The stream relay** (`relay.inbox.events`) is an interceptor behind the `stream: true` entry of
+      `GET /api/inbox/events`. It sends the request on with the caller's reply address, so the dashboard's events
+      reach the browser as Server-Sent Events through the engine.
+    - **A route that the map does not name answers 503** with the route to configure, and the engine writes one
+      warning at start-up that lists such routes, the stream's among them. With the switch off the functions do
+      not register, their entries are skipped at start-up, and the calls answer 404.
+    - **The Playground example carries all of it:** eight entries under `/api/inbox/` and the response headers
+      of the stream (`header_stream`) in `rest.yaml`, two entries that return the page for `/inbox` and below,
+      the dashboard's eight routes in `event-over-http.yaml` (`inbox.peer.host`, `inbox.peer.port`), and the
+      switch, off, in `application.properties`. The starter template is unchanged.
+    - **Checked.** The engine module's suite, 424 tests, of which 15 are new; eleven planted defects were each
+      caught. With the dashboard of each language pack behind the engine - its inbox in memory, nobody signing
+      in - fifteen calls of the API answered the same on the direct path and through the relay, and the stream
+      replayed the record. In a browser, the page served by the engine listed the questions, received one by the
+      stream, sent an answer and a comment, and opened a question again after a reload; outside development the
+      page fetched no file of the Playground.
+    - **Declared.** The page has no sign-in of its own until a later step, so it works with a dashboard that
+      asks nobody to sign in. A refusal's JSON has the engine's key order, since the engine's REST automation
+      writes it. A dashboard that is down answers a relayed call with 500 and the message of the engine's HTTP
+      client, which holds the dashboard's address, as every Event-over-HTTP call does for a peer that is down.
+    - **Upgrade note:** none for an application that does not want the page. One that does copies the entries,
+      the map and the switch from the Playground example, and runs the Inbox dashboard of a language pack.
+
 ### Changed
 
 1. **One switch, `graph.hot.deploy`, governs hot deploy and undeploy - `graph.hot.undeploy` is retired

@@ -1,3 +1,9 @@
 event.http:
   - route: 'polyglot.stub.function'
     target: 'http://127.0.0.1:${stub.peer.port}/api/event'
+  # InboxRelayTest: the stand-ins of the dashboard's list and stream are reached over the wire, through this
+  # application's own event endpoint
+  - route: 'inbox.messages'
+    target: 'http://127.0.0.1:${rest.server.port}/api/event'
+  - route: 'inbox.events'
+    target: 'http://127.0.0.1:${rest.server.port}/api/event'
