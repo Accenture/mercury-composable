@@ -1,19 +1,21 @@
 # MiniGraph Playground webapp — technical documentation
 
-The Playground is the browser UI of the MiniGraph engine: a console for the engine's command
-grammar, a live graph canvas with in-place authoring, a help browser, a workspace clipboard and
-collaborative sessions. This folder documents the webapp as it is in the code, for developers and
-for AI agents. The source under `../src/` is the truth; these pages are the map.
+The web application is the browser UI of the MiniGraph engine: a shell that every environment
+loads, and modules that it loads on demand. Its first module is the Playground, offered in
+development mode: a console for the engine's command grammar, a live graph canvas with in-place
+authoring, a help browser, a workspace clipboard and collaborative sessions. This folder documents
+the webapp as it is in the code, for developers and for AI agents. The source under `../src/` is
+the truth; these pages are the map.
 
 | Page | Read it when you need to know |
 |---|---|
-| [architecture.md](architecture.md) | How the app is layered (entry and routing, WebSocket context, protocol kernel, hooks, components), who owns which state, and the design decisions that must survive a change |
+| [architecture.md](architecture.md) | The shell and the modules (the config call, the registry, lazy loading, the module boundary), how the Playground is layered (WebSocket context, protocol kernel, hooks, components), who owns which state, and the design decisions that must survive a change |
 | [protocol.md](protocol.md) | The contract with the engine: the WebSocket session, the console text protocol and how every backend line is classified into typed events, the REST endpoints and the commands the UI sends — identical for the Java and the Rust engine |
 | [components.md](components.md) | The React components: props, behaviour, keyboard shortcuts, and which hooks and events each one uses |
 | [graph-view.md](graph-view.md) | The graph canvas: the data model, the layout algorithm and edge routing, node styling, selection, context menus, and the authoring layer that turns UI gestures into console commands |
 | [hooks-and-state.md](hooks-and-state.md) | Every hook, the run and session state machines, the clipboard subsystem, and the `localStorage` / IndexedDB keys |
 | [build-test-deploy.md](build-test-deploy.md) | Toolchain, scripts, the two deploy targets (Java and Rust engine), why the help pages are part of the bundle, how to verify a build, testing conventions |
-| [extending.md](extending.md) | Recipes for the common changes (a new playground, tab, protocol event, node type, authoring action or help topic) and the pitfalls that have bitten before |
+| [extending.md](extending.md) | Recipes for the common changes (a new module, playground, tab, protocol event, node type, authoring action or help topic) and the pitfalls that have bitten before |
 
 ## Orientation for an AI agent
 
@@ -29,7 +31,7 @@ for AI agents. The source under `../src/` is the truth; these pages are the map.
 
 ## Scope of the two playgrounds
 
-`src/config/playgrounds.ts` declares two playgrounds. **Minigraph** (`/`, WebSocket
+`src/modules/playground/config/playgrounds.ts` declares two playgrounds. **Minigraph** (`/`, WebSocket
 `/ws/graph/playground`) has everything: graph tabs, authoring, run controls, help, clipboard and
 sessions. **JSON-Path** (`/json-path`, WebSocket `/ws/json/path`) is a payload tool: a payload
 editor, the `load` command and a JSON-Path overview in its help panel. Feature flags in the config

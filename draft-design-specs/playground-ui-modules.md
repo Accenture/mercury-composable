@@ -2,13 +2,14 @@
 
 **Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
 note of that day and his rulings R5 and R6 on the ask-a-person protocol. Round 2, 2026-12-23, records his review of
-round 1 (section 17). Nothing is built. Raised as RFC-0024 in
+round 1 (section 17). The build started on 2026-12-25 on his word: step 1 of section 12 is built in both engines,
+and section 18 records what the build set. Steps 2 to 6 are not built. Raised as RFC-0024 in
 [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (the collaboration foundation of both tracks, and
 Track 2's person in the loop).
-**Builds on:** RFC-0022, [`ask-a-person-protocol.md`](./ask-a-person-protocol.md): the Inbox dashboard's backend and
-its API (that paper's section 12) are what the Inbox module calls. The shell and the move of the Playground into a
-module (step 1 of section 12 here) depend on nothing and can start first.
+**Builds on:** RFC-0022, since 2026-12-25 ADR-0043, [`ask-a-person-protocol.md`](./ask-a-person-protocol.md): the
+Inbox dashboard's backend and its API (that paper's section 12) are what the Inbox module calls. The shell and the
+move of the Playground into a module (step 1 of section 12 here) depend on nothing and can start first.
 **Replaces on acceptance:** the React application of ADR-0039, `extensions/agent-question-ui` in the Node.js pack, and
 the engine's plain service page.
 **Repo scope:** here - the web application `system/minigraph-playground-engine/webapp`, its committed bundle, the
@@ -298,3 +299,68 @@ rulings on the protocol.
 - **Q6.** No starter module in the templates folder. "The Inbox dashboard API is sufficient for the field to
   implement/integrate their own operational dashboard." A longer-term micro-frontend design is discussed in another
   sprint.
+
+## 18. The build
+
+### 18.1 Step 1 - the shell and the Playground as its first module (2026-12-25)
+
+Built in both engines on the maintainer's word, "Start the build of RFC-0024". The web application's own pages
+(`system/minigraph-playground-engine/webapp/docs/`) describe the result; this section records what the build set
+where the paper left a choice, and where it differs from the paper's text.
+
+**Set in the build, for the maintainer's review.**
+
+- **The config answer.** `GET /api/ui/config`, function `get.ui.config`, answers
+  `{"dev": true, "name": "<application>", "panel_name": "", "modules": ["playground"]}`. `dev` is true for
+  `app.env=dev` and for no other value. The panel name is reported in development mode alone, since the panel
+  exists there alone. The engine names a module by its id; `playground` is on offer in development mode alone.
+- **What is registered.** A module is registered when the engine names it among `modules`, and a module whose
+  availability is `dev` needs development mode as well. Both conditions hold for the Playground, so the page
+  cannot show it from an answer that names it outside development.
+- **An answer that does not come is read as no development mode and no module.** An application whose `rest.yaml`
+  has no entry for the call shows the home view, in development mode too. This is the one upgrade action of the
+  step, and the CHANGELOG states it.
+- **The page asks before it renders.** The entry calls the engine and then renders, so the shell is a function of
+  the answer and holds no loading state.
+- **The routes.** The Playground keeps `/` and `/json-path`. The home view is shown at `/` when no registered
+  module has an entry there, and any other path leads to `/`. Section 4 speaks of a route prefix for each module;
+  a prefix for the Playground would have changed an address that a developer has, so a module declares the routes
+  of its entries and the shell mounts it on each and below it.
+- **The entry page is `template/webapp.html`, served by `get.index.html`** (section 9 left this to the build). It
+  cannot be the static `public/index.html`: `platform-core` and the event script engine each carry a page of that
+  name, and in an application the first one on the classpath is served. The build first put the page there, its
+  unit tests passed, and the Playground example showed the event script engine's page. The knowledge-graph guides
+  have described this collision since 4.12.15; the build should have read them first.
+- **A reload on a view** is one `rest.yaml` entry that binds `get.index.html` to the view's route. The shipped
+  files have it for `/json-path`. Before this step a request for `/json-path` answered 404 in both engines.
+- **The engine module carries no `public/index.html`.** In the Java engine an application that does not route
+  `get.index.html` gets the placeholder page of `platform-core` or of the event script engine at `/`; in the Rust
+  engine it answers 404 there, unless it has a page of its own.
+- **React has a chunk of its own, made first.** Without it the bundler put `react` into one library's chunk and
+  `react-dom` into another's, the entry imported them, and a page outside development would have fetched the
+  Playground's libraries. The deprecated `manualChunks` function became `codeSplitting` groups for this.
+- **The first kit** is the list of the service endpoints, which the home view and the Playground's Quick Links
+  menu both show.
+- **The browser tab** reads the application's name on the home view and `Minigraph Playground` in the Playground.
+
+**Differs from the paper's text.**
+
+- **The `Shell` interface holds `config` alone.** `session`, `request` and `events` of section 5 have no user in
+  this step and come with the steps that use them: the request and the stream helper with the Inbox module (step
+  2), the session with the sign-in (step 4).
+- **The navigation between modules** is built with the second module. With one module registered there is nothing
+  to move between: in development the Playground's own menu lists its two views, and outside development the home
+  view is the whole page. The home view already lists the views of a registered module that has no entry at `/`.
+- **The boundary test also holds the lazy load:** the shell and the registry import a module's description and
+  nothing else of it, and a description imports types of the shell's interface and reaches its module's code
+  through `import()` alone.
+- **An unknown path** leads to `/`, where the application led it to `/json-path`.
+
+**Checked.** The web application's suite, 67 files and 567 tests. The engine module's suites in both engines. In a
+browser on both engines, in development mode and with `app.env=prod`: the files a page fetches, the config call,
+the home view, a reload on `/json-path`, and a renamed panel whose name holds markup. The page of a jar built from
+`main` and the new page, compared on the Java engine by a digest of every element at eight steps: equal at seven,
+and different at the Quick Links menu by the two retired links alone.
+
+**Not run.** A browser other than the one of the development tool. A device of a phone's width: the home view is
+one column and the Playground is unchanged. The Vite development server on port 3000 against a running engine.

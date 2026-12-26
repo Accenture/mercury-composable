@@ -22,75 +22,39 @@ import org.platformlambda.core.annotations.PreLoad;
 import org.platformlambda.core.models.AsyncHttpRequest;
 import org.platformlambda.core.models.EventEnvelope;
 import org.platformlambda.core.models.TypedLambdaFunction;
-import org.platformlambda.core.util.AppConfigReader;
 import org.platformlambda.core.util.Utility;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
+/**
+ * The web application's entry page: one page in every environment.
+ * <p>
+ * The page is the shell of the web application. It asks the engine what the application is
+ * ({@code GET /api/ui/config}, {@link GetUiConfig}) and shows the modules on offer - the Playground in
+ * development mode, and the home view with the service endpoints where no module is offered. So the function
+ * no longer chooses between two pages, and it writes nothing into the page.
+ * <p>
+ * An application binds this function in rest.yaml to "/index.html", which "/" reaches too, and to the route of
+ * every view of the web application, so that a reload on a view returns the page and the web application opens
+ * the view again. The page lies outside the static content folder, under a name of its own: platform-core and
+ * the event script engine each carry a {@code public/index.html}, and in an application the first one on the
+ * classpath is served. An application that does not route this function gets that page at "/".
+ */
 @PreLoad(route = "get.index.html", instances = 10)
 public class GetIndexHtml implements TypedLambdaFunction<AsyncHttpRequest, EventEnvelope> {
     private static final Logger log = LoggerFactory.getLogger(GetIndexHtml.class);
-    private static final String PLAYGROUND_PAGE = "/template/playground.html";
-    private static final String PLAIN_PAGE = "/template/index.html";
-    /** the application property that renames the Minigraph panel */
-    public static final String PANEL_NAME = "playground.panel.name";
-    private static final String PANEL_NAME_META = "<meta name=\"playground-panel-name\" content=\"";
-    /** the tag the web app reads the panel name from, as the bundle ships it: empty keeps the built-in title */
-    static final String PANEL_NAME_TAG = PANEL_NAME_META + "\">";
+    /** the entry page of the web application's bundle */
+    static final String ENTRY_PAGE = "/template/webapp.html";
     private final String content;
 
     public GetIndexHtml() {
-        var config = AppConfigReader.getInstance();
-        // The Playground web app is served ONLY in dev mode - app.env=dev, the same gate as every
-        // Playground service. Any other value, or no app.env at all, serves the plain service page,
-        // so a production deployment never shows the Playground UI. The static public/index.html is
-        // that same plain page, so an application that does not route this function never serves
-        // the Playground by accident either.
-        var playground = "dev".equals(config.getProperty("app.env"));
-        var resPath = playground? PLAYGROUND_PAGE : PLAIN_PAGE;
-        log.info("Home page - {}", resPath);
-        var in = this.getClass().getResourceAsStream(resPath);
-        var page = Utility.getInstance().stream2str(in);
-        content = playground? withPanelName(page, config.getProperty(PANEL_NAME)) : page;
-    }
-
-    /**
-     * The Playground page with its panel renamed: the name goes into the page's empty panel-name tag, escaped for
-     * an HTML attribute, and the web app shows it in place of its built-in title. No name, or a blank one, leaves
-     * the page as the bundle built it.
-     *
-     * @param page the Playground page
-     * @param name the value of playground.panel.name, or null
-     * @return the page to serve
-     */
-    static String withPanelName(String page, String name) {
-        if (name == null || name.isBlank()) {
-            return page;
+        var in = this.getClass().getResourceAsStream(ENTRY_PAGE);
+        if (in == null) {
+            log.error("Entry page {} not found - rebuild the webapp bundle (npm run release)", ENTRY_PAGE);
         }
-        if (!page.contains(PANEL_NAME_TAG)) {
-            log.warn("{} is ignored - the Playground page has no panel-name tag", PANEL_NAME);
-            return page;
-        }
-        var panelName = name.trim();
-        log.info("Playground panel name - {}", panelName);
-        return page.replace(PANEL_NAME_TAG, PANEL_NAME_META + escapeAttribute(panelName) + "\">");
-    }
-
-    private static String escapeAttribute(String text) {
-        var sb = new StringBuilder(text.length());
-        for (char c : text.toCharArray()) {
-            switch (c) {
-                case '&' -> sb.append("&amp;");
-                case '"' -> sb.append("&quot;");
-                case '\'' -> sb.append("&#39;");
-                case '<' -> sb.append("&lt;");
-                case '>' -> sb.append("&gt;");
-                default -> sb.append(c);
-            }
-        }
-        return sb.toString();
+        content = Utility.getInstance().stream2str(in);
     }
 
     @Override

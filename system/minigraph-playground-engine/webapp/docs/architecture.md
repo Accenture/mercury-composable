@@ -1,9 +1,14 @@
 # Architecture
 
-A single-page React application that talks to a MiniGraph engine over one WebSocket per playground
-and a handful of REST endpoints. The engine owns every graph, instance and session; the webapp
-mirrors what the engine acknowledges and turns gestures into the same console commands a user could
-type. Nothing in the app infers graph state that the backend has not confirmed in a line of text.
+A single-page React application in two parts: a small **shell** that every environment loads, and
+**modules** that the shell loads on demand. The shell asks the engine what the application is and
+registers the modules on offer. Today there is one module, the **Playground**, offered in
+development mode alone; outside development the shell shows its home view.
+
+The Playground talks to a MiniGraph engine over one WebSocket per playground and a handful of REST
+endpoints. The engine owns every graph, instance and session; the Playground mirrors what the
+engine acknowledges and turns gestures into the same console commands a user could type. Nothing in
+it infers graph state that the backend has not confirmed in a line of text.
 
 ## Stack
 
@@ -14,11 +19,57 @@ react-router 8, `@xyflow/react` 12 for the canvas, `react-resizable-panels` for 
 workspace clipboard. Tests: Vitest 4 with happy-dom and Testing Library. Versions and scripts:
 [build-test-deploy.md](build-test-deploy.md).
 
-## Source layout
+## The shell and the modules
 
 ```
 src/
-  main.tsx, App.tsx          entry; one <Route> per playground from config
+  shell/
+    main.tsx                 entry: asks the engine (GET /api/ui/config), then renders the App
+    config.ts                the config call and its fallback (no development mode, no module)
+    api.ts                   the shell's interface: UiConfig, UiModule, ModuleEntry, Shell
+    registry.ts              which modules are registered, and the view for a path
+    App.tsx                  the router; shows a module, the home view, or the way back to "/"
+    ModuleHost.tsx           loads a module's chunk the first time one of its routes is opened
+    Home.tsx                 the home view: the application's name and the service endpoints
+    index.css                the global stylesheet: the colours, radii and fonts every view uses
+  modules.ts                 the registry: one line for each module
+  modules/playground/        the Playground module (below)
+  kits/                      code that the shell and a module, or two modules, both use
+  test/                      the test setup
+```
+
+- **The shell asks first.** `main.tsx` calls `GET /api/ui/config` before it renders anything. The
+  engine answers with the mode (`dev`), the application's `name`, the `panel_name` and the
+  `modules` on offer. Any failure - an application whose `rest.yaml` has no such entry, an error
+  status, no network - gives the fallback: no development mode and no module, so the page shows
+  the home view.
+- **What is registered.** A module is registered when the engine names it among its `modules`, and
+  a module whose `availability` is `dev` needs development mode as well (`registry.ts`). The
+  answer is a courtesy to the page and not a gate: every Playground service is absent outside
+  development (`@OptionalService("app.env=dev")`), whatever a page shows.
+- **Routes.** A module declares its views (`entries`: a title and a route). The shell shows the
+  module on each of its routes and below them, keeps it mounted while the path stays on its
+  routes, shows the home view at `/` when no registered module has an entry there, and leads any
+  other path back to `/`. The module renders its own `<Routes>`.
+- **A module is a chunk of its own.** `modules.ts` imports a module's description (`module.ts`)
+  and nothing else; the code is reached through the description's `load: () => import('./index')`.
+  The entry page therefore loads the shell, React and the router - about 230 kB - and a page
+  outside development never fetches the Playground or its libraries. `vite.config.ts` gives React
+  a chunk of its own and makes it first, which is what keeps it out of the libraries' chunks.
+- **A module stands alone.** It imports from `src/shell/api.ts` and from `src/kits/`, never from
+  another module and never from the rest of the shell. `src/shell/__tests__/boundary.test.ts` reads
+  the imports of every source file and fails on one that crosses the boundary. The interface is
+  the web application's own structure and no contract for an application outside this folder.
+
+## The Playground module
+
+Unless it starts with `src/shell/`, `src/kits/` or `src/test/`, a source path in these pages is
+relative to `src/modules/playground/`.
+
+```
+src/modules/playground/
+  module.ts                  the description: id, availability, the two entries, load
+  index.tsx                  the module: the connection manager and one <Route> per playground
   config/playgrounds.ts      the two playground declarations, feature flags, limits, sample payloads
   contexts/
     WebSocketContext.tsx     navigation-persistent sockets, one slot per wsPath; message log; ping
@@ -38,7 +89,7 @@ src/
     GraphView/               the React Flow canvas, node renderer, context menus, minimap
     GraphAuthoring/          useGraphAuthoring: the create/edit/connect session state machine
   utils/graphTransformer.ts  layout + edge routing from MinigraphGraphData to React Flow nodes/edges
-  data/helpContent.ts        the help pages, compiled in from ../src/main/resources/help/*.md
+  data/helpContent.ts        the help pages, compiled in from the engine's src/main/resources/help/*.md
 ```
 
 ## Runtime layers
@@ -142,8 +193,10 @@ The complete key list is in [hooks-and-state.md](hooks-and-state.md).
    (debounced 300 ms for node commands, immediately for an import).
 5. **One classifier, pure, fixture-tested.** New backend lines get a classifier rule and a fixture
    entry; components never regex the raw text themselves.
-6. **`WebSocketProvider` stays above `<BrowserRouter>`** and socket instances live in refs, never in
-   React state: moving either breaks navigation-persistent connections or causes render storms.
+6. **`WebSocketProvider` stays above the module's `<Routes>`** (`index.tsx`) and socket instances
+   live in refs, never in React state: moving either breaks navigation-persistent connections or
+   causes render storms. It stays inside the module, so that a page which never shows the
+   Playground opens no WebSocket.
 7. **Help is bundled.** The help panel works before connecting and `help`/`describe skill` for a
    bundled topic never round-trips; the price is that a help edit needs a bundle release
    ([build-test-deploy.md](build-test-deploy.md)).

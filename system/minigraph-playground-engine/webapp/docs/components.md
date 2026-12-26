@@ -160,8 +160,8 @@ Props: `addToast`, `sessionCollaboration?` (null hides the Session menu). Render
   which closes the menu and opens the graph-set panel in the left slot, and with `onDeployGraphs` set
   **🚀 Graph set deployment**, which opens the same panel straight in its Deploy view (RFC-0017) - deploy
   and undeploy one click from the menu, as the other tools are.
-- **Quick Links** (new tab): `/info`, `/info/lib`, `/info/routes`, `/health`, `/env`, and the two
-  legacy pages `http://localhost:8085/api/ws/json` and `…/api/ws/graph` (hard-coded host).
+- **Quick Links** (new tab): `/info`, `/info/lib`, `/info/routes`, `/health`, `/env` - the list of
+  `src/kits/serviceLinks.ts`, which the shell's home view shows too.
 
 Uses `useWebSocketContext()` directly: `getSlot(wsPath).phase`, `connect(wsPath, addToast)`,
 `disconnect(wsPath)`.
