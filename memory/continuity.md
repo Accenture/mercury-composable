@@ -1015,8 +1015,8 @@
   in both engines (the pull request #779, squash `a851b8b79`, and mercury #480, merge `60bf3c01`, both MERGED
   2026-12-26): with the switch on, an engine offers the Inbox and relays its calls to a pack's dashboard.
   The two findings of that step's run - the Inbox page's unread count after a reload, and the Rust engine's
-  second `Cache-Control` on a streamed response - are closed in a follow-up raised the same day (the pull
-  request #780, and mercury #481).
+  second `Cache-Control` on a streamed response - are closed in a follow-up (the pull request #780, squash
+  `58f3affb2`, and mercury #481, merge `9a9ff9f5`, both MERGED 2026-12-26).
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
