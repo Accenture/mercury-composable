@@ -50,8 +50,8 @@
     it preloads. A view's route needs its `rest.yaml` entry on `get.index.html`. A new module keeps to
     `src/shell/api.ts` and `src/kits/`; `boundary.test.ts` fails otherwise.
   - **Step 2 of the build, the Inbox module (built 2026-12-26 in the web application, its bundle released
-    to both engines; raised the same day as #778 and as mercury #479, Increment 262 of the Rust
-    repository; both OPEN).** `src/modules/inbox/`
+    to both engines; #778, squash `a769103ca`, and mercury #479, merge `969bcf29`, Increment 262 of the
+    Rust repository, both MERGED 2026-12-26).** `src/modules/inbox/`
     against the Inbox Dashboard API of ADR-0043: the questions that wait, a question with a control for each
     of its items, the comments of every gateway, the history and the transcripts, at `/inbox` and below.
     The shell gained what the module needs - `request`, `events` (a stream that is opened again after a
