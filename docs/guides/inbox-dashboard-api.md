@@ -44,9 +44,10 @@ page calls and an installation's own dashboard builds on.*
 >   [ADR-0043](../arch-decisions/ADR.md#adr-0043) (2026-12-25, after its live drive; raised as RFC-0022 in the
 >   [RFC register](../arch-decisions/RFC.md), and the design record is
 >   `draft-design-specs/ask-a-person-protocol.md`, section 12). The page that calls this API is the Inbox module
->   of RFC-0024, which is open: the module is built in the engines' web application, and no engine offers it
->   yet, since the relay that leads its calls here is a later step of that build. The record behind the calls
->   is the [Inbox Store Contract](inbox-store-contract.md).
+>   of RFC-0024, which is open: the module is built in the engines' web application, and an engine whose
+>   [`inbox.ui.enabled`](configuration-reference.md#inbox-ui-enabled) is `true` offers it and relays its calls
+>   here. The page's own sign-in is a later step of that build, so the page works with `inbox.auth=none`. The
+>   record behind the calls is the [Inbox Store Contract](inbox-store-contract.md).
 
 ## Where the API is served
 
@@ -59,7 +60,7 @@ itself, a comment, to the notify topic.
 Each call is an entry of the application's `rest.yaml` - the engines'
 [REST automation](rest-automation/index.md), served by the pack's host - that names one function. The
 functions are public routes, so an engine may also reach them by [Event over HTTP](event-over-http.md): that
-is how RFC-0024 proposes that an engine relays a page's calls, and such a call does not pass `rest.yaml`.
+is how an engine relays a page's calls (RFC-0024), and such a call does not pass `rest.yaml`.
 Every function therefore asks who is at the page for itself ([Who is at the page](#who-is-at-the-page)), and
 the answer is the same on both paths.
 
@@ -498,11 +499,16 @@ The order that misses no change:
   topic, writes its dead-letter topic and, for the comments, writes the notify topic.
 - **A comment is published, then kept.** The publisher waits 10 seconds for the broker. A record that the
   Kafka client delivers only after that arrives from the topic and is kept, although the call said 503.
-- **Not run yet:** the `oauth2` mode against an identity provider, a call relayed by an engine, a broker with
-  TLS or SASL, and dashboards of both packs at once. The dashboard ran beside both engines in the protocol's
+- **Not run yet:** the `oauth2` mode against an identity provider, a broker with TLS or SASL, and dashboards
+  of both packs at once. The dashboard ran beside both engines in the protocol's
   live drive of 2026-12-25 (`docs/test-reports/ask-person-protocol-live-drive.md`), with `inbox.auth=none`;
   with the comments, each pack's dashboard ran beside the Java engine and its Simple inbox, the two gateways
   exchanging comments (the design record's build notes, section 24).
+- **Relayed by an engine,** each call answers as it does here: each engine relayed the calls of each pack's
+  dashboard on 2026-12-26, with `inbox.auth=none`, and the replies were equal - a refusal as the same JSON
+  object, whose keys the engine writes in its own order (`draft-design-specs/playground-ui-modules.md`,
+  section 18.3). A dashboard that is down answers a relayed call with 500, in the words of the engine's HTTP
+  client.
 
 ## See also
 

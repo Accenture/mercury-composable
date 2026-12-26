@@ -4,7 +4,7 @@ A lightweight, browser-based developer tool for interacting with Mercury Composa
 
 This folder is the single source of the Playground UI for both engines: the Java engine in this repository and the Rust engine in the sibling `mercury` repository serve the bundle built here. Technical documentation for developers and AI agents lives in [docs/](docs/README.md).
 
-The web application is a small shell and the modules it loads on demand. The shell asks the engine what the application is and shows the modules on offer: the Playground in development mode (`app.env=dev`), and outside development a home view with the application's name and the service endpoints. A second module, the Inbox - the page of the ask-a-person protocol's Inbox dashboard - is in the bundle and is shown where an engine offers it, which no engine does yet. The pages below describe the Playground.
+The web application is a small shell and the modules it loads on demand. The shell asks the engine what the application is and shows the modules on offer: the Playground in development mode (`app.env=dev`), and outside development a home view with the application's name and the service endpoints. A second module, the Inbox - the page of the ask-a-person protocol's Inbox dashboard - is shown where an engine offers it: with `inbox.ui.enabled=true` an engine names it among its modules and relays its calls to the dashboard. The pages below describe the Playground.
 
 ---
 

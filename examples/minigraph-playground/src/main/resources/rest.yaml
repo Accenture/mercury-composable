@@ -23,6 +23,23 @@ rest:
     cors: cors_1
     headers: header_1
 
+  # The Inbox page's views (RFC-0024): "/inbox" and every route below it return the entry page too, so
+  # that a reload on a question or on the history opens it again. Where the application offers no inbox,
+  # the page leads such a route back to "/".
+  - service: "get.index.html"
+    methods: ['GET']
+    url: "/inbox"
+    timeout: 10s
+    cors: cors_1
+    headers: header_1
+
+  - service: "get.index.html"
+    methods: ['GET']
+    url: "/inbox/*"
+    timeout: 10s
+    cors: cors_1
+    headers: header_1
+
   # What the application is, for the web application: the mode, the application's name, the
   # name of the Minigraph panel and the modules on offer. Served in every environment.
   - service: "get.ui.config"
@@ -178,6 +195,70 @@ rest:
     timeout: 60s
     tracing: true
 
+  # The calls of the Inbox page (RFC-0024), relayed to the Inbox dashboard of a language pack: production
+  # entries behind one switch, off by default - inbox.ui.enabled registers the relay and names the inbox
+  # among the modules of GET /api/ui/config. With the switch off the functions do not register, their
+  # entries are skipped at startup, and the URLs answer 404. Each entry is an entry of the dashboard's own
+  # rest.yaml with its function behind "relay.", and the dashboard's functions are reached through
+  # yaml.event.over.http. The dashboard resolves who is at the page from the request itself, so no entry
+  # names an authentication function, and none opens the API to another origin.
+  - service: 'relay.inbox.config'
+    methods: ['GET']
+    url: '/api/inbox/config'
+    timeout: 10s
+    headers: header_1
+
+  - service: 'relay.inbox.messages'
+    methods: ['GET']
+    url: '/api/inbox/messages'
+    timeout: 30s
+    headers: header_1
+    tracing: true
+
+  - service: 'relay.inbox.message'
+    methods: ['GET']
+    url: '/api/inbox/messages/{id}'
+    timeout: 30s
+    headers: header_1
+    tracing: true
+
+  # The stream that a connected device holds. The timeout is the wait for the stream to open: the
+  # dashboard's first event then sets the stream's own idle allowance.
+  - service: 'relay.inbox.events'
+    methods: ['GET']
+    url: '/api/inbox/events'
+    timeout: 30s
+    headers: header_stream
+    stream: true
+
+  - service: 'relay.inbox.answer'
+    methods: ['POST']
+    url: '/api/inbox/messages/{id}/answer'
+    timeout: 60s
+    headers: header_1
+    tracing: true
+
+  - service: 'relay.inbox.comment'
+    methods: ['POST']
+    url: '/api/inbox/messages/{id}/comments'
+    timeout: 30s
+    headers: header_1
+    tracing: true
+
+  - service: 'relay.inbox.transcripts'
+    methods: ['GET']
+    url: '/api/inbox/transcripts'
+    timeout: 30s
+    headers: header_1
+    tracing: true
+
+  - service: 'relay.inbox.transcript'
+    methods: ['GET']
+    url: '/api/inbox/transcripts/{conversation}'
+    timeout: 30s
+    headers: header_1
+    tracing: true
+
   - service: 'inspect.state.machine'
     methods: ['GET']
     url: '/api/inspect/{id}/{key}'
@@ -287,3 +368,13 @@ headers:
         - "Cache-Control: no-cache, no-store"
         - "Pragma: no-cache"
         - "Expires: Thu, 01 Jan 1970 00:00:00 GMT"
+
+  # The stream of the Inbox page: a reverse proxy must not buffer it.
+  - id: header_stream
+    request:
+      drop: ['Upgrade-Insecure-Requests', 'cache-control', 'accept-encoding', 'connection']
+    response:
+      add:
+        - "Strict-Transport-Security: max-age=31536000"
+        - "Cache-Control: no-cache, no-store"
+        - "X-Accel-Buffering: no"

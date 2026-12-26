@@ -2,10 +2,11 @@
 
 **Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
 note of that day and his rulings R5 and R6 on the ask-a-person protocol. Round 2, 2026-12-23, records his review of
-round 1 (section 17). The build started on 2026-12-25 on his word: steps 1 and 2 of section 12 are built - the
-shell with the Playground as its first module, in both engines, and the Inbox module in the web application - and
-section 18 records what the build set. Steps 3 to 6 are not built, so no engine offers the Inbox yet. Raised as
-RFC-0024 in
+round 1 (section 17). The build started on 2026-12-25 on his word: steps 1 to 3 of section 12 are built - the
+shell with the Playground as its first module, the Inbox module in the web application, and the relay that leads
+the Inbox's calls to the dashboard, in both engines behind `inbox.ui.enabled` - and section 18 records what the
+build set. Steps 4 to 6 are not built: the page has no sign-in of its own yet, so an engine offers the Inbox of a
+dashboard that asks nobody to sign in. Raised as RFC-0024 in
 [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (the collaboration foundation of both tracks, and
 Track 2's person in the loop).
@@ -476,3 +477,115 @@ it found.
 **Not run.** The Python pack's dashboard. A stream that breaks, two browsers on one question and several hundred
 messages against a real dashboard: they ran on the stand-in. The `oauth2` mode. A real phone, and a browser other
 than the one of the development tool. A page served by an engine, which needs the relay. They are step 5's drive.
+
+### 18.3 Step 3 - the relay and the stream relay (2026-12-26)
+
+Built on the maintainer's word, "Start step 3", in both engines. With `inbox.ui.enabled=true` an engine names the
+inbox among the modules of `GET /api/ui/config`, relays the page's calls under `/api/inbox/` to the Inbox
+dashboard of a language pack, and returns the page for `/inbox` and every route below it. The web application
+did not change, so the bundle is step 2's. This section records what the build set where section 7 left a choice,
+and what it found.
+
+**What is built.**
+
+- **The relay,** `InboxRelay` in the Java engine module and `inbox_relay` in the Rust engine crate: one function
+  for the seven calls of the API that answer once. It sends the request as REST automation built it to the
+  dashboard's function and returns the reply's status, headers and body as they came.
+- **The stream relay,** `InboxStreamRelay` and `inbox_stream_relay`: an interceptor behind the `stream: true`
+  entry of `GET /api/inbox/events`. It sends the request on with the caller's reply address and correlation id
+  and asks for an event stream, so the dashboard's events reach the browser through the engine's own stream
+  writer. It answers nothing itself, except to fail its caller when the stream has nowhere to go.
+- **The config call** names `inbox` among `modules` when the switch reads `true`, in development mode and
+  outside it: `["playground", "inbox"]` in development, `["inbox"]` outside.
+- **The Playground example of both engines** carries the entries, the map and the switch, which is off.
+
+**Set in the build, for the maintainer's review.**
+
+- **One route for each call, and no second URL matcher.** The relay is registered under the dashboard's route
+  behind `relay.` - `relay.inbox.messages` forwards to `inbox.messages` - and reads the target from the route it
+  was called by. Each entry of `rest.yaml` is therefore the dashboard's own entry with `relay.` before its
+  function, and `rest.yaml` stays the one place that maps a URL to a function. One function that matched the URL
+  again would have held a second copy of the API's paths. The relay's routes are private.
+- **The dashboard's address is the Event-over-HTTP map,** eight routes, as section 7 says. The example reads the
+  host and the port from `inbox.peer.host` and `inbox.peer.port`, `127.0.0.1` and 8093 unless set.
+- **A route that the map does not name answers 503,** "The inbox dashboard is not configured - map the route
+  `<route>` in yaml.event.over.http": the route to configure, and no address. The engine writes one line at
+  startup: that the relay is on, or a warning that lists such routes, the stream's among them. A route that the
+  application itself holds counts as reachable, which is how a test puts a stand-in behind the relay.
+- **The entries name no authentication function and no CORS section.** The dashboard resolves who is at the page
+  from the relayed request (section 8), and the page and the API have one origin. An application that serves the
+  API to another origin adds its own section.
+- **The time a call may take is its entry's timeout,** which REST automation carries in the request: 10 seconds
+  for the config, 60 for an answer, 30 for the others. For the stream it is the wait for the stream to open; the
+  dashboard's first event then sets the stream's own idle allowance.
+- **The stream's response headers are a section of their own,** `header_stream`: `Cache-Control: no-cache,
+  no-store` and `X-Accel-Buffering: no`, so that a reverse proxy does not buffer the events.
+- **The page's routes are two entries,** `/inbox` and `/inbox/*`, bound to `get.index.html`. They are not behind
+  the switch: with it off they return the page, which leads such a route to `/`.
+- **The switch is on for the value `true`** in any letter case, and off for every other value and for none.
+- **The starter template and the distributed-cache example are unchanged.** Neither has an Event-over-HTTP map
+  or asks a person. An application that wants the Inbox copies the entries, the map and the switch from the
+  Playground example; the CHANGELOG's upgrade note lists them.
+
+**Found.**
+
+- **A dashboard that is down answers 500, and the message holds its address.** The map names the route, so the
+  relay sends the call; the engine's HTTP client then reports the refused connection in its own words, with the
+  host and the port, and the relay returns that reply as any other. This is what every Event-over-HTTP call
+  answers when its peer is down. With the relay it reaches a browser for the first time. The relay cannot tell
+  this reply from a 500 of the dashboard's own, so a change belongs to the Event-over-HTTP client - a mark on a
+  reply that no peer wrote - after which the relay could answer 503 without the address. Not changed: it is the
+  maintainer's to rule.
+- **A refusal's JSON has the engine's key order.** A refusal travels as a status and a message, and the REST
+  automation that answers the browser writes the JSON: the engine's through the relay, the pack's on the direct
+  path. The object is the same; the bytes are not. Every other reply is equal byte for byte.
+- **On the Rust engine the stream's response carries `Cache-Control` twice,** the section's `no-cache, no-store`
+  and the stream head's own `no-cache`. The stream head means its value as a default that a section's header
+  replaces, and looks for the header in lower case, where the section's name is kept as it is written. The two
+  values do not contradict each other. It is a defect of that engine's stream head and not of the relay, and it
+  is not changed here; the Java engine sends the section's header alone.
+- **With the switch off, an application that carries the entries writes eight lines at startup,** `Skip [GET]
+  /api/inbox/config - Service relay.inbox.config not available` and seven more, as for any entry whose function
+  is not registered.
+- **Of step 2, seen with the page served by an engine:** after a reload on a question's page the count of unread
+  messages shows only once the inbox or the history has been read, since the count is over the rows that the
+  page holds. Not changed.
+
+**Checked.**
+
+- **The Java engine module's suite, 424 tests,** of which 15 are new, and the example's 64. The relay's tests run
+  through the HTTP edge on a stand-in for the dashboard: a reply returned byte for byte with its content type; the
+  request behind the relay equal to the same request at an entry bound directly, but for the URL; a call that
+  crosses the wire to the application's own event endpoint; a refusal; a POST with its body; the stream as
+  Server-Sent Events with `Last-Event-ID` and `since` seen by the stand-in; a refusal before the stream opens;
+  and both relays with nowhere to go. Eleven defects planted one at a time were each caught: the request rebuilt
+  without its headers, the reply's status dropped, its headers dropped, a route with nowhere to go not refused,
+  the stream not asked for as a stream, the stream relay silent with nowhere to go, the engine never naming the
+  inbox, the stream's entry without `stream: true`, `/inbox/*` not bound, the report at startup without the
+  stream's route, and the report listing the routes that the map names.
+- **The Rust engine crate:** one test of fourteen steps in lock-step with the Java tests, through the HTTP edge
+  on a port of its own, and the same eleven defects, each caught.
+- **Each engine with each pack's dashboard behind it** - the inbox in memory, nobody signing in, a local broker
+  whose topics exist before the applications start, no model. In each of the four combinations, fifteen calls of
+  the API, sent to the dashboard and through the relay, answered the same: eight byte for byte and seven
+  refusals as the same JSON object. The stream through the relay began with `ready` and replayed the record. An
+  answer sent through the relay was accepted, a second one was refused with 409, and a comment was published:
+  on the Java engine with the Python dashboard, and on the Rust engine with the Node.js dashboard.
+- **In a browser, the page served by each engine** in development mode, with the Node.js dashboard: the inbox
+  listed the questions that wait and showed the stream as live; a fourth question arrived by the stream as
+  unread; an answer sent through the page made the question answered, with the engine's notification below it;
+  a reload on a question's page opened it again. On the Java engine also a comment that asked for a follow-up,
+  the history, the transcripts, and the way from the Playground's Tools menu. With `app.env=prod` each engine's
+  page showed the home view with the Inbox, loaded the Inbox's chunk when it was opened, and fetched no file of
+  the Playground.
+- **The switch off,** the example's default, and **the dashboard down,** the first finding above: on each
+  engine. With the switch off the config names the Playground alone, the calls answer 404, and `/inbox` returns
+  the page. On the Rust engine also the relay on without a map: the warning at startup lists the eight routes,
+  and a call answers 503 with its route's name.
+- **The logs.** Neither engine wrote an `Authorization` or an `X-Inbox-User` value or the name of the person at
+  the page, and the dashboards wrote no token.
+
+**Not run.** The `oauth2` mode: the page has no sign-in until step 4, and the relay passes the header without
+reading it, which the tests hold on a stand-in. A dashboard on another host, and one behind TLS. A reverse proxy
+before the engine. Two browsers on one question and several hundred messages through the relay. A real phone, and
+a browser other than the one of the development tool. They are step 5's drive.

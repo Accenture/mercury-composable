@@ -73,6 +73,7 @@ to avoid breaking the system unintentionally.
 | notify.person                | Publish a notification for a person (ADR-0043)                 | ask-person |
 | graph.progress.*             | The relay of one node of a watched graph run: its progress events to the caller | minigraph |
 | graph.run.socket.reply       | The flow reply of a graph run started from a WebSocket session (`/ws/graph-run/{graph_id}`) | minigraph |
+| relay.inbox.*                | The relay of the Inbox page's calls to the Inbox dashboard of a language pack, with `inbox.ui.enabled` | minigraph |
 
 Routes from the last rows belong to **opt-in extension modules** (`minimalist-kafka`,
 `sync-over-async`, `minigraph-state-redis`, `agent-loop`, `ask-person`) and the knowledge graph engine: they

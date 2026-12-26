@@ -699,6 +699,29 @@ blank value keeps the default. Set it in `application.properties` or on the comm
 `-Dplayground.panel.name='My Awesome Dev Dashboard'`. The engine reports the name to the web application in its answer
 to `GET /api/ui/config`, and the web application shows it, as text, in place of its built-in title.
 
+### `inbox.ui.enabled` {#inbox-ui-enabled}
+
+| Type | Default |
+|------|---------|
+| `boolean` | `false` |
+
+Offers the Inbox page - the page of the [ask-a-person protocol](ask-a-person-protocol.md)'s Inbox dashboard, at
+`/inbox` - in an application that depends on `minigraph-playground-engine`, in dev mode and outside it. With `true`
+the engine names `inbox` among the modules of `GET /api/ui/config`, so that the web application shows the page, and
+registers the relay: the functions `relay.inbox.*`, which forward the page's calls under `/api/inbox/` to the
+dashboard's functions and return each reply as it came. For any other value, and for none, the functions do not
+register, their `rest.yaml` entries are skipped with a warning at start-up, and the calls answer 404.
+
+The dashboard runs in a language pack, and the engine reaches each of its functions through
+[`yaml.event.over.http`](#yamleventoverhttp): the routes `inbox.config`, `inbox.messages`, `inbox.message`,
+`inbox.events`, `inbox.answer`, `inbox.comment`, `inbox.transcripts` and `inbox.transcript`, each mapped to the
+dashboard's event endpoint. A route that the map does not name answers 503 with the route's name. The application's
+`rest.yaml` carries one entry for each call, with the dashboard's function behind `relay.` - `relay.inbox.messages`
+for `GET /api/inbox/messages` - the `stream: true` entry of `GET /api/inbox/events`, and two entries that bind
+`get.index.html` to `/inbox` and `/inbox/*`. The Playground example (`examples/minigraph-playground`) has all of it.
+The relay reads no header: the dashboard resolves who is at the page from each request
+([Inbox Dashboard API](inbox-dashboard-api.md#who-is-at-the-page)).
+
 ## Component Scanning & Startup
 
 ### `modules.autostart`

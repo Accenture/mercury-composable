@@ -118,6 +118,20 @@ to review: the order of the inbox, newest first; a view that shows no row below 
 unread counts. Found: the API's list has no parameter for a graph or a screening, so those two filters work on
 what the page has read. Not built: the relay, the sign-in, the live drive and the guides.
 
+**Build, 2026-12-26 (the spec's section 18.3).** Step 3 is built in both engines: the relay and the stream relay,
+behind `inbox.ui.enabled`, which is off by default. With the switch on, an engine names the inbox among the
+modules of `GET /api/ui/config`, relays the seven calls under `/api/inbox/` that answer once to the dashboard's
+functions over the Event-over-HTTP map and returns each reply as it came, relays `GET /api/inbox/events` as a
+stream, and returns the page for `/inbox` and below. The relay reads no header and knows nobody. Set in the build
+and open to review: one route for each call - the dashboard's route behind `relay.` - so that `rest.yaml` stays
+the one place that maps a URL to a function; the entries name no authentication function and no CORS section; and
+a route that the map does not name answers 503 with the route's name. Each engine ran with the dashboards of both
+packs behind it: fifteen calls of the API answered the same on the direct path and through the relay, and the
+page served by an engine listed, received by the stream, answered and commented. Found: a dashboard that is down
+answers 500 with its address in the message, which is what every Event-over-HTTP call answers for a peer that is
+down; the maintainer rules whether the relay hides it. Not built: the sign-in, the live drive and the guides - so
+an engine offers the Inbox of a dashboard that asks nobody to sign in.
+
 **Resolution.**
 
 ---

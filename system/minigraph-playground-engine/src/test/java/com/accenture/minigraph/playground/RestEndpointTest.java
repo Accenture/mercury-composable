@@ -58,7 +58,8 @@ class RestEndpointTest {
         assertTrue(uiPayload.trim().endsWith("</html>"));
         assertTrue(uiPayload.contains("<div id=\"root\"></div>"));
         // "/" reaches it too, and so does the route of a view, so that a reload on the view returns the page
-        for (var path : new String[] {"/", "/json-path"}) {
+        for (var path : new String[] {"/", "/json-path", "/inbox", "/inbox/history", "/inbox/messages/q-1",
+                                      "/inbox/transcripts/c-1"}) {
             var page = new AsyncHttpRequest().setMethod("GET").setTargetHost(target).setUrl(path);
             page.setHeader("Accept", "text/html");
             var served = po.request(new EventEnvelope().setTo(ASYNC_HTTP_CLIENT).setBody(page), 5000).get();
@@ -73,7 +74,8 @@ class RestEndpointTest {
         assertInstanceOf(Map.class, configResponse.getBody());
         Map<String, Object> answer = (Map<String, Object>) configResponse.getBody();
         assertEquals(true, answer.get("dev"));
-        assertEquals(List.of("playground"), answer.get("modules"));
+        // inbox.ui.enabled=true in the test configuration, so the engine names the inbox too
+        assertEquals(List.of("playground", "inbox"), answer.get("modules"));
         assertEquals("", answer.get("panel_name"));
         // the legacy WebSocket consoles are retired with their endpoint
         for (var id : new String[] {"graph", "json"}) {
