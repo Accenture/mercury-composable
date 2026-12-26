@@ -1,0 +1,485 @@
+/*
+ * The Inbox module's styles. The colours, radii and shadows are the shell's variables
+ * (src/shell/index.css). The page is one column that a phone shows as it is: the header
+ * wraps, and nothing needs a pointer.
+ */
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── The header: the title, the views, who is at the page, the stream ── */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.tabs,
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.tab,
+.other {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.tab:hover,
+.other:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.tabActive {
+  background: var(--primary-20);
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+
+.count {
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--primary-color);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.spacer {
+  flex: 1 1 0;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.who .input {
+  width: 12rem;
+}
+
+.stream {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.stream::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.stream[data-state='open']::before {
+  background: var(--success-color);
+}
+
+.stream[data-state='waiting']::before,
+.stream[data-state='connecting']::before {
+  background: var(--warning-color);
+}
+
+/* ── The body ── */
+
+.main {
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.problem,
+.notice {
+  margin: 0.75rem 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+}
+
+.problem {
+  background: var(--danger-08);
+  border: 1px solid var(--danger-30);
+}
+
+.notice {
+  background: var(--primary-20);
+  border: 1px solid var(--primary-40);
+}
+
+.problem .button {
+  margin-top: 0.5rem;
+}
+
+/* ── Controls ── */
+
+.input {
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.input:focus {
+  border-color: var(--input-focus-border);
+}
+
+textarea.input {
+  width: 100%;
+  resize: vertical;
+}
+
+.button {
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+.button:disabled {
+  cursor: default;
+  color: var(--text-muted);
+  background: var(--disabled-bg);
+}
+
+.primary {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.filters input[type='search'] {
+  flex: 1 1 16rem;
+}
+
+/* ── A list of messages ── */
+
+.list {
+  list-style: none;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.list li + li {
+  border-top: 1px solid var(--border-color);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 1rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--hover-bg);
+}
+
+.rowTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row[data-unread] .rowTitle {
+  font-weight: 600;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--primary-color);
+}
+
+.rowText {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.rowMeta {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+.badge {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--primary-20);
+  color: var(--primary-hover);
+  font-size: 0.75rem;
+}
+
+.badge[data-kind='pending'] {
+  background: var(--warning-20);
+  color: var(--text-primary);
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* ── One message ── */
+
+.link {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.card {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.cardTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.state {
+  margin: 0.5rem 0 0.25rem;
+  font-weight: 600;
+}
+
+.state[data-state='pending'] {
+  color: var(--warning-color);
+}
+
+.state[data-state='answered'] {
+  color: var(--success-strong);
+}
+
+.state[data-state='expired'] {
+  color: var(--text-secondary);
+}
+
+.text {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.facts,
+.answers {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  list-style-position: inside;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.1875rem 0;
+}
+
+.fact dt {
+  flex: 0 0 12rem;
+  color: var(--text-secondary);
+}
+
+.fact dd {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.form .field,
+.form .item {
+  width: 100%;
+}
+
+.item {
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.prompt {
+  padding: 0 0.375rem;
+  font-weight: 600;
+}
+
+.section {
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.heading {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.5rem;
+}
+
+.comments {
+  list-style: none;
+}
+
+.comment {
+  padding: 0.5rem 0;
+}
+
+.comment + .comment {
+  border-top: 1px solid var(--border-color);
+}
+
+/* ── A transcript ── */
+
+.details {
+  margin-top: 0.5rem;
+}
+
+.details summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.code {
+  margin-top: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  max-height: 28rem;
+  overflow: auto;
+  background: var(--console-bg);
+  color: var(--console-text);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono-code);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ── A phone's width ── */
+
+@media (max-width: 40rem) {
+  .spacer {
+    display: none;
+  }
+
+  .who {
+    flex: 1 1 100%;
+  }
+
+  .who .input {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .filters > * {
+    flex: 1 1 100%;
+  }
+
+  .fact dt {
+    flex-basis: 100%;
+  }
+}

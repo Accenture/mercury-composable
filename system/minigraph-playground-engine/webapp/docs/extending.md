@@ -9,7 +9,9 @@ bundle to both engines ([build-test-deploy.md](build-test-deploy.md)).
 ### Add a module
 
 A module is a part of the web application that the shell loads on demand, under routes of its
-own ([architecture.md](architecture.md#the-shell-and-the-modules)).
+own ([architecture.md](architecture.md#the-shell-and-the-modules)). The Inbox module
+(`src/modules/inbox/`) is the example to read: a description, a provider above its own routes, a
+client over the shell's request helper, and one stream.
 
 1. Create `src/modules/<id>/` with two files. `module.ts` exports the description: the `id`, the
    `availability` (`dev` or `always`), the `entries` (a title and a route for each view) and
@@ -24,6 +26,12 @@ own ([architecture.md](architecture.md#the-shell-and-the-modules)).
    a reload on the route returns the entry page.
 5. Keep to the boundary: import from `src/shell/api.ts` and `src/kits/` alone. Code that a second
    module needs moves to `src/kits/` first. `npm test` runs the boundary test.
+6. Call the server through `shell.request` and follow a stream with `shell.events`, never with
+   `fetch` or an `EventSource` of the module's own: the session's authorization is added there.
+7. Show the page's other views in the module's own frame, from `shell.entries`.
+8. Test the pure half and the client in the module's `__tests__/`. Test the page as a whole in
+   `src/test/__tests__/`, with the module loaded through the shell and a stand-in for its server
+   in place of `fetch`, as `inboxPage.test.tsx` does.
 
 ### Add a playground
 

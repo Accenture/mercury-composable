@@ -37,7 +37,7 @@ import {
 import { useGraphUndo } from '../hooks/useGraphUndo';
 import { MAX_BATCH_NODE_ACTIONS } from '../graphActions/batchNodeActions';
 import { ToastContainer } from './Toast';
-import Navigation from './Navigation';
+import Navigation, { type OtherView } from './Navigation';
 import GraphSaveButton from './GraphSaveButton/GraphSaveButton';
 import SavedGraphsMenu from './SavedGraphsMenu/SavedGraphsMenu';
 import RightPanel from './RightPanel/RightPanel';
@@ -75,6 +75,8 @@ interface PlaygroundProps {
   config: PlaygroundConfig;
   /** the name the engine reported for the Minigraph panel (playground.panel.name), if any */
   panelName?: string;
+  /** the views of the page's other modules, which the Tools menu lists below the playgrounds */
+  otherViews?: readonly OtherView[];
 }
 
 /**
@@ -112,7 +114,7 @@ function asPercent(value: number): string {
   return `${value}%`;
 }
 
-export default function Playground({ config, panelName }: PlaygroundProps) {
+export default function Playground({ config, panelName, otherViews }: PlaygroundProps) {
   const { title: configTitle, titleFromServer, wsPath, storageKeyPayload, storageKeyHistory, storageKeyTab, storageKeySavedGraphs, supportsUpload, supportsClipboard, supportsHelp, helpContentProfile = 'minigraph', supportsAuthoring, supportsGraphRun, supportsSessionCollaboration, tabs } = config;
   // the server may rename the panel (playground.panel.name); the config title is the default
   const title = useMemo(
@@ -1020,6 +1022,7 @@ export default function Playground({ config, panelName }: PlaygroundProps) {
             onPackageGraphs={supportsAuthoring ? handleOpenPackagePanel : undefined}
             onDeployGraphs={supportsAuthoring ? handleOpenDeployPanel : undefined}
             onEditSchema={supportsAuthoring ? handleOpenSchemaPanelFromMenu : undefined}
+            otherViews={otherViews}
           />
           {supportsHelp && (
             <div className={styles.helpButtonWrapper}>

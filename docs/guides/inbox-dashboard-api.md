@@ -43,8 +43,10 @@ page calls and an installation's own dashboard builds on.*
 >   fields. The protocol is accepted as
 >   [ADR-0043](../arch-decisions/ADR.md#adr-0043) (2026-12-25, after its live drive; raised as RFC-0022 in the
 >   [RFC register](../arch-decisions/RFC.md), and the design record is
->   `draft-design-specs/ask-a-person-protocol.md`, section 12). The page that calls this API is RFC-0024, open,
->   and not built. The record behind the calls is the [Inbox Store Contract](inbox-store-contract.md).
+>   `draft-design-specs/ask-a-person-protocol.md`, section 12). The page that calls this API is the Inbox module
+>   of RFC-0024, which is open: the module is built in the engines' web application, and no engine offers it
+>   yet, since the relay that leads its calls here is a later step of that build. The record behind the calls
+>   is the [Inbox Store Contract](inbox-store-contract.md).
 
 ## Where the API is served
 

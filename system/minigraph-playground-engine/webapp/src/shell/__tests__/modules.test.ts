@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MODULES } from '../../modules';
+import { inbox } from '../../modules/inbox/module';
 import { playground } from '../../modules/playground/module';
-import { registerModules, resolveView } from '../registry';
+import { registerModules, resolveView, shellEntries } from '../registry';
 
 describe('the registry of this bundle', () => {
-  it('lists the Playground', () => {
-    expect(MODULES).toEqual([playground]);
+  it('lists the Playground and the Inbox', () => {
+    expect(MODULES).toEqual([playground, inbox]);
   });
 
   it('gives every module an id of its own and routes that no other module has', () => {
@@ -32,5 +33,38 @@ describe('the registry of this bundle', () => {
     const production = registerModules(MODULES, { dev: false, name: '', panelName: '', modules: [] });
     expect(resolveView('/', production)).toEqual({ kind: 'home' });
     expect(resolveView('/json-path', production)).toEqual({ kind: 'redirect', to: '/' });
+  });
+
+  it('registers the Inbox in every environment, where the engine offers it', () => {
+    const offered = { name: '', panelName: '', modules: ['playground', 'inbox'] };
+    expect(registerModules(MODULES, { ...offered, dev: false })).toEqual([inbox]);
+    expect(registerModules(MODULES, { ...offered, dev: true })).toEqual([playground, inbox]);
+    expect(registerModules(MODULES, { ...offered, dev: true, modules: ['playground'] })).toEqual([playground]);
+  });
+
+  it('shows the Inbox at its route and below it, and never takes a route of the Playground', () => {
+    const production = registerModules(MODULES, { dev: false, name: '', panelName: '', modules: ['inbox'] });
+    expect(resolveView('/inbox', production)).toEqual({ kind: 'module', module: inbox });
+    expect(resolveView('/inbox/messages/7f3a', production)).toEqual({ kind: 'module', module: inbox });
+    expect(resolveView('/', production)).toEqual({ kind: 'home' });
+    expect(resolveView('/inboxes', production)).toEqual({ kind: 'redirect', to: '/' });
+    const dev = registerModules(MODULES, { dev: true, name: '', panelName: '', modules: ['playground', 'inbox'] });
+    expect(resolveView('/', dev)).toEqual({ kind: 'module', module: playground });
+    expect(resolveView('/inbox/history', dev)).toEqual({ kind: 'module', module: inbox });
+  });
+
+  it('tells a module the page\'s views: the home view where the root shows it, then each module\'s', () => {
+    const production = registerModules(MODULES, { dev: false, name: '', panelName: '', modules: ['inbox'] });
+    expect(shellEntries(production)).toEqual([
+      { module: 'home', title: 'Home', route: '/' },
+      { module: 'inbox', title: 'Inbox', route: '/inbox' },
+    ]);
+    const dev = registerModules(MODULES, { dev: true, name: '', panelName: '', modules: ['playground', 'inbox'] });
+    expect(shellEntries(dev)).toEqual([
+      { module: 'playground', title: 'Minigraph', route: '/' },
+      { module: 'playground', title: 'JSON-Path', route: '/json-path' },
+      { module: 'inbox', title: 'Inbox', route: '/inbox' },
+    ]);
+    expect(shellEntries([])).toEqual([{ module: 'home', title: 'Home', route: '/' }]);
   });
 });

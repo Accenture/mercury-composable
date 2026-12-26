@@ -6,6 +6,9 @@ import { PLAYGROUND_CONFIGS } from './config/playgrounds';
 import { WebSocketProvider } from './contexts/WebSocketContext';
 import { ClipboardProvider } from './contexts/ClipboardContext';
 
+/** The module's id, as `module.ts` gives it to the registry. */
+export const PLAYGROUND_MODULE_ID = 'playground';
+
 /** The browser tab's title while the Playground is shown. */
 export const PLAYGROUND_TAB_TITLE = 'Minigraph Playground';
 
@@ -20,6 +23,9 @@ export default function PlaygroundModule({ shell }: { shell: Shell }) {
     document.title = PLAYGROUND_TAB_TITLE;
   }, []);
 
+  // what the page offers beside the Playground: the Tools menu lists it below the playgrounds
+  const otherViews = shell.entries.filter(entry => entry.module !== PLAYGROUND_MODULE_ID);
+
   return (
     // The connection manager lives in the module, above its routes: the connections survive a
     // move between the two playgrounds, and a page that never shows the module - every page
@@ -31,7 +37,14 @@ export default function PlaygroundModule({ shell }: { shell: Shell }) {
             <Route
               key={cfg.path}
               path={cfg.path}
-              element={<Playground key={cfg.path} config={cfg} panelName={shell.config.panelName} />}
+              element={(
+                <Playground
+                  key={cfg.path}
+                  config={cfg}
+                  panelName={shell.config.panelName}
+                  otherViews={otherViews}
+                />
+              )}
             />
           ))}
         </Routes>

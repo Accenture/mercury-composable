@@ -2,8 +2,10 @@
 
 **Status:** ROUND 2 - round 1 was written on 2026-12-22 (Claude Code for the maintainer) from the maintainer's design
 note of that day and his rulings R5 and R6 on the ask-a-person protocol. Round 2, 2026-12-23, records his review of
-round 1 (section 17). The build started on 2026-12-25 on his word: step 1 of section 12 is built in both engines,
-and section 18 records what the build set. Steps 2 to 6 are not built. Raised as RFC-0024 in
+round 1 (section 17). The build started on 2026-12-25 on his word: steps 1 and 2 of section 12 are built - the
+shell with the Playground as its first module, in both engines, and the Inbox module in the web application - and
+section 18 records what the build set. Steps 3 to 6 are not built, so no engine offers the Inbox yet. Raised as
+RFC-0024 in
 [`docs/arch-decisions/RFC.md`](../docs/arch-decisions/RFC.md).
 **Serves:** `bp-agent-orchestration` → `vision-mercury-composable` (the collaboration foundation of both tracks, and
 Track 2's person in the loop).
@@ -364,3 +366,113 @@ and different at the Quick Links menu by the two retired links alone.
 
 **Not run.** A browser other than the one of the development tool. A device of a phone's width: the home view is
 one column and the Playground is unchanged. The Vite development server on port 3000 against a running engine.
+
+### 18.2 Step 2 - the Inbox module (2026-12-26)
+
+Built on the maintainer's word, "Start step 2", in the web application, and its bundle released to both engines.
+No engine offers the module yet: the relay that leads its calls to the dashboard is step 3, so no page shows it.
+The web application's own pages describe the result (`webapp/docs/architecture.md`, *The Inbox module*); this
+section records what the build set where the paper left a choice, where it differs from the paper's text, and what
+it found.
+
+**What is built.**
+
+- **The module, `src/modules/inbox/`,** against the Inbox Dashboard API
+  ([`docs/guides/inbox-dashboard-api.md`](../docs/guides/inbox-dashboard-api.md)). Four views at `/inbox` and
+  below it: the inbox, a message, the history and the transcripts. Its code is a chunk of its own of about 35 kB,
+  which needs React and the router and nothing of the Playground.
+- **The shell's two helpers of section 4,** `request` and `events`, and the page's views (`entries`), from which
+  each module shows the way to the others.
+- **A stand-in for the dashboard, and the tests on it.** The stand-in holds the contract's replies over a record
+  in memory, and a test plays everything that is not the page: the engine that asks and says what it makes of a
+  reply, the notify topic, another gateway, a connection that breaks. The page is tested as a whole - the shell,
+  the registry, the module loaded as the shell loads it - with the stand-in in place of `fetch`.
+
+**Set in the build, for the maintainer's review.**
+
+- **The routes.** `/inbox` (the questions that wait), `/inbox/messages/{id}`, `/inbox/history`,
+  `/inbox/transcripts` and `/inbox/transcripts/{conversation}`. The module has one entry, *Inbox*, and shows its
+  own three views as tabs. A reload on any of them needs `get.index.html` bound to `/inbox` and below it, which is
+  step 3's entry in `rest.yaml`.
+- **The order of the inbox is the API's: newest first, by when a question was asked.** Section 6.2 says "in the
+  order they were asked" and names no direction. The API lists from the newest and a page is read from there, so a
+  list that began with the oldest question would have to read every page before it shows the first row.
+- **A list is read a page at a time, and a view shows no row below what it has read.** The page holds one store of
+  rows, which every call and the stream feed. A row that changes below the last row of a view's last page - an old
+  question that is assigned to somebody - is held and is shown once the view reads that far, so a list has no gap
+  that a person cannot see. How far each list was read is kept while the module is open.
+- **A pending question is listed with the open ones,** marked with who sent the answer, until its answer arrives.
+  The page reads the open questions a page at a time and the newest page of the pending ones.
+- **Unread** is a baseline - the change sequence at the device's first visit, so that the record it finds asks for
+  no attention - and the messages opened since, at most 1,000 of them. It counts the questions that wait and the
+  notifications, and shows in the *Inbox* tab and in the browser's title. A message is read when its page is
+  opened, and what follows a question while its page is open is read as it is shown. The history has *Mark
+  everything as read*.
+- **Who is at the page under `none`** is a name typed into the module's header, sent as `X-Inbox-User` and kept in
+  the browser. A character that a header cannot carry is left out of it. Without a name the dashboard takes the
+  page for `anonymous`, and "assigned to me" is not offered.
+- **Under `oauth2` the module says that the page's sign-in is not built, shows nothing and opens no stream.** The
+  sign-in is step 4.
+- **A refusal keeps what the person filled in.** The reason is shown in the engine's words, and the question is
+  open again with its form as it was.
+- **A comment that may not have been kept.** After a 503 the text stays in its field, the page reads the question
+  again and tells the person to read the comments before sending it once more, as the API's page advises.
+- **Moving between modules.** The shell draws no bar of its own: the Playground lists the other views at the foot
+  of its Tools menu, and the Inbox shows them in its header - the Playground's two views in development, and
+  *Home* where the root shows the home view.
+- **The stream helper** opens a stream that ended or failed again after a second, then twice as long each time up
+  to half a minute, and at once when the device is online again. It has no watch on a connection that goes
+  silent without ending.
+- **The page reads nothing twice after a break.** It comes back with `?since=<seq>`, the dashboard tells what
+  changed meanwhile, and no list is read again.
+- **Where a whole page is tested.** A module's tests keep to the module boundary, so they cannot hold the shell.
+  The tests of the page as a whole are in `src/test/__tests__/`, which the boundary leaves free.
+
+**Differs from the paper's text.**
+
+- **`events` takes a path that is read for every connection, and options, in place of a last id** (section 5).
+  The API's events carry no id, and its page says that a page keeps the highest sequence it has seen and comes
+  back with `?since=<seq>`. So the cursor is the module's, and it writes it into the path. A stream whose events
+  do carry an id is asked to continue after the last one, with `Last-Event-ID`.
+- **`Shell.session` is still absent.** It comes with the sign-in, step 4. Until then `request` adds nothing.
+- **The filters for the graph and the screening work on what the page has read** (section 6.2 names them beside
+  the text search). The API's list takes a state, a type, an assignment and a text, and no graph and no screening.
+  The text search covers a graph's id.
+- **No library loads with the Inbox** (section 10 names the sign-in library). It comes with step 4.
+
+**Found.**
+
+- **The API's list has no parameter for a graph or a screening.** In an inbox of several hundred questions the two
+  filters therefore show what the page has read and not what the inbox holds. Two parameters on the list would
+  close it. The API is a published contract that both packs hold, so the build did not change it: it is the
+  maintainer's to rule.
+- **Without the relay an engine answers a call under `/api/inbox/` with its own 404,** and the page says "The
+  inbox did not answer: Resource not found." Seen when the development server's proxy led the call to an engine.
+  With `inbox.ui.enabled` off the engine reports no inbox and the module is not registered, so a person does not
+  meet it.
+
+**Checked.**
+
+- The web application's suite, 75 files and 672 tests, of which 105 are new. Eleven defects planted one at a time
+  were each caught: the cursor left out when the stream is opened again, a row shown below what a view has read,
+  a yes and a no sent as text, a list read before the stream is ready, an earlier change replacing a later one,
+  the name left out of a call, a comment shown twice, a refusal that leaves no word, a module that imports the
+  other, a stream helper that never opens a stream again, and a notification left unread on its question's page.
+- In a browser on the stand-in, served by the development server: every view at a desktop's width and at 390
+  pixels, where nothing is wider than the page; in development mode, the way from the Playground's Tools menu to
+  the Inbox and back.
+- **In a browser against the Node.js pack's Inbox dashboard** - its inbox in memory, nobody signing in - beside
+  the Java engine's Playground example on a local broker, with no model. The development server's proxy stood in
+  for the relay. Four questions asked through the engine were listed, the fourth by the stream and as unread. An
+  answer sent through the page was accepted by the engine, its answer message made the question answered, and the
+  engine's notification followed. A reply whose value was no option of its item - the page's request was
+  changed on its way for this, since the form sends no such value - came back with the engine's reason, and the
+  question was open again with its form as it was. A comment that asked somebody to follow up was
+  published and assigned the question. A comment of another gateway, published to the notify topic, showed with
+  who wrote it, of which kind and through which gateway, and assigned the question anew. The history listed all of
+  it, and the transcripts were empty, as the API says of an inbox in memory. The dashboard's log held no token.
+- The bundle: a fresh build equals the files deployed to both engines. The engine module's suite in both engines.
+
+**Not run.** The Python pack's dashboard. A stream that breaks, two browsers on one question and several hundred
+messages against a real dashboard: they ran on the stand-in. The `oauth2` mode. A real phone, and a browser other
+than the one of the development tool. A page served by an engine, which needs the relay. They are step 5's drive.

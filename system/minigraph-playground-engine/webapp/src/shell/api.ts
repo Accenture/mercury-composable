@@ -32,9 +32,54 @@ export interface ModuleEntry {
   route: string;
 }
 
+/** A view that the page offers, as a module's own navigation may show it. */
+export interface ShellEntry extends ModuleEntry {
+  /** the id of the module that the view belongs to; `home` for the shell's home view */
+  module: string;
+}
+
+/** One event of a stream of server-sent events. */
+export interface StreamEvent {
+  /** the event's name; `message` when the stream names none */
+  event: string;
+  /** the event's data, as the text that was sent */
+  data: string;
+  /** the event's id, when the stream gives one */
+  id?: string;
+}
+
+/** A stream connects, is open, or waits before it connects again. */
+export type StreamState = 'connecting' | 'open' | 'waiting';
+
+export interface StreamOptions {
+  /** the headers of a connection; read for every connection */
+  headers?: () => Record<string, string>;
+  /** told at every change of the stream's state */
+  onState?: (state: StreamState) => void;
+}
+
 /** What a module receives from the shell. */
 export interface Shell {
+  /** what the engine reported when the page started */
   config: UiConfig;
+  /** every view that the page offers: the home view where it is shown, and each registered module's views */
+  entries: readonly ShellEntry[];
+  /**
+   * A call to the server that serves the page. A module makes its calls through it, so that the
+   * session's authorization is added in one place once the sign-in is built.
+   */
+  request: (path: string, init?: RequestInit) => Promise<Response>;
+  /**
+   * Follows a stream of server-sent events, read with `fetch`, until the function it returns is
+   * called. A stream that ends or fails is opened again, after a pause that grows. The path is
+   * read for every connection, so a caller that keeps a cursor writes it into the path; a stream
+   * whose events carry an id is asked to continue after the last one (`Last-Event-ID`).
+   */
+  events: (
+    path: string | (() => string),
+    onEvent: (event: StreamEvent) => void,
+    options?: StreamOptions,
+  ) => () => void;
 }
 
 /** A module, as the registry (`src/modules.ts`) lists it. */

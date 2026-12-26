@@ -15,6 +15,9 @@ import { describe, expect, it } from 'vitest';
  *
  * The rules are checked on the import statements of every source file under `src/`. No lint
  * dependency is added for it.
+ *
+ * A test of a whole page - the shell with a module on a stand-in for its server - is neither
+ * the shell's nor a module's, and lives in `src/test/__tests__/`, which these rules leave free.
  */
 
 interface Import {
@@ -214,6 +217,8 @@ describe('the module boundary - this web application', () => {
     expect(files).toContain('src/kits/serviceLinks.ts');
     expect(files).toContain('src/modules/playground/module.ts');
     expect(files.filter(file => file.startsWith('src/modules/playground/')).length).toBeGreaterThan(150);
+    expect(files).toContain('src/modules/inbox/module.ts');
+    expect(files.filter(file => file.startsWith('src/modules/inbox/')).length).toBeGreaterThan(15);
   });
 
   it('finds the imports that cross the boundary by its allowed doors', () => {
@@ -224,6 +229,13 @@ describe('the module boundary - this web application', () => {
     expect(all.some(i => i.file.startsWith('src/modules/playground/') && i.target === 'src/kits/serviceLinks')).toBe(true);
     expect(all.some(i => i.file === 'src/modules.ts' && i.target === 'src/modules/playground/module')).toBe(true);
     expect(all.some(i => i.file === 'src/modules/playground/module.ts' && i.dynamic && i.target === 'src/modules/playground/index')).toBe(true);
+    // the Inbox uses the shell's interface, and the registry its description
+    expect(all.some(i => i.file.startsWith('src/modules/inbox/') && i.target === 'src/shell/api')).toBe(true);
+    expect(all.some(i => i.file === 'src/modules.ts' && i.target === 'src/modules/inbox/module')).toBe(true);
+    expect(all.some(i => i.file === 'src/modules/inbox/module.ts' && i.dynamic && i.target === 'src/modules/inbox/index')).toBe(true);
+    // no module's file imports a file of the other
+    expect(all.some(i => moduleOf(i.file) !== null && i.target !== null && moduleOf(i.target) !== null
+      && moduleOf(i.target) !== moduleOf(i.file))).toBe(false);
   });
 
   it('has no import that breaks a rule', () => {

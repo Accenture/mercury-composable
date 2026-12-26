@@ -124,7 +124,7 @@ Expected churn by kind of change:
 | Change | Files that change |
 |---|---|
 | Help page text | `playground-<hash>.js`, its `.map`, and `index-<hash>.js` with its `.map` and `template/webapp.html`, since the entry names the Playground's chunk by its hash |
-| Application source | the chunk the file belongs to - `index-<hash>.js` for the shell, `playground-<hash>.js` for the Playground - with its `.map`, and `webapp.html` when the entry's hash changes; a vendor chunk only when tree-shaking changes (PR #493 shrank `vendor-panels`) |
+| Application source | the chunk the file belongs to - `index-<hash>.js` for the shell, `playground-<hash>.js` for the Playground, `inbox-<hash>.js` for the Inbox - with its `.map`, and `webapp.html` when the entry's hash changes; a vendor chunk only when tree-shaking changes (PR #493 shrank `vendor-panels`) |
 | Comment-only source edit | the `.map` only |
 | Dependency bump | the matching `vendor-*` chunk and map (`codeSplitting.groups` in `vite.config.ts` keeps React, react-router, @xyflow/react, react-markdown + remark-gfm, react-json-view-lite and react-resizable-panels in their own chunks, React made first); any other dependency, such as `html-to-image` (pinned at 1.11.11, see [graph-view.md](graph-view.md#image-export)), is in the chunk of the module that uses it, `playground-<hash>.js`; `THIRD-PARTY-LICENSES.md` carries the new version, and a new or a dropped package's entry |
 
@@ -135,7 +135,7 @@ panel lists no `playground-` chunk and none of the libraries that only the Playg
 
 ## Testing
 
-`npm test` runs Vitest once (67 files, 567 tests as of 2026-12-25). Conventions:
+`npm test` runs Vitest once (75 files, 672 tests as of 2026-12-26). Conventions:
 
 - The default environment is `node` (`vitest.config.ts`); component and hook tests that need a DOM
   declare `// @vitest-environment happy-dom` at the top of the file.
@@ -148,6 +148,11 @@ panel lists no `playground-` chunk and none of the libraries that only the Playg
   you add a classifier rule.
 - Tests that import `src/modules/playground/data/helpContent.ts` run the real glob (Vite resolves it under Vitest), so
   `helpContent.test.ts` asserts on the shipped help text.
+- A module's tests keep to the module boundary, as its code does (`src/shell/__tests__/boundary.test.ts`). A test
+  of a whole page - the shell with its helpers and a module loaded through the registry - lives in
+  `src/test/__tests__/`, which the boundary leaves free. `inboxPage.test.tsx` runs the Inbox page on a stand-in for
+  the Inbox dashboard (`src/modules/inbox/__tests__/standIn.ts`) that takes the place of `fetch`: the test plays the
+  engine, the notify topic and another gateway, and reads what the dashboard was asked.
 
 Engine-side checks that read the help pages, the entry page or the bundle, worth running after a release:
 
