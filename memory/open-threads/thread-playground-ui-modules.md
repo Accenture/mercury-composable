@@ -72,13 +72,38 @@
     takes the first entry that matches: `/api/inbox` goes ahead of `/api`, or the engine answers the
     page's call with its own 404. What a browser shows and no test holds gets its test, seen to fail,
     before it is called fixed.
-  - **Left:** steps 3 to 6 of the spec's section 12 - the relay and the stream relay behind
-    `inbox.ui.enabled`, which also binds `get.index.html` to `/inbox` and below and lets the engine name
-    the inbox among its modules; the sign-in seams and the sample; the live drive; the guides and the
+  - **Step 3 of the build, the relay and the stream relay (built 2026-12-26 in both engines, behind
+    `inbox.ui.enabled`, off by default; raised the same day as #779 and mercury #480, Increment 263 of the
+    Rust repository).** `InboxRelay`, one function under seven routes -
+    the dashboard's route behind `relay.` - sends a call under `/api/inbox/` as REST automation built it
+    to the dashboard's function over the Event-over-HTTP map and returns the reply as it came;
+    `InboxStreamRelay`, an interceptor behind the `stream: true` entry, sends `GET /api/inbox/events` on
+    with the caller's reply address. With the switch on the engine names `inbox` among its modules in
+    every mode, and `get.index.html` is bound to `/inbox` and below. The Playground example of both
+    engines carries the entries, the map and the switch. The engine module's suite is 424 tests, and
+    eleven planted defects were each caught in each engine. Each engine ran with each pack's dashboard
+    behind it: fifteen calls of the API answered the same on both paths, and the page served by an engine
+    listed, received by the stream, answered and reloaded. Its log is 2026-12-26-022340.md.
+  - **Set in that step and open to the maintainer's review (the spec's section 18.3):** one route for
+    each call, the target read from `my_route`, so that `rest.yaml` stays the one map of URLs; no
+    authentication function and no CORS section on the entries; a route that the map does not name
+    answers 503 with the route's name, and a line at startup lists such routes; the stream's own header
+    section; the starter template unchanged. **For his ruling:** a dashboard that is down answers a
+    relayed call with 500 and its address in the message, which is what every Event-over-HTTP call
+    answers for a peer that is down - the relay cannot tell it from the dashboard's own 500, so hiding
+    it is a change of the Event-over-HTTP client.
+  - **Lessons of step 3 for the steps that follow.** A relay that returns every reply as it came returns
+    the transport's failure too. The response headers of both engines are read whole in a drive: the
+    Rust engine's stream sends `Cache-Control` twice, its own default beside the section's, which no
+    test named. A twin's write-up reviews the original: the Java report at startup had left the stream's
+    route out. Two requests are compared with one correlation id sent, since REST automation mints one
+    for each request; a refusal is compared as JSON, since the engine that answers the browser writes it.
+  - **Left:** steps 4 to 6 of the spec's section 12 - the sign-in seams and the sample, without which the
+    page works with a dashboard that asks nobody to sign in; the live drive; the guides and the
     removal of the Node.js pack's UI. The dashboard's backend of RFC-0022 is on the `main` of both packs
     since 2026-12-25, with its API page at schema version 2 (steps 5 and 8 of the build of ADR-0043, as
     RFC-0022 is since its promotion). The retirement step of that build waits for the drive of the Inbox
     module.
   → proposal: RFC-0024
   → serves: vision-mercury-composable
-  <!-- id: playground-ui-modules | created: 2026-12-22 | last_used: 2026-12-26 | uses: 7 | tier: working | origin: 2026-12-22-200822 -->
+  <!-- id: playground-ui-modules | created: 2026-12-22 | last_used: 2026-12-26 | uses: 8 | tier: working | origin: 2026-12-22-200822 -->
