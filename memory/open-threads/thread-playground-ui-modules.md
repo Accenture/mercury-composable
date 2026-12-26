@@ -98,17 +98,16 @@
     test named. A twin's write-up reviews the original: the Java report at startup had left the stream's
     route out. Two requests are compared with one correlation id sent, since REST automation mints one
     for each request; a refusal is compared as JSON, since the engine that answers the browser writes it.
-  - **After step 3, its two findings closed (built 2026-12-26 on the maintainer's word, "a follow up
-    small PR is good"; #780, squash `58f3affb2`, and mercury #481, merge `9a9ff9f5`, Increment 264 of the
-    Rust repository, both MERGED 2026-12-26).** The Inbox page counts what is unread the same after a
-    reload: a device that was here before reads the API's replay from its baseline once the stream is
-    ready, a page at a time, and the rows join the page's one store; a first visit and a reload after
-    which nothing changed read none. The bundle is rebuilt in both engines. In the Rust engine the loader of REST automation holds the name of
-    a header that a `rest.yaml` section adds in lower case, as this engine's does, so a streamed response
-    carries one `cache-control`. Set in the build (the spec's section 18.4): the replay is read to its end
-    with no cap, and one that fails is read again at the next `ready`. A count that every view shows is
-    computed from what every view reads; step 2's tests of the count all began on the inbox. Its log is
-    2026-12-26-031354.md.
+  - **After step 3, its two findings closed (built 2026-12-26 on the maintainer's word, "a follow up small PR is
+    good"; #780, squash `58f3affb2`, and mercury #481, merge `9a9ff9f5`, Increment 264 of the Rust repository,
+    both MERGED 2026-12-26).** The Inbox page counts what is unread the same after a reload: a device that was
+    here before reads the API's replay from its baseline once the stream is ready, a page at a time, and the rows
+    join the page's one store; a first visit and a reload after which nothing changed read none. The bundle is
+    rebuilt in both engines. In the Rust engine the loader of REST automation holds the name of a header that a
+    `rest.yaml` section adds in lower case, as this engine's does, so a streamed response carries one
+    `cache-control`. Set in the build (the spec's section 18.4): the replay is read to its end with no cap, and
+    one that fails is read again at the next `ready`. A count that every view shows is computed from what every
+    view reads; step 2's tests of the count all began on the inbox. Its log is 2026-12-26-031354.md.
   - **Left:** steps 4 to 6 of the spec's section 12 - the sign-in seams and the sample, without which the
     page works with a dashboard that asks nobody to sign in; the live drive; the guides and the
     removal of the Node.js pack's UI. The dashboard's backend of RFC-0022 is on the `main` of both packs
