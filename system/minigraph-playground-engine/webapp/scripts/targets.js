@@ -4,7 +4,7 @@ import { resolve } from 'path';
 // One webapp, two engines. The bundle is built once and deployed to a TARGET: the
 // resources folder of the Java engine (this repo) or of the Rust engine (the sibling
 // mercury repo). deploy.js writes the hashed assets under {resources}/public/assets and
-// the entry page to {resources}/template/playground.html; clean.js removes exactly
+// the entry page to {resources}/template/webapp.html; clean.js removes exactly
 // those. The Rust target also receives a mirror of the help pages, because the help
 // markdown is compiled INTO the bundle at build time and ALSO read by the engine at
 // run time for the console 'help' command - one source (this repo), two copies.

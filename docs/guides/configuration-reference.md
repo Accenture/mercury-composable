@@ -694,10 +694,10 @@ The TTL of a graph run started from the WebSocket entry.
 | `String` | none - the panel shows `Minigraph Playground` |
 
 Renames the Minigraph Playground panel, the heading in its top-left corner. It applies in dev mode (`app.env=dev`),
-where the engine serves the Playground; the browser tab's title and the JSON-Path playground keep theirs. A blank value
-keeps the default. Set it in `application.properties` or on the command line,
-`-Dplayground.panel.name='My Awesome Dev Dashboard'`. The engine writes the name, escaped for HTML, into the page it
-serves, and the web app shows it in place of its built-in title.
+where the web application shows the Playground; the browser tab's title and the JSON-Path playground keep theirs. A
+blank value keeps the default. Set it in `application.properties` or on the command line,
+`-Dplayground.panel.name='My Awesome Dev Dashboard'`. The engine reports the name to the web application in its answer
+to `GET /api/ui/config`, and the web application shows it, as text, in place of its built-in title.
 
 ## Component Scanning & Startup
 

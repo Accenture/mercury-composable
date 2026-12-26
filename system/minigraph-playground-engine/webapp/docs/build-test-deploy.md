@@ -41,19 +41,25 @@ A deploy writes the bundle in two parts and, for the Rust target, mirrors the he
 |---|---|---|
 | Hashed assets (`index-*.js`, `vendor-*.js`, `*.css`, source maps) | `src/main/resources/public/assets/` | `crates/knowledge-graph/resources/public/assets/` |
 | License notices (`THIRD-PARTY-LICENSES.md`, see [below](#third-party-license-notices)) | `src/main/resources/public/assets/` | `crates/knowledge-graph/resources/public/assets/` |
-| Entry page (`dist/index.html`) | `src/main/resources/template/playground.html` | `crates/knowledge-graph/resources/template/playground.html` |
+| Entry page (`dist/index.html`) | `src/main/resources/template/webapp.html` | `crates/knowledge-graph/resources/template/webapp.html` |
 | Help pages (`help *.md`) | *(the source)* `src/main/resources/help/` | mirrored to `crates/knowledge-graph/resources/help/` |
 
-Why the entry page lives outside the static folder: the engine's `get.index.html` function serves
-`template/playground.html` only when `app.env=dev`. Without dev mode the home page is the plain
-"MiniGraph Service" page in `public/index.html`, so a production deployment never shows the
-Playground. `public/index.html` is never touched by the scripts.
+The entry page is the same in every environment: the shell asks the engine what the application is
+(`GET /api/ui/config`) and loads the Playground's chunk in development mode alone
+([architecture.md](architecture.md#the-shell-and-the-modules)). The engine's `get.index.html`
+function serves the page for `/index.html`, which `/` reaches too, and for the route of every view,
+so that a reload on a view returns the page.
 
-The entry page carries one tag the server fills: `<meta name="playground-panel-name" content="">`. The Java
-engine's `get.index.html` writes the application property `playground.panel.name` into its `content`, escaped
-for HTML, and `src/utils/panelName.ts` shows that name in place of the Minigraph panel's built-in title. Keep the
-tag exactly as `index.html` has it: the engine finds it by its text, and `GetIndexHtmlTest` fails on a built page
-that lacks it. A page served with the tag empty, by the Rust engine for example, keeps the built-in title.
+Why the entry page lives outside the static folder, under a name of its own: in the Java engine
+`platform-core` and the event script engine each carry a `public/index.html`, and in an application
+the first one on the classpath is served. A page named `public/index.html` in this module is a third
+candidate, and whether it is the one served depends on the order of the jars - in the Playground
+example it is not. The engine module therefore carries no `public/index.html`, and
+`GetIndexHtmlTest` holds it to that.
+
+The engine writes nothing into the page. The name of the Minigraph panel (`playground.panel.name`)
+is part of the engine's answer to the config call, and
+`src/modules/playground/utils/panelName.ts` shows it in place of the panel's built-in title.
 
 The Rust repo is expected **beside** this one under the same parent folder
 (`…/sandbox/mercury-composable` and `…/sandbox/mercury`). Set `MERCURY_RUST_REPO` to point
@@ -87,7 +93,7 @@ the Java engine's jar as `public/assets/THIRD-PARTY-LICENSES.md`, and a running 
 
 ## The help pages are part of the bundle
 
-`src/data/helpContent.ts` compiles every `src/main/resources/help/*.md` into the bundle at build
+`src/modules/playground/data/helpContent.ts` compiles every `src/main/resources/help/*.md` into the bundle at build
 time (`import.meta.glob` with `?raw`, eager). The same files are read by the engines at run time to
 answer the console `help` command, and the Rust engine reads its mirrored copy. Consequences:
 
@@ -110,24 +116,26 @@ reproduces every committed file byte for byte. Use that to attribute a diff befo
 npm ci && npm run build
 for f in dist/assets/*; do cmp -s "$f" "../src/main/resources/public/assets/$(basename "$f")" \
   && echo "same  $(basename "$f")" || echo "DIFF  $(basename "$f")"; done
-cmp dist/index.html ../src/main/resources/template/playground.html && echo "same  playground.html"
+cmp dist/index.html ../src/main/resources/template/webapp.html && echo "same  webapp.html"
 ```
 
 Expected churn by kind of change:
 
 | Change | Files that change |
 |---|---|
-| Help page text | `index-<hash>.js`, its `.map`, `template/playground.html` (new hash) |
-| Application source | `index-<hash>.js`, its `.map`, `playground.html`; a vendor chunk only when tree-shaking changes (PR #493 shrank `vendor-panels`) |
+| Help page text | `playground-<hash>.js`, its `.map`, and `index-<hash>.js` with its `.map` and `template/webapp.html`, since the entry names the Playground's chunk by its hash |
+| Application source | the chunk the file belongs to - `index-<hash>.js` for the shell, `playground-<hash>.js` for the Playground - with its `.map`, and `webapp.html` when the entry's hash changes; a vendor chunk only when tree-shaking changes (PR #493 shrank `vendor-panels`) |
 | Comment-only source edit | the `.map` only |
-| Dependency bump | the matching `vendor-*` chunk and map (`manualChunks` in `vite.config.ts` keeps react-router, @xyflow/react, react-markdown + remark-gfm, react-json-view-lite and react-resizable-panels in their own chunks); any other dependency, such as `html-to-image` (pinned at 1.11.11, see [graph-view.md](graph-view.md#image-export)), is in `index-<hash>.js`; `THIRD-PARTY-LICENSES.md` carries the new version, and a new or a dropped package's entry |
+| Dependency bump | the matching `vendor-*` chunk and map (`codeSplitting.groups` in `vite.config.ts` keeps React, react-router, @xyflow/react, react-markdown + remark-gfm, react-json-view-lite and react-resizable-panels in their own chunks, React made first); any other dependency, such as `html-to-image` (pinned at 1.11.11, see [graph-view.md](graph-view.md#image-export)), is in the chunk of the module that uses it, `playground-<hash>.js`; `THIRD-PARTY-LICENSES.md` carries the new version, and a new or a dropped package's entry |
 
 Live check: run the engine's playground example, open `http://127.0.0.1:8085`, and confirm the page
 references the new chunk (`curl -s http://127.0.0.1:8085/ | grep index-`); older hashes answer 404.
+Run it once more with `-Dapp.env=prod`: the page shows the home view, and the browser's network
+panel lists no `playground-` chunk and none of the libraries that only the Playground uses.
 
 ## Testing
 
-`npm test` runs Vitest once (61 files, 504 tests as of 2026-11-30). Conventions:
+`npm test` runs Vitest once (67 files, 567 tests as of 2026-12-25). Conventions:
 
 - The default environment is `node` (`vitest.config.ts`); component and hook tests that need a DOM
   declare `// @vitest-environment happy-dom` at the top of the file.
@@ -135,10 +143,10 @@ references the new chunk (`curl -s http://127.0.0.1:8085/ | grep index-`); older
   `sessionStorage` on every Node version. Node 25 turned its own Web Storage API on by default, and
   Vitest 4 keeps Node's unusable globals in happy-dom files; the setup file replaces both without
   reading them. It can go when the webapp moves to Vitest 5 (vitest-dev/vitest#10293).
-- The protocol classifier is tested from JSON fixtures in `src/protocol/__tests__/fixtures/`: each
+- The protocol classifier is tested from JSON fixtures in `src/modules/playground/protocol/__tests__/fixtures/`: each
   fixture lists raw backend strings and the event kinds they must produce. Add a fixture entry when
   you add a classifier rule.
-- Tests that import `src/data/helpContent.ts` run the real glob (Vite resolves it under Vitest), so
+- Tests that import `src/modules/playground/data/helpContent.ts` run the real glob (Vite resolves it under Vitest), so
   `helpContent.test.ts` asserts on the shipped help text.
 
 Engine-side checks that read the help pages, the entry page or the bundle, worth running after a release:
@@ -146,8 +154,8 @@ Engine-side checks that read the help pages, the entry page or the bundle, worth
 | Engine | Check |
 |---|---|
 | Java | `python3 scripts/check-minigraph-grammar.py` (every catalog command and skill has its help file; runs in the `docs` workflow) |
-| Java | `mvn -o test -pl system/minigraph-playground-engine -Dtest=ClaimMathExpressionDialectTest,PlaygroundTest,RestEndpointTest,GraphTaskTest,GraphSuspendResumeTest,BundleNoticesTest` |
-| Rust | `cargo test -p mercury-knowledge-graph -p minigraph-playground` (`tests/playground.rs` expects `help connect` and `describe skill graph.math` to answer from the mirrored pages) |
+| Java | `mvn -o clean test -pl system/minigraph-playground-engine -Dtest=ClaimMathExpressionDialectTest,PlaygroundTest,RestEndpointTest,GraphTaskTest,GraphSuspendResumeTest,BundleNoticesTest,GetIndexHtmlTest,GetUiConfigTest` - with `clean`, since a build without it leaves the files of the old bundle in `target/classes` |
+| Rust | `cargo test -p mercury-knowledge-graph -p minigraph-playground` (`tests/playground.rs` expects `help connect` and `describe skill graph.math` to answer from the mirrored pages; `tests/home_page.rs` holds the entry page to what it promises) |
 
 ## Troubleshooting
 

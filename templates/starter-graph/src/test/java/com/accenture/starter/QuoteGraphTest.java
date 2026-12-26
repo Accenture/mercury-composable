@@ -58,9 +58,10 @@ class QuoteGraphTest extends TestBase {
     }
 
     @Test
-    void homePageServesThePlaygroundInDevMode() throws ExecutionException, InterruptedException {
-        // application.properties ships app.env=dev, so get.index.html (also reached at "/") serves the
-        // Playground web app; without that switch the same route serves the plain service page
+    void homePageServesTheWebApplication() throws ExecutionException, InterruptedException {
+        // get.index.html (also reached at "/") serves the web application's entry page in every
+        // environment; the page asks /api/ui/config what to show - the Playground when app.env=dev,
+        // as application.properties ships it, and the home view otherwise
         PostOffice po = PostOffice.trackable("unit.test", "303", "TEST /");
         AsyncHttpRequest request = new AsyncHttpRequest();
         request.setTargetHost(host).setMethod("GET").setHeader("accept", "text/html").setUrl("/");
@@ -68,7 +69,7 @@ class QuoteGraphTest extends TestBase {
         EventEnvelope result = po.request(req, TIMEOUT).get();
         assertEquals(200, result.getStatus());
         assertInstanceOf(String.class, result.getBody());
-        assertTrue(((String) result.getBody()).contains("<title>Minigraph Playground</title>"));
+        assertTrue(((String) result.getBody()).contains("<div id=\"root\"></div>"));
     }
 
     @Test

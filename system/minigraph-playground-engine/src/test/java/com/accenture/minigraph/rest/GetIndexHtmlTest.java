@@ -22,58 +22,85 @@ import org.junit.jupiter.api.Test;
 import org.platformlambda.core.models.AsyncHttpRequest;
 import org.platformlambda.core.util.Utility;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Playground page's panel name: {@code playground.panel.name} renames the Minigraph panel by filling the page's
- * empty panel-name tag, and without it the page is served as the bundle built it.
+ * The web application's entry page: one page in every environment, {@code template/webapp.html} of the bundle.
+ * Nothing in CI builds the webapp, so these tests hold the committed bundle to what the page promises.
  */
 class GetIndexHtmlTest {
-    private static final String PAGE = "<head>\n<title>Minigraph Playground</title>\n" +
-            GetIndexHtml.PANEL_NAME_TAG + "\n</head>";
+    private static final Path RESOURCES = Path.of("src/main/resources");
+    private static final Pattern ASSET = Pattern.compile("(?:src|href)=\"(/assets/[^\"]+)\"");
+    private static final String REBUILD = " - rebuild the webapp bundle (npm run release)";
 
-    @Test
-    void theBuiltPageCarriesTheEmptyPanelNameTagOnce() {
-        var page = Utility.getInstance().stream2str(getClass().getResourceAsStream("/template/playground.html"));
-        assertEquals(page.indexOf(GetIndexHtml.PANEL_NAME_TAG), page.lastIndexOf(GetIndexHtml.PANEL_NAME_TAG));
-        assertTrue(page.contains(GetIndexHtml.PANEL_NAME_TAG), "rebuild the webapp bundle (npm run release)");
+    private static String entryPage() {
+        var in = GetIndexHtmlTest.class.getResourceAsStream(GetIndexHtml.ENTRY_PAGE);
+        assertNotNull(in, "no entry page " + GetIndexHtml.ENTRY_PAGE + REBUILD);
+        return Utility.getInstance().stream2str(in);
     }
 
     @Test
-    void aNameFillsTheTagEscapedForTheAttribute() {
-        var page = GetIndexHtml.withPanelName(PAGE, "  R&D <dev> \"blue\" 'team'  ");
-        assertTrue(page.contains("<meta name=\"playground-panel-name\" " +
-                "content=\"R&amp;D &lt;dev&gt; &quot;blue&quot; &#39;team&#39;\">"));
-        assertFalse(page.contains(GetIndexHtml.PANEL_NAME_TAG));
-        // the browser tab keeps its title
-        assertTrue(page.contains("<title>Minigraph Playground</title>"));
+    void theFunctionServesTheEntryPageOfTheBundleAsItIs() {
+        var served = new GetIndexHtml().handleEvent(Map.of(), new AsyncHttpRequest(), 1);
+        assertEquals("text/html; charset=utf-8", served.getHeader("Content-Type"));
+        assertEquals(entryPage(), served.getBody());
     }
 
     @Test
-    void noNameOrABlankOneLeavesThePageAsBuilt() {
-        assertSame(PAGE, GetIndexHtml.withPanelName(PAGE, null));
-        assertSame(PAGE, GetIndexHtml.withPanelName(PAGE, "   "));
+    void theEntryPageIsTheShellAndCarriesNoPanelNameTag() {
+        var page = entryPage();
+        assertTrue(page.contains("<div id=\"root\"></div>"), "the entry page has no root element" + REBUILD);
+        assertTrue(page.contains("<script type=\"module\" crossorigin src=\"/assets/index-"),
+                "the entry page loads no entry chunk" + REBUILD);
+        // the panel name comes from GET /api/ui/config: the engine writes nothing into the page
+        assertFalse(page.contains("playground-panel-name"), "the entry page still has a panel-name tag" + REBUILD);
     }
 
     @Test
-    void aPageWithoutTheTagIsServedUnchanged() {
-        var page = "<head><title>Minigraph Playground</title></head>";
-        assertSame(page, GetIndexHtml.withPanelName(page, "My Awesome Dev Dashboard"));
-    }
-
-    @Test
-    void thePropertyRenamesThePanelOfTheServedPage() {
-        // app.env=dev in the test configuration, so the function serves the Playground page
-        System.setProperty(GetIndexHtml.PANEL_NAME, "My Awesome Dev Dashboard");
-        try {
-            var renamed = (String) new GetIndexHtml().handleEvent(Map.of(), new AsyncHttpRequest(), 1).getBody();
-            assertTrue(renamed.contains("<meta name=\"playground-panel-name\" content=\"My Awesome Dev Dashboard\">"));
-        } finally {
-            System.clearProperty(GetIndexHtml.PANEL_NAME);
+    void everyAssetOfTheEntryPageIsInTheBundle() {
+        var assets = ASSET.matcher(entryPage()).results().map(found -> found.group(1)).toList();
+        assertFalse(assets.isEmpty(), "the entry page names no asset" + REBUILD);
+        for (var asset : assets) {
+            assertTrue(Files.isRegularFile(RESOURCES.resolve("public" + asset)),
+                    asset + " is not in the bundle" + REBUILD);
         }
-        var plain = (String) new GetIndexHtml().handleEvent(Map.of(), new AsyncHttpRequest(), 1).getBody();
-        assertTrue(plain.contains(GetIndexHtml.PANEL_NAME_TAG));
+    }
+
+    @Test
+    void theEntryPageLoadsNoneOfThePlaygroundsCode() {
+        // The Playground is a chunk of its own that the shell loads in development mode. A page outside
+        // development must fetch neither that chunk nor the libraries that only the Playground uses.
+        var assets = ASSET.matcher(entryPage()).results().map(found -> found.group(1)).toList();
+        for (var asset : assets) {
+            for (var playgroundOnly : new String[] {"playground-", "vendor-xyflow-", "vendor-markdown-",
+                                                    "vendor-json-view-", "vendor-panels-"}) {
+                assertFalse(asset.startsWith("/assets/" + playgroundOnly),
+                        "the entry page loads " + asset + ", which belongs to the Playground");
+            }
+        }
+        assertTrue(assets.stream().anyMatch(asset -> asset.startsWith("/assets/vendor-react-")));
+        assertTrue(assets.stream().anyMatch(asset -> asset.startsWith("/assets/vendor-router-")));
+    }
+
+    @Test
+    void theTwoPagesOfTheOldChoiceAndTheLegacyConsolesAreGone() {
+        var templates = RESOURCES.resolve("template");
+        for (var page : new String[] {"index.html", "playground.html", "ws-graph.html", "ws-json.html"}) {
+            assertFalse(Files.exists(templates.resolve(page)), "template/" + page + " is still in the module");
+        }
+    }
+
+    @Test
+    void theModuleCarriesNoStaticIndexPage() {
+        // platform-core and the event script engine each carry a public/index.html, and in an application the
+        // first one on the classpath is served - so the entry page has a name of its own outside the static
+        // folder, and this module adds no third page of that name
+        assertFalse(Files.exists(RESOURCES.resolve("public/index.html")));
+        assertNotEquals("/public/index.html", GetIndexHtml.ENTRY_PAGE);
     }
 }

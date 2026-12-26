@@ -182,12 +182,18 @@ The Playground is not a separate application — it rides along in any Mercury a
    belong together: `app.env=dev` without the routes gives you a WebSocket and no HTTP surface;
    the routes without `app.env=dev` give you a start-up log full of
    `Skip [POST] /api/companion/{id}/sync - Service ... not available`.
-3. **The home page route** — `get.index.html` at `/index.html`, which a request for `/` also
-   reaches. The function follows the same switch: it serves the Playground web app when
-   `app.env=dev` and a plain service page for any other value (or no `app.env` at all), so a
-   production deployment never shows the Playground UI. The Playground page lives outside the
-   static folder (`template/playground.html` in the engine jar); without this route, `/` falls
-   through to the engine's static `index.html`, which is the same plain page in both modes.
+3. **The web application's two routes** — `get.index.html` at `/index.html`, which a request for
+   `/` also reaches, and `get.ui.config` at `/api/ui/config`. The first serves the web
+   application's entry page, the same page in every environment. The page asks the second what the
+   application is, and shows the Playground when the answer reports dev mode: for any other value
+   of `app.env`, or none, it shows a home view with the application's name and the service
+   endpoints, so a production deployment never shows the Playground UI - and none of the
+   Playground's code is fetched there. Without the `get.ui.config` entry the page shows the home
+   view in dev mode too. A third entry binds `get.index.html` to `/json-path`, the route of the
+   JSON-Path playground, so that a reload there returns the page. The entry page lives outside the
+   static folder (`template/webapp.html` in the engine jar); without the `get.index.html` route,
+   `/` falls through to the static `index.html` of `platform-core` or of the event script engine,
+   a placeholder page.
    `playground.panel.name` renames the panel's heading, for example
    `-Dplayground.panel.name='My Awesome Dev Dashboard'`; without it the panel reads `Minigraph Playground`
    ([Configuration Reference](../configuration-reference.md#playground-panel-name)).
@@ -205,8 +211,9 @@ production routes. Remove the single `app.env=dev` line to close the whole surfa
 > jar's static `classpath:/public/index.html`, `platform-core` ships a placeholder welcome page at
 > the same resource path, and whichever jar came first on the classpath won — every test, `curl`,
 > and companion command still succeeded while the browser showed the placeholder. Since 4.12.15 the
-> Playground page is served by `get.index.html` from `template/playground.html`, so the classpath
-> order no longer decides what the browser shows: both jars' static `index.html` are plain pages.
+> page is served by `get.index.html` from outside the static folder - `template/webapp.html`, the
+> web application's entry page - so the classpath order no longer decides what the browser shows:
+> the engine jar carries no static `index.html`, and the other two jars' are placeholder pages.
 
 ## User–AI collaboration {#collaboration}
 

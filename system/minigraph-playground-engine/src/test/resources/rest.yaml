@@ -4,6 +4,9 @@
 # for the original URL and path parameters
 #
 rest:
+  # The web application's entry page - one page in every environment, also reached at "/".
+  # The page asks GET /api/ui/config what the application is and shows the modules on offer:
+  # the Playground when app.env=dev, and the home view with the service endpoints otherwise.
   - service: "get.index.html"
     methods: ['GET']
     url: "/index.html"
@@ -12,9 +15,21 @@ rest:
     headers: header_1
     tracing: true
 
-  - service: "get.ws.html"
+  # The route of a view of the web application returns the entry page too, so that a reload
+  # on the view opens it again. One entry for each view below "/".
+  - service: "get.index.html"
     methods: ['GET']
-    url: "/api/ws/{id}"
+    url: "/json-path"
+    timeout: 10s
+    cors: cors_1
+    headers: header_1
+    tracing: true
+
+  # What the application is, for the web application: the mode, the application's name, the
+  # name of the Minigraph panel and the modules on offer. Served in every environment.
+  - service: "get.ui.config"
+    methods: ['GET']
+    url: "/api/ui/config"
     timeout: 10s
     cors: cors_1
     headers: header_1

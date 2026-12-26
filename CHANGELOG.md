@@ -342,6 +342,66 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    purpose. With `redis.cluster.detect=auto` the store sends one `INFO cluster` at its first connection. A
    Redis ACL user of the store on a server older than 6.2 must be allowed `EVAL`, where it needed `MULTI` and
    `EXEC`. An application that depends on `minigraph-state-redis` gets `redis-connection` with it.
+4. **The Playground UI is a shell and modules: one entry page in every environment, the Playground loaded on
+   demand, a home view outside development, and the two legacy WebSocket consoles retired - the first step of
+   RFC-0024's build.** Until now the engine chose between two pages on the server: the Playground's when
+   `app.env=dev`, and a plain service page otherwise. The web application was one piece, so a page that showed
+   it fetched all of it.
+   - **The shell asks the engine what the application is.** A new function, `get.ui.config`, bound to
+     `GET /api/ui/config`, exists in every environment and answers with `dev` (true when `app.env=dev`), the
+     application's `name`, the `panel_name` (`playground.panel.name`, in development mode alone) and the
+     `modules` on offer (`playground`, in development mode alone). The page calls it once at its start and
+     registers its modules from the answer. An answer that does not come - no such entry, an error status, no
+     network - is read as no development mode and no module. The answer is a courtesy to the page and no
+     gate: every Playground service stays absent outside development, as before.
+   - **The Playground is the first module, in development mode alone.** Its two playgrounds keep their
+     addresses, `/` and `/json-path`, and nothing that a developer sees there changes. Its code is a chunk of
+     its own that the shell loads when one of its routes is first opened, and the connection manager is
+     inside the module, so a page outside development opens no WebSocket.
+   - **Outside development the page shows a home view:** the application's name and the links to `/info`,
+     `/info/lib`, `/info/routes`, `/health` and `/env`. It takes the plain service page's place.
+   - **One entry page.** `get.index.html` serves `template/webapp.html` in every environment and writes
+     nothing into it. `template/playground.html`, `template/index.html` and the engine module's
+     `public/index.html` are gone. The page keeps a name of its own outside the static folder because
+     `platform-core` and the event script engine each carry a `public/index.html`, and in an application the
+     first one on the classpath is served.
+   - **A reload on a view returns the page.** The shipped `rest.yaml` files bind `get.index.html` to
+     `/json-path` as well. Before, a request for `/json-path` answered 404, so a reload on the JSON-Path
+     playground failed.
+   - **The two legacy WebSocket consoles are retired** (the maintainer's ruling on RFC-0024): the pages
+     `ws-graph.html` and `ws-json.html`, the function `get.ws.html`, its `/api/ws/{id}` entry and the two
+     links in the Quick Links menu. The Playground's own WebSocket paths are unchanged.
+   - **The bundle.** A page outside development loads five files of about 236 kB together - the entry, the
+     runtime, React, the router and one stylesheet - where every page loaded about 1,265 kB. The Playground
+     and the four libraries that only it uses load with it. `vite.config.ts` names the libraries' chunks as
+     `codeSplitting` groups, React first: the `manualChunks` function it replaces is deprecated in the
+     bundler, and it had split React among the libraries' chunks, which made the entry import them all. A
+     module imports from the shell's interface and from `src/kits/` alone, and a test reads the imports of
+     every source file to hold that.
+   - **Checked.** The web application's suite, 67 files and 567 tests, of which 6 files are new; the engine
+     module's suite from a clean build. In a browser on both engines, in development mode and with
+     `app.env=prod`: the files a page fetches, the config call, the home view, a reload on `/json-path`, a
+     renamed panel whose name holds markup, shown as text. The page of a jar built from `main` and the new
+     page were compared by a digest of every element - its text, class names, styles and position - at eight
+     steps through the menus, the help panel, a console command, the workspace, the JSON-Path view and back:
+     equal at seven, and different at the Quick Links menu by the two retired links alone.
+
+   **Upgrade notes.**
+   - **ACTION - add the config entry.** An application with a `rest.yaml` of its own adds the entry for
+     `get.ui.config` at `/api/ui/config`. Without it the page shows the home view in development mode too,
+     and the Playground does not appear.
+   - **ACTION - `GET /api/ws/graph` and `GET /api/ws/json` are gone** and answer 404. Remove the
+     `get.ws.html` entry from a `rest.yaml`; one left in place is skipped at start-up with a warning.
+   - Add the entry that binds `get.index.html` to `/json-path` to have a reload there return the page.
+   - Outside development `get.index.html` serves the web application's entry page where it served the plain
+     page. The page fetches its files from `/assets/` and calls `/api/ui/config`; the Playground's chunks are
+     files of the bundle, as its assets were, and are not fetched.
+   - The engine jar carries no `public/index.html`. An application that does not route `get.index.html` gets
+     the placeholder page of `platform-core` or of the event script engine at `/`, whichever comes first on
+     its classpath.
+   - `GetIndexHtml.PANEL_NAME` is `GetUiConfig.PANEL_NAME`, and the entry page has no
+     `playground-panel-name` tag: code that read the tag reads `panel_name` from the config call.
+   - An unknown path inside the page leads to `/`, where it led to `/json-path`.
 
 ### Fixed
 

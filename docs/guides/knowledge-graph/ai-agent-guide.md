@@ -691,10 +691,12 @@ browser notices).
 > layers. Until 4.12.14, listing them individually could also hide the Playground: its page was the
 > engine jar's static `classpath:/public/index.html`, `platform-core` carries a placeholder welcome
 > page at the *same* path, and the first jar on the classpath won — `mvn test`, `curl` and the
-> companion endpoint all still passed, so only a browser revealed it. Since 4.12.15 the Playground
-> page is `template/playground.html`, served by `get.index.html` **only when `app.env=dev`**; both
-> jars' static `index.html` are plain pages, so a production deployment never shows the Playground
-> UI — and the `get.index.html` route below is what makes the UI appear in dev mode.
+> companion endpoint all still passed, so only a browser revealed it. Since 4.12.15 the page lies
+> outside the static folder and is served by `get.index.html`. It is the web application's entry
+> page, `template/webapp.html`, the same page in every environment: it asks `GET /api/ui/config`
+> what the application is and shows the Playground **only when `app.env=dev`**, and a home view
+> with the service endpoints otherwise. The `get.index.html` and `get.ui.config` routes below are
+> what make the UI appear in dev mode.
 
 **`rest.yaml` — two named profiles.** The template's route list mixes three kinds of routes;
 know which bar you are building to:
@@ -743,7 +745,7 @@ rest:
     tracing: true
 
   # ── [playground-enabled] UI plumbing — required when a human opens the UI ─
-  # Serves the Playground web app when app.env=dev, a plain service page otherwise
+  # The web application's entry page, also reached at "/": the same page in every environment
   - service: 'get.index.html'
     methods: ['GET']
     url: '/index.html'
@@ -751,13 +753,22 @@ rest:
     cors: cors_1
     headers: header_1
 
-  - service: 'get.ws.html'
+  # The route of a view returns the entry page too, so that a reload on the view opens it again
+  - service: 'get.index.html'
     methods: ['GET']
-    url: '/api/ws/{id}'
+    url: '/json-path'
     timeout: 10s
     cors: cors_1
     headers: header_1
-    tracing: true
+
+  # What the application is: the page shows the Playground when this reports dev mode.
+  # Without this entry the page shows its home view, in dev mode too.
+  - service: 'get.ui.config'
+    methods: ['GET']
+    url: '/api/ui/config'
+    timeout: 10s
+    cors: cors_1
+    headers: header_1
 
   # The Graph tab's model fetch after `describe graph` / `export graph`
   - service: 'show.graph.model'

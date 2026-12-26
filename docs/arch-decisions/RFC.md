@@ -47,7 +47,7 @@
 rulings on the ask-a-person protocol (RFC-0022): the modules of the UI are built into one bundle, modular because
 the design is the template from which the field implements a UI dashboard of its own; the UI is not trusted and
 signs in, with a sample from the framework and the field's own identity provider behind a hook. The design record is
-`draft-design-specs/playground-ui-modules.md`, round 2. Nothing is built.
+`draft-design-specs/playground-ui-modules.md`, round 2. The build started on 2026-12-25; see *Build* below.
 
 Today there are two web applications. The Playground is one single-page application in this repository, served by
 the engine in development only; outside development the engine serves a plain service page, chosen on the server.
@@ -95,6 +95,16 @@ WebSocket consoles are retired with this change, which removes a shipped endpoin
 The Inbox is offered in a development engine too. No starter module is published: the Inbox dashboard's API is what
 the field builds on, so that API is published as a contract and the module interface stays the web application's
 own. This refines the reason that the first paragraph gives for the modular design.
+
+**Build, 2026-12-25 (on the maintainer's word; the spec's section 18).** Step 1 of the six is built in both
+engines: the shell, with the Playground as its first module. The page asks `GET /api/ui/config` what the
+application is and registers its modules from the answer; the Playground is a chunk of its own, loaded in
+development mode alone; outside development the page shows the home view and fetches none of the Playground's
+code; one entry page, `template/webapp.html`, is served in every environment; a reload on a view returns the
+page; and the two legacy WebSocket consoles are gone. Set in the build and open to review: the answer of the
+config call, the entry page's place outside the static folder, and the `Shell` interface, which holds the config
+alone until the Inbox module and the sign-in need more. Not built: the Inbox module, the relay, the sign-in, the
+live drive and the guides.
 
 **Resolution.**
 

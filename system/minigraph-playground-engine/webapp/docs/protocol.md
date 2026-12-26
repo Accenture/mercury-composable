@@ -4,9 +4,9 @@ The Playground speaks to the engine through a WebSocket session that carries **p
 (the console), plus a few REST endpoints for payloads too large or too binary for the console. The
 Java and the Rust engine answer with the same lines, which is what lets one bundle serve both. This
 page lists the contract from the webapp's side: what it sends, what it expects back, and how every
-incoming line is classified. The source of truth is `src/protocol/classifier.ts` and the parsers it
-calls (`src/utils/messageParser.ts`, `src/session/sessionParser.ts`,
-`src/graphRun/graphRunProtocol.ts`).
+incoming line is classified. The source of truth is `src/modules/playground/protocol/classifier.ts` and the parsers it
+calls (`src/modules/playground/utils/messageParser.ts`, `src/modules/playground/session/sessionParser.ts`,
+`src/modules/playground/graphRun/graphRunProtocol.ts`).
 
 ## The WebSocket session
 
@@ -64,7 +64,7 @@ Every command string is validated and size-checked in the builder before it is s
 
 `classifyMessage(msgId, raw)` returns one or more `ProtocolEvent`s for every message; the kernel
 emits them on the bus once, in rule order, and keeps a `classificationMap` for rendering. Rules, in
-the order they run (`src/protocol/classifier.ts`):
+the order they run (`src/modules/playground/protocol/classifier.ts`):
 
 | # | Event kind | Fires when the raw message… | Consumers |
 |---|---|---|---|
@@ -121,7 +121,7 @@ and `/env` to port 8085).
 | `/api/companion/{sessionId}/sync` | POST, `text/plain` | AI agents, not the UI | Shown in the Session menu from the `Companion endpoint:` line; a companion drives the session with the same commands and the console shows its lines. The engine refuses `session subscribe/unsubscribe/reset` there. |
 | `/info`, `/info/lib`, `/info/routes`, `/health`, `/env` | GET | `NavMenu` quick links | Open in a new tab. |
 
-### The live graph JSON (`MinigraphGraphData`, `src/utils/graphTypes.ts`)
+### The live graph JSON (`MinigraphGraphData`, `src/modules/playground/utils/graphTypes.ts`)
 
 ```json
 {

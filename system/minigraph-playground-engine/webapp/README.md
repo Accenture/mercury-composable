@@ -4,6 +4,8 @@ A lightweight, browser-based developer tool for interacting with Mercury Composa
 
 This folder is the single source of the Playground UI for both engines: the Java engine in this repository and the Rust engine in the sibling `mercury` repository serve the bundle built here. Technical documentation for developers and AI agents lives in [docs/](docs/README.md).
 
+The web application is a small shell and the modules it loads on demand. The shell asks the engine what the application is and shows the modules on offer: the Playground in development mode (`app.env=dev`), and outside development a home view with the application's name and the service endpoints. The pages below describe the Playground.
+
 ---
 
 ## Table of Contents
@@ -41,7 +43,7 @@ npm run release:rust   # the Rust engine (the sibling mercury repository)
 npm run release:all    # both engines from one build
 ```
 
-`release` cleans the target, builds the app (typecheck + `vite build`) and deploys the output in two parts: the hashed assets into `src/main/resources/public/assets/` (static content) and the entry page into `src/main/resources/template/playground.html`, which the engine's `get.index.html` function serves only when `app.env=dev`. Outside dev mode the home page is the plain service page, so a production deployment never shows the Playground UI. `src/main/resources/public/index.html` is that plain page and is left alone.
+`release` cleans the target, builds the app (typecheck + `vite build`) and deploys the output in two parts: the hashed assets into `src/main/resources/public/assets/` (static content) and the entry page into `src/main/resources/template/webapp.html`, which the engine's `get.index.html` function serves in every environment. The page is a shell: it asks the engine what the application is (`GET /api/ui/config`) and loads the Playground, a chunk of its own, in development mode alone (`app.env=dev`). Outside development it shows the home view - the application's name and the service endpoints - and fetches none of the Playground's code.
 
 `release:rust` deploys the same bundle into `crates/knowledge-graph/resources/` of the `mercury` repo checked out beside this one (set `MERCURY_RUST_REPO` to point elsewhere) and mirrors the help pages there too: the help markdown is compiled into the bundle at build time and read by the engines at run time, so both copies come from `src/main/resources/help/` in this repository. The committed bundle and help pages in both repos are build artifacts of this folder — edit sources and help here, then release to both. Details: [docs/build-test-deploy.md](docs/build-test-deploy.md).
 
@@ -248,7 +250,7 @@ The panel split is not stored: every page load opens at the default widths.
 | Route | Title | WebSocket endpoint | Purpose |
 |---|---|---|---|
 | `/json-path` | JSON-Path Playground | `/ws/json/path` | Evaluate JSONPath expressions against a loaded document |
-| `/minigraph` | Minigraph Playground | `/ws/graph/playground` | Create and query a Knowledge Graph |
+| `/` | Minigraph Playground | `/ws/graph/playground` | Create and query a Knowledge Graph |
 
 ### Minigraph quick start
 
@@ -286,7 +288,7 @@ Overview locally; unsupported Minigraph topics continue to the backend.
 
 ## Adding a New Playground
 
-1. Open `src/config/playgrounds.ts`.
+1. Open `src/modules/playground/config/playgrounds.ts`.
 2. Add a new entry to the `PLAYGROUND_CONFIGS` array:
 
 ```ts
@@ -300,7 +302,7 @@ Overview locally; unsupported Minigraph topics continue to the backend.
 }
 ```
 
-3. That's it — the route, navigation link, and storage keys are all generated automatically. No changes to `App.tsx` or `Navigation.tsx` are needed.
+3. Add the playground's title and route to the `entries` of `src/modules/playground/module.ts`, and an entry for the route in the application's `rest.yaml` that is bound to `get.index.html`, so that a reload on the route returns the page. The route inside the module, the navigation link and the connection are generated from the config.
 
 To add new **Quick load** samples, add entries to the `SAMPLE_DATA` object in the same file using the `json_<label>` or `xml_<label>` key convention.
 
