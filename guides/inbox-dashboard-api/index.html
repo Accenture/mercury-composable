@@ -3423,8 +3423,10 @@ page calls and an installation's own dashboard builds on.</em></p>
   fields. The protocol is accepted as
   <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> (2026-12-25, after its live drive; raised as RFC-0022 in the
   <a href="../../arch-decisions/RFC/">RFC register</a>, and the design record is
-  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The page that calls this API is RFC-0024, open,
-  and not built. The record behind the calls is the <a href="../inbox-store-contract/">Inbox Store Contract</a>.</li>
+  <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The page that calls this API is the Inbox module
+  of RFC-0024, which is open: the module is built in the engines' web application, and no engine offers it
+  yet, since the relay that leads its calls here is a later step of that build. The record behind the calls
+  is the <a href="../inbox-store-contract/">Inbox Store Contract</a>.</li>
 </ul>
 </blockquote>
 <h2 id="where-the-api-is-served">Where the API is served<a class="headerlink" href="#where-the-api-is-served" title="Permanent link">&para;</a></h2>
