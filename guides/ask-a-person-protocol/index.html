@@ -3206,9 +3206,11 @@
   engines.
   The protocol's <code>comment</code> type, by which a comment that is written in one gateway shows in the others, is
   built in both gateways: the Simple inbox of both engines and the Inbox dashboard of both packs.
-  <strong>Not released yet,</strong> and not built: the Inbox page. The current release
-  ships the path of <a href="../ask-a-person/">Ask a Person</a>, and its extensions stay in the language packs until they
-  are retired.</li>
+  <strong>Not released yet.</strong> The Inbox page is a module of the engines' web application, and an engine whose
+  <a href="../configuration-reference/#inbox-ui-enabled"><code>inbox.ui.enabled</code></a> is <code>true</code> offers it at <code>/inbox</code> and relays
+  its calls to the dashboard (RFC-0024, which is open; the page's own sign-in is not built). The current
+  release ships the path of <a href="../ask-a-person/">Ask a Person</a>, and its extensions stay in the language packs
+  until they are retired.</li>
 </ul>
 </blockquote>
 <h2 id="the-flow">The flow<a class="headerlink" href="#the-flow" title="Permanent link">&para;</a></h2>

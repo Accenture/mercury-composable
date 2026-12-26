@@ -3340,6 +3340,12 @@ shows the same wiring inside an app that also serves ordinary Layer 1 and Layer 
 mode is additive, so a real application can be co-authored in the Playground and still serve its
 production routes. Remove the single <code>app.env=dev</code> line to close the whole surface for production.</p>
 <blockquote>
+<p><strong>The Inbox page is a second module, with a switch of its own.</strong> The web application also holds
+the page of the <a href="../../ask-a-person-protocol/">ask-a-person protocol</a>'s Inbox dashboard. It is no
+part of dev mode: <a href="../../configuration-reference/#inbox-ui-enabled"><code>inbox.ui.enabled=true</code></a> offers
+it at <code>/inbox</code> in every environment, and the engine then relays the page's calls under
+<code>/api/inbox/</code> to the dashboard of a language pack. The Playground example carries the <code>rest.yaml</code>
+entries and the Event-over-HTTP map; the starter template does not.</p>
 <p><strong>Depend on the graph engine alone.</strong> <code>minigraph-playground-engine</code> pulls in
 <code>event-script-engine</code> and <code>platform-core</code> transitively — one dependency, all three layers. Until
 4.12.14, adding the other two by hand could also hide the Playground: its page was the engine

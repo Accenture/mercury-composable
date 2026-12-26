@@ -3163,6 +3163,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#inbox-ui-enabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inbox.ui.enabled
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6094,6 +6105,17 @@
     <span class="md-ellipsis">
       
         playground.panel.name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inbox-ui-enabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inbox.ui.enabled
       
     </span>
   </a>
@@ -9120,6 +9142,36 @@ where the web application shows the Playground; the browser tab's title and the 
 blank value keeps the default. Set it in <code>application.properties</code> or on the command line,
 <code>-Dplayground.panel.name='My Awesome Dev Dashboard'</code>. The engine reports the name to the web application in its answer
 to <code>GET /api/ui/config</code>, and the web application shows it, as text, in place of its built-in title.</p>
+<h3 id="inbox-ui-enabled"><code>inbox.ui.enabled</code><a class="headerlink" href="#inbox-ui-enabled" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>boolean</code></td>
+<td><code>false</code></td>
+</tr>
+</tbody>
+</table>
+<p>Offers the Inbox page - the page of the <a href="../ask-a-person-protocol/">ask-a-person protocol</a>'s Inbox dashboard, at
+<code>/inbox</code> - in an application that depends on <code>minigraph-playground-engine</code>, in dev mode and outside it. With <code>true</code>
+the engine names <code>inbox</code> among the modules of <code>GET /api/ui/config</code>, so that the web application shows the page, and
+registers the relay: the functions <code>relay.inbox.*</code>, which forward the page's calls under <code>/api/inbox/</code> to the
+dashboard's functions and return each reply as it came. For any other value, and for none, the functions do not
+register, their <code>rest.yaml</code> entries are skipped with a warning at start-up, and the calls answer 404.</p>
+<p>The dashboard runs in a language pack, and the engine reaches each of its functions through
+<a href="#yamleventoverhttp"><code>yaml.event.over.http</code></a>: the routes <code>inbox.config</code>, <code>inbox.messages</code>, <code>inbox.message</code>,
+<code>inbox.events</code>, <code>inbox.answer</code>, <code>inbox.comment</code>, <code>inbox.transcripts</code> and <code>inbox.transcript</code>, each mapped to the
+dashboard's event endpoint. A route that the map does not name answers 503 with the route's name. The application's
+<code>rest.yaml</code> carries one entry for each call, with the dashboard's function behind <code>relay.</code> - <code>relay.inbox.messages</code>
+for <code>GET /api/inbox/messages</code> - the <code>stream: true</code> entry of <code>GET /api/inbox/events</code>, and two entries that bind
+<code>get.index.html</code> to <code>/inbox</code> and <code>/inbox/*</code>. The Playground example (<code>examples/minigraph-playground</code>) has all of it.
+The relay reads no header: the dashboard resolves who is at the page from each request
+(<a href="../inbox-dashboard-api/#who-is-at-the-page">Inbox Dashboard API</a>).</p>
 <h2 id="component-scanning-startup">Component Scanning &amp; Startup<a class="headerlink" href="#component-scanning-startup" title="Permanent link">&para;</a></h2>
 <h3 id="modulesautostart"><code>modules.autostart</code><a class="headerlink" href="#modulesautostart" title="Permanent link">&para;</a></h3>
 <table>

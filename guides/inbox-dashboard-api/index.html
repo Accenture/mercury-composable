@@ -3424,9 +3424,10 @@ page calls and an installation's own dashboard builds on.</em></p>
   <a href="../../arch-decisions/ADR/#adr-0043">ADR-0043</a> (2026-12-25, after its live drive; raised as RFC-0022 in the
   <a href="../../arch-decisions/RFC/">RFC register</a>, and the design record is
   <code>draft-design-specs/ask-a-person-protocol.md</code>, section 12). The page that calls this API is the Inbox module
-  of RFC-0024, which is open: the module is built in the engines' web application, and no engine offers it
-  yet, since the relay that leads its calls here is a later step of that build. The record behind the calls
-  is the <a href="../inbox-store-contract/">Inbox Store Contract</a>.</li>
+  of RFC-0024, which is open: the module is built in the engines' web application, and an engine whose
+  <a href="../configuration-reference/#inbox-ui-enabled"><code>inbox.ui.enabled</code></a> is <code>true</code> offers it and relays its calls
+  here. The page's own sign-in is a later step of that build, so the page works with <code>inbox.auth=none</code>. The
+  record behind the calls is the <a href="../inbox-store-contract/">Inbox Store Contract</a>.</li>
 </ul>
 </blockquote>
 <h2 id="where-the-api-is-served">Where the API is served<a class="headerlink" href="#where-the-api-is-served" title="Permanent link">&para;</a></h2>
@@ -3438,7 +3439,7 @@ itself, a comment, to the notify topic.</p>
 <p>Each call is an entry of the application's <code>rest.yaml</code> - the engines'
 <a href="../rest-automation/">REST automation</a>, served by the pack's host - that names one function. The
 functions are public routes, so an engine may also reach them by <a href="../event-over-http/">Event over HTTP</a>: that
-is how RFC-0024 proposes that an engine relays a page's calls, and such a call does not pass <code>rest.yaml</code>.
+is how an engine relays a page's calls (RFC-0024), and such a call does not pass <code>rest.yaml</code>.
 Every function therefore asks who is at the page for itself (<a href="#who-is-at-the-page">Who is at the page</a>), and
 the answer is the same on both paths.</p>
 <h2 id="the-calls">The calls<a class="headerlink" href="#the-calls" title="Permanent link">&para;</a></h2>
@@ -4085,11 +4086,16 @@ reply. The reply holds no secret, since a public client has none.</p>
   topic, writes its dead-letter topic and, for the comments, writes the notify topic.</li>
 <li><strong>A comment is published, then kept.</strong> The publisher waits 10 seconds for the broker. A record that the
   Kafka client delivers only after that arrives from the topic and is kept, although the call said 503.</li>
-<li><strong>Not run yet:</strong> the <code>oauth2</code> mode against an identity provider, a call relayed by an engine, a broker with
-  TLS or SASL, and dashboards of both packs at once. The dashboard ran beside both engines in the protocol's
+<li><strong>Not run yet:</strong> the <code>oauth2</code> mode against an identity provider, a broker with TLS or SASL, and dashboards
+  of both packs at once. The dashboard ran beside both engines in the protocol's
   live drive of 2026-12-25 (<code>docs/test-reports/ask-person-protocol-live-drive.md</code>), with <code>inbox.auth=none</code>;
   with the comments, each pack's dashboard ran beside the Java engine and its Simple inbox, the two gateways
   exchanging comments (the design record's build notes, section 24).</li>
+<li><strong>Relayed by an engine,</strong> each call answers as it does here: each engine relayed the calls of each pack's
+  dashboard on 2026-12-26, with <code>inbox.auth=none</code>, and the replies were equal - a refusal as the same JSON
+  object, whose keys the engine writes in its own order (<code>draft-design-specs/playground-ui-modules.md</code>,
+  section 18.3). A dashboard that is down answers a relayed call with 500, in the words of the engine's HTTP
+  client.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
