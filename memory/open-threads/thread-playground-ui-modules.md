@@ -27,8 +27,10 @@
     what the field builds on, so it is published as a contract and the module interface stays internal. A
     longer-term micro-frontend design is for another sprint.
   - **Step 1 of the build, the shell with the Playground as its first module (built 2026-12-25 in both
-    engines; raised the same day as #777 here and as mercury #478, Increment 261 of the Rust repository).** The page asks `GET /api/ui/config` (`get.ui.config`, every environment) and registers its
-    modules from the answer; the Playground's folders are under `src/modules/playground/` and its code is a
+    engines; #777, squash `26e669db4`, and mercury #478, merge `7ecd091b`, Increment 261 of the Rust
+    repository, both MERGED 2026-12-26).** The page asks `GET /api/ui/config` (`get.ui.config`, every
+    environment) and registers its modules from the answer; the Playground's folders are under
+    `src/modules/playground/` and its code is a
     chunk of its own; outside development the page shows a home view and fetches five files, none of them
     the Playground's; `get.index.html` serves one page, `template/webapp.html`, and is bound to `/json-path`
     too, so a reload there returns the page; the two legacy consoles and `get.ws.html` are gone. Checked in a

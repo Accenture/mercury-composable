@@ -1007,8 +1007,9 @@
   `e40f153c`; all MERGED 2026-12-25), which completes step 8.
   Left of the build: the retirement.
   **The build of RFC-0024 was ordered on 2026-12-25** ("Start the build of RFC-0024"; [[playground-ui-modules]]):
-  its first step, the shell with the Playground as its first module, is built in both engines, raised as #777
-  and mercury #478. The Inbox module and its relay are the steps after it.
+  its first step, the shell with the Playground as its first module, is on `main` in both engines (#777, squash
+  `26e669db4`, and mercury #478, merge `7ecd091b`, both MERGED 2026-12-26). The Inbox module and its relay are
+  the steps after it.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need
