@@ -3317,12 +3317,18 @@ re-imports the export before the humans re-subscribe.</p>
    belong together: <code>app.env=dev</code> without the routes gives you a WebSocket and no HTTP surface;
    the routes without <code>app.env=dev</code> give you a start-up log full of
    <code>Skip [POST] /api/companion/{id}/sync - Service ... not available</code>.</li>
-<li><strong>The home page route</strong> — <code>get.index.html</code> at <code>/index.html</code>, which a request for <code>/</code> also
-   reaches. The function follows the same switch: it serves the Playground web app when
-   <code>app.env=dev</code> and a plain service page for any other value (or no <code>app.env</code> at all), so a
-   production deployment never shows the Playground UI. The Playground page lives outside the
-   static folder (<code>template/playground.html</code> in the engine jar); without this route, <code>/</code> falls
-   through to the engine's static <code>index.html</code>, which is the same plain page in both modes.
+<li><strong>The web application's two routes</strong> — <code>get.index.html</code> at <code>/index.html</code>, which a request for
+   <code>/</code> also reaches, and <code>get.ui.config</code> at <code>/api/ui/config</code>. The first serves the web
+   application's entry page, the same page in every environment. The page asks the second what the
+   application is, and shows the Playground when the answer reports dev mode: for any other value
+   of <code>app.env</code>, or none, it shows a home view with the application's name and the service
+   endpoints, so a production deployment never shows the Playground UI - and none of the
+   Playground's code is fetched there. Without the <code>get.ui.config</code> entry the page shows the home
+   view in dev mode too. A third entry binds <code>get.index.html</code> to <code>/json-path</code>, the route of the
+   JSON-Path playground, so that a reload there returns the page. The entry page lives outside the
+   static folder (<code>template/webapp.html</code> in the engine jar); without the <code>get.index.html</code> route,
+   <code>/</code> falls through to the static <code>index.html</code> of <code>platform-core</code> or of the event script engine,
+   a placeholder page.
    <code>playground.panel.name</code> renames the panel's heading, for example
    <code>-Dplayground.panel.name='My Awesome Dev Dashboard'</code>; without it the panel reads <code>Minigraph Playground</code>
    (<a href="../../configuration-reference/#playground-panel-name">Configuration Reference</a>).</li>
@@ -3340,8 +3346,9 @@ production routes. Remove the single <code>app.env=dev</code> line to close the 
 jar's static <code>classpath:/public/index.html</code>, <code>platform-core</code> ships a placeholder welcome page at
 the same resource path, and whichever jar came first on the classpath won — every test, <code>curl</code>,
 and companion command still succeeded while the browser showed the placeholder. Since 4.12.15 the
-Playground page is served by <code>get.index.html</code> from <code>template/playground.html</code>, so the classpath
-order no longer decides what the browser shows: both jars' static <code>index.html</code> are plain pages.</p>
+page is served by <code>get.index.html</code> from outside the static folder - <code>template/webapp.html</code>, the
+web application's entry page - so the classpath order no longer decides what the browser shows:
+the engine jar carries no static <code>index.html</code>, and the other two jars' are placeholder pages.</p>
 </blockquote>
 <h2 id="collaboration">User–AI collaboration<a class="headerlink" href="#collaboration" title="Permanent link">&para;</a></h2>
 <p>Put the two together and you get the seed of the framework's collaboration vision: a person watches

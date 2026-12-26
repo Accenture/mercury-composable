@@ -9116,10 +9116,10 @@ authentication: an application that turns it on puts it behind a gateway that au
 </tbody>
 </table>
 <p>Renames the Minigraph Playground panel, the heading in its top-left corner. It applies in dev mode (<code>app.env=dev</code>),
-where the engine serves the Playground; the browser tab's title and the JSON-Path playground keep theirs. A blank value
-keeps the default. Set it in <code>application.properties</code> or on the command line,
-<code>-Dplayground.panel.name='My Awesome Dev Dashboard'</code>. The engine writes the name, escaped for HTML, into the page it
-serves, and the web app shows it in place of its built-in title.</p>
+where the web application shows the Playground; the browser tab's title and the JSON-Path playground keep theirs. A
+blank value keeps the default. Set it in <code>application.properties</code> or on the command line,
+<code>-Dplayground.panel.name='My Awesome Dev Dashboard'</code>. The engine reports the name to the web application in its answer
+to <code>GET /api/ui/config</code>, and the web application shows it, as text, in place of its built-in title.</p>
 <h2 id="component-scanning-startup">Component Scanning &amp; Startup<a class="headerlink" href="#component-scanning-startup" title="Permanent link">&para;</a></h2>
 <h3 id="modulesautostart"><code>modules.autostart</code><a class="headerlink" href="#modulesautostart" title="Permanent link">&para;</a></h3>
 <table>
