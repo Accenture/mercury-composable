@@ -5,8 +5,10 @@
  * module's routes is first opened.
  */
 import type { UiModule } from './shell/api';
+import { inbox } from './modules/inbox/module';
 import { playground } from './modules/playground/module';
 
 export const MODULES: readonly UiModule[] = [
   playground,
+  inbox,
 ];

@@ -38,6 +38,12 @@ function phaseToDotStatus(phase: WsPhase): DotStatus {
 // Component
 // ----------
 
+/** A view of another module of the page, as the shell lists it. */
+export interface OtherView {
+  title: string;
+  route: string;
+}
+
 interface NavigationProps {
   /** Forwarded from the host Playground's useToast() so connect/disconnect
    *  notifications appear in the same rendered toast stack. */
@@ -49,9 +55,13 @@ interface NavigationProps {
   onDeployGraphs?: () => void;
   /** When provided, the Tools menu offers "Graph schema", which opens the schema panel (RFC-0007). */
   onEditSchema?: () => void;
+  /** The views of the page's other modules - the Inbox, where the engine offers it - listed below the playgrounds. */
+  otherViews?: readonly OtherView[];
 }
 
-export default function Navigation({ addToast, sessionCollaboration, onPackageGraphs, onDeployGraphs, onEditSchema }: NavigationProps) {
+export default function Navigation({
+  addToast, sessionCollaboration, onPackageGraphs, onDeployGraphs, onEditSchema, otherViews = [],
+}: NavigationProps) {
   const ctx = useWebSocketContext();
 
   // Collect live phases for the aggregate dot on the Tools menu
@@ -149,6 +159,19 @@ export default function Navigation({ addToast, sessionCollaboration, onPackageGr
             );
           })}
         </ul>
+
+        {/* ── The views of the page's other modules ── */}
+        {otherViews.length > 0 && (
+          <ul className={`${styles.menuList} ${styles.menuSection}`} role="none">
+            {otherViews.map(view => (
+              <li key={view.route} role="none">
+                <NavLink to={view.route} role="menuitem" className={styles.menuItem} onClick={close}>
+                  {view.title}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {/* ── Graph schema (the schema panel, RFC-0007), graph set packaging (ADR-0027) and deployment (RFC-0017) ── */}
         {(onEditSchema || onPackageGraphs || onDeployGraphs) && (

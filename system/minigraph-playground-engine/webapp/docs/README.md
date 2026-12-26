@@ -3,13 +3,15 @@
 The web application is the browser UI of the MiniGraph engine: a shell that every environment
 loads, and modules that it loads on demand. Its first module is the Playground, offered in
 development mode: a console for the engine's command grammar, a live graph canvas with in-place
-authoring, a help browser, a workspace clipboard and collaborative sessions. This folder documents
+authoring, a help browser, a workspace clipboard and collaborative sessions. Its second module is
+the Inbox, the page of the ask-a-person protocol's Inbox dashboard, for every environment in which
+an engine offers it. This folder documents
 the webapp as it is in the code, for developers and for AI agents. The source under `../src/` is
 the truth; these pages are the map.
 
 | Page | Read it when you need to know |
 |---|---|
-| [architecture.md](architecture.md) | The shell and the modules (the config call, the registry, lazy loading, the module boundary), how the Playground is layered (WebSocket context, protocol kernel, hooks, components), who owns which state, and the design decisions that must survive a change |
+| [architecture.md](architecture.md) | The shell and the modules (the config call, the registry, lazy loading, the module boundary, the request and stream helpers), the Inbox module, how the Playground is layered (WebSocket context, protocol kernel, hooks, components), who owns which state, and the design decisions that must survive a change |
 | [protocol.md](protocol.md) | The contract with the engine: the WebSocket session, the console text protocol and how every backend line is classified into typed events, the REST endpoints and the commands the UI sends — identical for the Java and the Rust engine |
 | [components.md](components.md) | The React components: props, behaviour, keyboard shortcuts, and which hooks and events each one uses |
 | [graph-view.md](graph-view.md) | The graph canvas: the data model, the layout algorithm and edge routing, node styling, selection, context menus, and the authoring layer that turns UI gestures into console commands |

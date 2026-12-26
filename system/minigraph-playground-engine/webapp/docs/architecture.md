@@ -2,8 +2,11 @@
 
 A single-page React application in two parts: a small **shell** that every environment loads, and
 **modules** that the shell loads on demand. The shell asks the engine what the application is and
-registers the modules on offer. Today there is one module, the **Playground**, offered in
-development mode alone; outside development the shell shows its home view.
+registers the modules on offer. There are two modules: the **Playground**, offered in development
+mode alone, and the **Inbox**, the page of the ask-a-person protocol's Inbox dashboard, for every
+environment in which the engine offers it. No engine offers the Inbox yet: the relay that leads its
+calls to the dashboard is a later step of RFC-0024's build. With no module at `/`, the shell shows
+its home view there.
 
 The Playground talks to a MiniGraph engine over one WebSocket per playground and a handful of REST
 endpoints. The engine owns every graph, instance and session; the Playground mirrors what the
@@ -27,15 +30,18 @@ src/
     main.tsx                 entry: asks the engine (GET /api/ui/config), then renders the App
     config.ts                the config call and its fallback (no development mode, no module)
     api.ts                   the shell's interface: UiConfig, UiModule, ModuleEntry, Shell
-    registry.ts              which modules are registered, and the view for a path
+    registry.ts              which modules are registered, the view for a path, the page's views
+    request.ts               the request helper: a call to the server that serves the page
+    stream.ts                the stream helper: server-sent events read with fetch
     App.tsx                  the router; shows a module, the home view, or the way back to "/"
     ModuleHost.tsx           loads a module's chunk the first time one of its routes is opened
     Home.tsx                 the home view: the application's name and the service endpoints
     index.css                the global stylesheet: the colours, radii and fonts every view uses
   modules.ts                 the registry: one line for each module
   modules/playground/        the Playground module (below)
+  modules/inbox/             the Inbox module (below)
   kits/                      code that the shell and a module, or two modules, both use
-  test/                      the test setup
+  test/                      the test setup, and the tests of a whole page (the shell with a module)
 ```
 
 - **The shell asks first.** `main.tsx` calls `GET /api/ui/config` before it renders anything. The
@@ -53,18 +59,87 @@ src/
   other path back to `/`. The module renders its own `<Routes>`.
 - **A module is a chunk of its own.** `modules.ts` imports a module's description (`module.ts`)
   and nothing else; the code is reached through the description's `load: () => import('./index')`.
-  The entry page therefore loads the shell, React and the router - about 230 kB - and a page
-  outside development never fetches the Playground or its libraries. `vite.config.ts` gives React
-  a chunk of its own and makes it first, which is what keeps it out of the libraries' chunks.
+  The entry page therefore loads the shell, React and the router - about 240 kB - and a page
+  outside development never fetches the Playground or its libraries. The Inbox is a chunk of
+  about 35 kB that needs React and the router alone. `vite.config.ts` gives React a chunk of its
+  own and makes it first, which is what keeps it out of the libraries' chunks.
+- **What the shell hands a module** (`Shell` in `api.ts`): `config`, what the engine reported;
+  `entries`, every view that the page offers - the home view where the root shows it, and each
+  registered module's views - from which a module builds the links to the others; `request`, the
+  one way a module calls the server, where the session's authorization is added once the sign-in
+  is built; and `events`, a stream of server-sent events read with `fetch`. A stream that ends or
+  fails is opened again after a pause that grows from a second to half a minute, and at once when
+  the device is online again; the path is read for every connection, so a module that keeps a
+  cursor writes it into the path.
+- **Moving between modules.** The shell draws no bar of its own. Each module shows the other
+  views in its own frame: the Playground at the foot of its Tools menu, the Inbox in its header.
 - **A module stands alone.** It imports from `src/shell/api.ts` and from `src/kits/`, never from
   another module and never from the rest of the shell. `src/shell/__tests__/boundary.test.ts` reads
   the imports of every source file and fails on one that crosses the boundary. The interface is
   the web application's own structure and no contract for an application outside this folder.
 
+## The Inbox module
+
+The page of the Inbox dashboard: the questions that an application asks a person, their answers
+and comments, the history and the transcripts. It calls the Inbox Dashboard API
+(`docs/guides/inbox-dashboard-api.md` at the repository root) under `/api/inbox/` and holds
+nothing that answers a question: the dashboard keeps each question's resume link and sends the
+reply itself.
+
+```
+src/modules/inbox/
+  module.ts                  the description: id `inbox`, availability `always`, the entry `/inbox`
+  index.tsx                  the module: the provider above its <Routes>
+  routes.ts                  the module's routes, all at `/inbox` and below
+  types.ts                   what the API carries: a row, a comment, a page, an outcome
+  client.ts                  the eight calls over the shell's request helper; InboxError
+  model.ts                   the pure half: merging rows and comments, a list's window, the filters,
+                             an answer's values, what a person reads
+  InboxContext.tsx           the module's state and its one stream
+  useListWindow.ts           reads one list a page at a time
+  identity.ts                the name a person types while the dashboard asks nobody to sign in
+  unread.ts                  what this device has read
+  components/                Layout, Waiting, MessageView, Question, Comments, History, Transcripts
+  inbox.module.css           the module's styles, on the shell's variables
+```
+
+- **The order is the API's own** (*Building a page on it*): the configuration, then the stream,
+  and a list only once the stream has said `ready`. A change between a list and the stream is
+  therefore told and never missed. The page keeps the highest change sequence that the stream has
+  told and comes back with `?since=<seq>` after a break, and the dashboard first tells what
+  changed meanwhile, so a list is not read again.
+- **One store, many views.** Every row and comment that a call or the stream brings is merged into
+  one map (`InboxContext`): of two versions of a row the later change stands. A view shows what
+  the map holds of its kind. The module's provider is above its routes, so the stream and the
+  store survive a move between its views.
+- **A list is read a page at a time, and a view shows no row below what it has read**
+  (`ListWindow` in `model.ts`). The API lists newest first, so a view vouches for every matching
+  row down to the last row of its last page. A row that changes below it - a question that is
+  assigned to somebody, say - is in the store and is shown once the view reads that far. How far
+  each list was read is kept for the module's life, by the list's key.
+- **What narrows a list.** The text search and "assigned to me" are parameters of the API, so the
+  dashboard finds what the page has not read. The graph and the screening narrow what the page
+  has read: the API has no parameter for them.
+- **An answer.** A submit makes the question `pending`. The engine's outcome decides what follows:
+  accepted, the question is `answered` once the engine's answer message arrives by the stream;
+  refused, the page shows the engine's reason and the question is open again with what the person
+  filled in.
+- **Who is at the page.** While the dashboard asks nobody to sign in (`auth: none`, for
+  development) the page sends the name that the person types in `X-Inbox-User`. Where the
+  dashboard asks for a sign-in the page says so and shows nothing: the sign-in is a later step.
+- **Unread is the device's own state** (`unread.ts`, in `localStorage`): a baseline - the change
+  sequence at the device's first visit - and the messages opened since. Nothing of it is sent.
+- **Tests.** The module's own tests cover the pure half and the client. The page as a whole - the
+  shell with its two helpers, the registry and the module loaded as the shell loads it - is tested
+  in `src/test/__tests__/inboxPage.test.tsx` on a stand-in for the dashboard
+  (`src/modules/inbox/__tests__/standIn.ts`), in which a test plays the engine, the notify topic
+  and another gateway. A test of a whole page lives in `src/test/`, the one place that may import
+  both the shell and a module.
+
 ## The Playground module
 
-Unless it starts with `src/shell/`, `src/kits/` or `src/test/`, a source path in these pages is
-relative to `src/modules/playground/`.
+Unless it starts with `src/shell/`, `src/kits/`, `src/test/` or `src/modules/inbox/`, a source path
+in these pages is relative to `src/modules/playground/`.
 
 ```
 src/modules/playground/

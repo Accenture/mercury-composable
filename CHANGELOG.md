@@ -276,6 +276,40 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    READ: the hint under a file's comments heading has changed; a sweep now reads the file of every open
    question; the Simple inbox publishes to the notify topic, so its Kafka principal needs the right to write
    there.
+10. **The Inbox page, a module of the web application - the second step of RFC-0024's build. It is in the
+   bundle, and no engine offers it yet.** The page of the ask-a-person protocol's Inbox dashboard, written
+   against the [Inbox Dashboard API](docs/guides/inbox-dashboard-api.md). An engine shows it once it relays the
+   page's calls to the dashboard, which is the next step of the build; until then the engine names no inbox
+   among its modules, the page registers none, and nothing that a user sees changes.
+   - **The inbox** lists the questions that wait, newest first by when they were asked, a page at a time: a
+     text search and "assigned to me", which the dashboard answers, and filters for the graph and the
+     screening, which narrow what the page has read. A question that an AI agent screens first is shown as
+     such until a comment hands it over.
+   - **A question** shows what is asked, the details and the facts, and each item with the control for its
+     kind: a yes and a no, the options, or a text field, each with a note. After a submit the question is
+     pending; it is answered once the engine's answer message arrives, with who answered and through which
+     gateway. A refusal is shown with the engine's reason, and the question is open again with what the person
+     filled in. Below it: the comments of every gateway, a field to add one and to ask somebody to follow up,
+     the notifications that followed, and the way to the transcript.
+   - **The history** lists every question, answer and notification, and **the transcripts** the conversations
+     of a case with their turns.
+   - **The page follows the dashboard's stream.** It reads a list only once the stream is ready, and after a
+     break it comes back with its cursor and is told what changed meanwhile.
+   - **Unread is the device's own state,** kept in the browser. Nothing of it is sent.
+   - **Who is at the page.** Where the dashboard asks nobody to sign in, the page sends the name that the
+     person types. Where it asks for a sign-in, the page says that its sign-in is not built and shows nothing.
+   - **The shell hands a module a request helper and a stream helper** - server-sent events read with `fetch`,
+     opened again after a break - and the page's views. Each module shows the way to the others: the
+     Playground at the foot of its Tools menu, the Inbox in its header.
+   - **The bundle.** The Inbox is a chunk of its own of about 35 kB, which needs React and the router and
+     nothing of the Playground.
+   - **Checked.** The web application's suite, 672 tests, on a stand-in for the dashboard in which a test plays
+     the engine, the notify topic and another gateway; eleven planted defects were each caught. In a browser
+     on the stand-in, at a desktop's and at a phone's width. In a browser against the Node.js pack's dashboard
+     beside the Java engine's Playground example, with the development server's proxy in place of the relay:
+     a question answered through the page, the engine's refusal of a value that is no option, a comment
+     written in the page and one of another gateway. **Not built in this change:** the relay, the sign-in and
+     the live drive. **Upgrade note:** none.
 
 ### Changed
 
@@ -371,7 +405,7 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    - **The two legacy WebSocket consoles are retired** (the maintainer's ruling on RFC-0024): the pages
      `ws-graph.html` and `ws-json.html`, the function `get.ws.html`, its `/api/ws/{id}` entry and the two
      links in the Quick Links menu. The Playground's own WebSocket paths are unchanged.
-   - **The bundle.** A page outside development loads five files of about 236 kB together - the entry, the
+   - **The bundle.** A page outside development loads five files of about 239 kB together - the entry, the
      runtime, React, the router and one stylesheet - where every page loaded about 1,265 kB. The Playground
      and the four libraries that only it uses load with it. `vite.config.ts` names the libraries' chunks as
      `codeSplitting` groups, React first: the `manualChunks` function it replaces is deprecated in the

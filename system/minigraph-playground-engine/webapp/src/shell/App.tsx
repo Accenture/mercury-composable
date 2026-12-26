@@ -2,7 +2,13 @@ import { BrowserRouter, Navigate, useLocation } from 'react-router';
 import type { Shell, UiConfig, UiModule } from './api';
 import Home from './Home';
 import ModuleHost from './ModuleHost';
-import { registerModules, resolveView } from './registry';
+import { registerModules, resolveView, shellEntries } from './registry';
+import { makeRequest } from './request';
+import { makeEvents } from './stream';
+
+// One request helper and one stream helper for the page: a module may hold them in an effect.
+const request = makeRequest();
+const events = makeEvents(request);
 
 interface AppProps {
   /** what the engine reported when the page started */
@@ -33,8 +39,8 @@ function ShellView({ shell, modules }: { shell: Shell; modules: readonly UiModul
  * To add a module, add its folder under `src/modules/` and one line to `src/modules.ts`.
  */
 export default function App({ config, modules }: AppProps) {
-  const shell: Shell = { config };
   const registered = registerModules(modules, config);
+  const shell: Shell = { config, entries: shellEntries(registered), request, events };
   return (
     <BrowserRouter>
       <ShellView shell={shell} modules={registered} />

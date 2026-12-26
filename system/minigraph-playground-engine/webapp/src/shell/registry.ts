@@ -1,4 +1,4 @@
-import type { ModuleEntry, UiConfig, UiModule } from './api';
+import type { ModuleEntry, ShellEntry, UiConfig, UiModule } from './api';
 
 /**
  * The modules that this page registers: a module whose availability is `dev` needs the
@@ -36,4 +36,19 @@ export function resolveView(pathname: string, modules: readonly UiModule[]): She
     return { kind: 'module', module };
   }
   return pathname === '/' ? { kind: 'home' } : { kind: 'redirect', to: '/' };
+}
+
+/** The id under which the shell lists its own home view among the page's views. */
+export const HOME_VIEW = 'home';
+
+/**
+ * Every view that the page offers, for a module's own navigation: the views of the registered
+ * modules, in their order, and before them the home view when it is what the root shows.
+ */
+export function shellEntries(modules: readonly UiModule[]): ShellEntry[] {
+  const entries = modules.flatMap(module => module.entries.map(entry => ({ ...entry, module: module.id })));
+  if (entries.some(entry => entry.route === '/')) {
+    return entries;
+  }
+  return [{ module: HOME_VIEW, title: 'Home', route: '/' }, ...entries];
 }

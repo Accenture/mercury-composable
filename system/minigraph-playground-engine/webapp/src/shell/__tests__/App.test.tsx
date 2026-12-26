@@ -134,6 +134,38 @@ describe('the shell in development', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
+  it('hands a module the page\'s views, and one request and one stream helper for the page\'s life', async () => {
+    const handed: Shell[] = [];
+    const module: UiModule = {
+      ...twoViews(),
+      load: async () => ({
+        default: ({ shell }: { shell: Shell }) => {
+          handed.push(shell);
+          return <Link to="/second">on</Link>;
+        },
+      }),
+    };
+    const fetched = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', fetched);
+    try {
+      render(<App config={config({ dev: true, modules: ['two-views', 'away'] })} modules={[module, away()]} />);
+      fireEvent.click(await screen.findByRole('link', { name: 'on' }));
+
+      expect(handed[0].entries).toEqual([
+        { module: 'two-views', title: 'First', route: '/' },
+        { module: 'two-views', title: 'Second', route: '/second' },
+        { module: 'away', title: 'Away', route: '/away' },
+      ]);
+      await handed[0].request('/api/inbox/config', { headers: { Accept: 'application/json' } });
+      expect(fetched).toHaveBeenCalledWith('/api/inbox/config', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const last = handed[handed.length - 1];
+      expect(last.request).toBe(handed[0].request);
+      expect(last.events).toBe(handed[0].events);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps a module mounted while the path moves between its views', async () => {
     const module = twoViews();
     render(<App config={config({ dev: true, name: 'playground', modules: ['two-views'] })} modules={[module]} />);

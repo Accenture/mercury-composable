@@ -156,6 +156,9 @@ Props: `addToast`, `sessionCollaboration?` (null hides the Session menu). Render
   "Connect All" / "Disconnect All" button (connects only idle slots, disconnects connected and
   connecting ones) and, per playground, a `NavLink` with its dot plus a Start / Stop button whose
   title is the socket URL. The button is separate from the link so it never navigates. With
+  `otherViews` set - the views of the page's other modules, which the module's `index.tsx` reads
+  from `shell.entries` - the menu lists them below the playgrounds: the Inbox, where the engine
+  offers it. With
   `onPackageGraphs` set (the Minigraph playground), the menu ends with **📦 Graph set packaging**,
   which closes the menu and opens the graph-set panel in the left slot, and with `onDeployGraphs` set
   **🚀 Graph set deployment**, which opens the same panel straight in its Deploy view (RFC-0017) - deploy

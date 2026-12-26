@@ -106,6 +106,18 @@ config call, the entry page's place outside the static folder, and the `Shell` i
 alone until the Inbox module and the sign-in need more. Not built: the Inbox module, the relay, the sign-in, the
 live drive and the guides.
 
+**Build, 2026-12-26 (the spec's section 18.2).** Step 2 is built in the web application, and its bundle is in both
+engines: the Inbox module, against the Inbox Dashboard API. It lists the questions that wait, a page at a time,
+with a text search and filters; shows a question with the control for each item, sends the answer and shows the
+engine's outcome; shows the comments of every gateway and writes one; and has the history and the transcripts. It
+follows the dashboard's stream, and after a break it comes back with its cursor. The shell gained the request and
+the stream helper, and each module shows the way to the others. It is tested on a stand-in for the dashboard, and
+it ran in a browser against the Node.js pack's dashboard beside the Java engine, with the development server's
+proxy in place of the relay. **No engine offers the module yet:** the relay is step 3. Set in the build and open
+to review: the order of the inbox, newest first; a view that shows no row below what it has read; and what
+unread counts. Found: the API's list has no parameter for a graph or a screening, so those two filters work on
+what the page has read. Not built: the relay, the sign-in, the live drive and the guides.
+
 **Resolution.**
 
 ---
