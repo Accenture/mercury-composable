@@ -1011,9 +1011,9 @@
   `26e669db4`, and mercury #478, merge `7ecd091b`, both MERGED 2026-12-26). Its second step, the Inbox
   module against the dashboard's API with its tests on a stand-in for the backend, is on `main` too, with its
   bundle in both engines (the pull request #778, squash `a769103ca`, and mercury #479, merge `969bcf29`, both
-  MERGED 2026-12-26). Its third step, the relay and the stream relay behind `inbox.ui.enabled`, is built in
-  both engines and raised as the pull request #779 and mercury #480: with the switch on, an engine offers the
-  Inbox and relays its calls to a pack's dashboard.
+  MERGED 2026-12-26). Its third step, the relay and the stream relay behind `inbox.ui.enabled`, is on `main`
+  in both engines (the pull request #779, squash `a851b8b79`, and mercury #480, merge `60bf3c01`, both MERGED
+  2026-12-26): with the switch on, an engine offers the Inbox and relays its calls to a pack's dashboard.
   **Research 2026-10-15/16 (Eric's direction), the rulings that hold:** a large payload travels OUT OF BAND (a reference to a
   blob in a shared store that the helper dereferences); a conversion's verdict is a LIST of per-block outcomes with their own
   confidence; not every block enters the graph and every later round reads the previous round's output; other formats need

@@ -73,8 +73,8 @@
     page's call with its own 404. What a browser shows and no test holds gets its test, seen to fail,
     before it is called fixed.
   - **Step 3 of the build, the relay and the stream relay (built 2026-12-26 in both engines, behind
-    `inbox.ui.enabled`, off by default; raised the same day as #779 and mercury #480, Increment 263 of the
-    Rust repository).** `InboxRelay`, one function under seven routes -
+    `inbox.ui.enabled`, off by default; #779, squash `a851b8b79`, and mercury #480, merge `60bf3c01`,
+    Increment 263 of the Rust repository, both MERGED 2026-12-26).** `InboxRelay`, one function under seven routes -
     the dashboard's route behind `relay.` - sends a call under `/api/inbox/` as REST automation built it
     to the dashboard's function over the Event-over-HTTP map and returns the reply as it came;
     `InboxStreamRelay`, an interceptor behind the `stream: true` entry, sends `GET /api/inbox/events` on
