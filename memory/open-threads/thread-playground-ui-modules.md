@@ -49,12 +49,36 @@
     the chunks are `codeSplitting` groups with React made first, and the built entry page is read for what
     it preloads. A view's route needs its `rest.yaml` entry on `get.index.html`. A new module keeps to
     `src/shell/api.ts` and `src/kits/`; `boundary.test.ts` fails otherwise.
-  - **Left:** steps 2 to 6 of the spec's section 12 - the Inbox module, the relay and the stream relay
-    behind `inbox.ui.enabled`, the sign-in seams and the sample, the live drive, the guides and the removal
-    of the Node.js pack's UI. They need the dashboard's backend of RFC-0022, which is on the `main` of both
-    packs since 2026-12-25, with its API page at schema version 2 (steps 5 and 8 of the build of ADR-0043,
-    as RFC-0022 is since its promotion). The retirement step of that build waits for the drive of the Inbox
+  - **Step 2 of the build, the Inbox module (built 2026-12-26 in the web application, its bundle released
+    to both engines; raised the same day as #778 and as mercury #479, Increment 262 of the Rust
+    repository; both OPEN).** `src/modules/inbox/`
+    against the Inbox Dashboard API of ADR-0043: the questions that wait, a question with a control for each
+    of its items, the comments of every gateway, the history and the transcripts, at `/inbox` and below.
+    The shell gained what the module needs - `request`, `events` (a stream that is opened again after a
+    break) and `entries`, from which each module shows the way to the others. The module is tested on a
+    stand-in for the dashboard, with the page as a whole in `src/test/__tests__/`: 75 files and 672 tests,
+    and eleven planted defects each caught. Checked in a browser on the stand-in and against the Node.js
+    pack's dashboard beside the Java engine, the development server's proxy in place of the relay. No
+    engine offers the module yet, so no page shows it. Its log is 2026-12-26-010944.md.
+  - **Set in that step and open to the maintainer's review (the spec's section 18.2):** the routes; the
+    inbox in the API's order, newest first; a list read a page at a time, with no row shown below what a
+    view has read; what unread counts, kept in the browser; the name typed into the header under `none`,
+    and a notice in place of the page under `oauth2`; `events` takes a path read for every connection in
+    place of a last id, since the API's events carry none; a whole page is tested outside the module's
+    folder. **For his ruling:** the API's list has no parameter for a graph or a screening, so the page's
+    two filters work on what it has read; the API is a published contract and was not changed.
+  - **Lessons of step 2 for the steps that follow.** The Java engine module's suite and the Rust engine
+    crate's test binaries both bind port 8090 and are run one after the other. A proxy or a route table
+    takes the first entry that matches: `/api/inbox` goes ahead of `/api`, or the engine answers the
+    page's call with its own 404. What a browser shows and no test holds gets its test, seen to fail,
+    before it is called fixed.
+  - **Left:** steps 3 to 6 of the spec's section 12 - the relay and the stream relay behind
+    `inbox.ui.enabled`, which also binds `get.index.html` to `/inbox` and below and lets the engine name
+    the inbox among its modules; the sign-in seams and the sample; the live drive; the guides and the
+    removal of the Node.js pack's UI. The dashboard's backend of RFC-0022 is on the `main` of both packs
+    since 2026-12-25, with its API page at schema version 2 (steps 5 and 8 of the build of ADR-0043, as
+    RFC-0022 is since its promotion). The retirement step of that build waits for the drive of the Inbox
     module.
   → proposal: RFC-0024
   → serves: vision-mercury-composable
-  <!-- id: playground-ui-modules | created: 2026-12-22 | last_used: 2026-12-25 | uses: 6 | tier: working | origin: 2026-12-22-200822 -->
+  <!-- id: playground-ui-modules | created: 2026-12-22 | last_used: 2026-12-26 | uses: 7 | tier: working | origin: 2026-12-22-200822 -->
