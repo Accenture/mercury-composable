@@ -1,6 +1,7 @@
 import type { Shell } from '../../shell/api';
 import type {
-  AnswerEntry, Answered, Commented, ConversationPage, Detail, InboxComment, InboxConfig, Page, Row, Transcript,
+  AnswerEntry, Answered, Commented, ConversationPage, Detail, InboxComment, InboxConfig, Page, Replay, Row,
+  Transcript,
 } from './types';
 
 /** The API's folder on the server that serves the page. */
@@ -126,6 +127,11 @@ function query(parameters: Record<string, string | number | undefined>): string 
 export interface InboxClient {
   config(): Promise<InboxConfig>;
   list(parameters?: ListQuery): Promise<Page>;
+  /**
+   * The rows that changed after a cursor, oldest change first, a page at a time. The reply's
+   * comments are left out: a question's comments are read with the question.
+   */
+  replay(since: number): Promise<Replay>;
   message(id: string): Promise<Detail>;
   answer(id: string, answers: AnswerEntry[]): Promise<Answered>;
   comment(id: string, text: string, referTo?: string): Promise<Commented>;
@@ -201,6 +207,16 @@ export function makeClient(request: Shell['request'], headers: () => Record<stri
         before: parameters.before,
       })}`);
       return { messages: rows(reply.messages), next: textOrNull(reply.next), more: reply.more === true };
+    },
+
+    async replay(since) {
+      const reply = await call(`/messages${query({ since })}`);
+      return {
+        messages: rows(reply.messages),
+        // a reply without a cursor continues nowhere
+        next: typeof reply.next === 'number' ? reply.next : since,
+        more: reply.more === true,
+      };
     },
 
     async message(id) {

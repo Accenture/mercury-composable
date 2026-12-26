@@ -106,6 +106,14 @@ export interface Page {
   more: boolean;
 }
 
+/** A page of the replay: the rows that changed after a cursor, oldest change first. */
+export interface Replay {
+  messages: Row[];
+  /** the cursor to continue from */
+  next: number;
+  more: boolean;
+}
+
 /** One message with what belongs to it. */
 export interface Detail {
   message: Row;

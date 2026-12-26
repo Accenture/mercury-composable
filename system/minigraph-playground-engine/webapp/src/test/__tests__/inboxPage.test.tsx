@@ -45,6 +45,17 @@ function pathsOf(method: string, path: RegExp): string[] {
   return dashboard.callsTo(method, path).map(call => call.path);
 }
 
+/** The replays that the page asked for: the list's calls that carry a cursor. */
+function replays(): string[] {
+  return pathsOf('GET', /\/messages$/).filter(path => path.includes('since='));
+}
+
+/** Closes the page, as a reload does before it opens it again. */
+function closePage(): void {
+  cleanup();
+  forgetLoadedModules();
+}
+
 /** Fills in the three items of the clause question. */
 function fillClause(container: HTMLElement = document.body): void {
   const page = within(container);
@@ -564,7 +575,92 @@ describe('the Inbox page - unread', () => {
     fireEvent.click(screen.getByRole('link', { name: '← The inbox' }));
     await screen.findByText('Asked after the visit');
     expect(screen.queryByLabelText('unread')).toBeNull();
+    // a first visit has no baseline to read from, and holds everything since: a stream that comes
+    // back reads no replay either
+    dashboard.dropStreams();
+    await waitFor(() => expect(dashboard.openStreams).toBe(1), { timeout: 4000 });
+    dashboard.ask({ summary: 'Asked after the break' });
+    await screen.findByText('Asked after the break');
+    expect(replays()).toEqual([]);
+  }, 10_000);
+
+  it('counts the same after a reload, on a question\'s page as on the inbox', async () => {
+    const first = dashboard.ask({ summary: 'Asked before the visit' });
+    openPage('/inbox');
+    await screen.findByText('Asked before the visit');
+    const baseline = dashboard.cursor;
+    dashboard.ask({ summary: 'Asked after the visit' });
+    dashboard.notify('The nightly run is done');
+    await waitFor(() => expect(document.title).toBe('(2) Inbox'));
+    closePage();
+
+    // a question's page reads no list: what is unread comes from the replay since the baseline
+    openPage(`/inbox/messages/${first.id}`);
+    await screen.findByRole('form', { name: 'Your answer' });
+    await waitFor(() => expect(document.title).toBe('(2) Inbox'));
+    expect(screen.getByLabelText('2 unread').textContent).toBe('2');
+    expect(replays()).toEqual([`/api/inbox/messages?since=${baseline}`]);
+    closePage();
+
+    // the inbox lists the questions that wait and no notification, and counts it all the same
+    openPage('/inbox');
+    await screen.findByText('Asked after the visit');
+    await waitFor(() => expect(document.title).toBe('(2) Inbox'));
+    closePage();
+
+    // what was opened stays read
+    openPage('/inbox/history');
+    fireEvent.click((await screen.findByText('The nightly run is done')).closest('a')!);
+    await waitFor(() => expect(document.title).toBe('(1) Inbox'));
+    closePage();
+    openPage(`/inbox/messages/${first.id}`);
+    await screen.findByRole('form', { name: 'Your answer' });
+    await waitFor(() => expect(document.title).toBe('(1) Inbox'));
   });
+
+  it('reads what changed since the baseline a page at a time, and shows no list row for it', async () => {
+    openPage('/inbox');
+    await screen.findByText('No question is waiting.');
+    closePage();
+    // nothing changed after the baseline: a reload reads no replay
+    openPage('/inbox');
+    await screen.findByText('No question is waiting.');
+    expect(replays()).toEqual([]);
+    closePage();
+    const first = dashboard.ask({ summary: 'Asked while the device was away' });
+    for (let count = 1; count <= 230; count += 1) {
+      dashboard.notify(`Run ${count} is done`);
+    }
+
+    openPage(`/inbox/messages/${first.id}`);
+    await screen.findByRole('form', { name: 'Your answer' });
+    // the question is read where it is opened; the notifications ask for attention
+    await waitFor(() => expect(document.title).toBe('(230) Inbox'));
+    expect(replays()).toEqual([
+      '/api/inbox/messages?since=0', '/api/inbox/messages?since=100', '/api/inbox/messages?since=200',
+    ]);
+
+    // the inbox shows what its list has read, and not a row that the replay brought
+    fireEvent.click(screen.getByRole('link', { name: '← The inbox' }));
+    await screen.findByText('Asked while the device was away');
+    expect(listed()).toHaveLength(1);
+  });
+
+  it('reads the replay again when the stream comes back, after a replay that failed', async () => {
+    openPage('/inbox');
+    await screen.findByText('No question is waiting.');
+    closePage();
+    dashboard.notify('The nightly run is done');
+
+    dashboard.failNext('GET', /\/messages$/, 503, 'the inbox is busy');
+    openPage('/inbox/transcripts');
+    await waitFor(() => expect(replays()).toHaveLength(1));
+    expect(document.title).toBe('Inbox');
+
+    dashboard.dropStreams();
+    await waitFor(() => expect(document.title).toBe('(1) Inbox'), { timeout: 4000 });
+    expect(replays()).toEqual(['/api/inbox/messages?since=0', '/api/inbox/messages?since=0']);
+  }, 10_000);
 
   it('reads what follows a question while the question is open on the page', async () => {
     const question = dashboard.ask({ summary: 'Clause 14 differs from the template' });
