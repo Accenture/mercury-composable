@@ -543,6 +543,20 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    6.2, and `RedisCacheTest` pins the 503 of a list push; both fail with the wrapped form not read.
    **Upgrade note:** none beyond item 3's. On a server from Redis 7 on nothing changes.
 
+5. **The Inbox page counts what is unread the same after a reload, on every view.** The page of `Added` item 10
+   counted the unread messages among the rows it held, and a view reads the list it shows and no more: after a
+   reload on a question's page the count was empty until the inbox or the history had been opened, and on the
+   inbox it left out the notifications. A device that was here before now reads the Inbox Dashboard API's
+   replay, `GET /api/inbox/messages?since=<baseline>`, once the stream is ready, a page at a time to its end,
+   so the count is over what the inbox holds after the device's baseline. A first visit reads no replay, nor
+   does a reload after which nothing changed, and a replay that fails is read again when the stream is ready
+   the next time. A view still shows no row below what its own list has read. Found in a browser on the page
+   served by an engine, with step 3 of RFC-0024's build. The bundle is rebuilt: the Inbox's chunk changed, and
+   the entry and the Playground's chunk are the earlier ones under new names. The web application's suite is
+   676 tests, of which 4 are new; five planted defects were each caught. **Declared:** a device reads at each
+   load what changed since its baseline, which moves with *Mark everything as read* alone. **Upgrade note:**
+   none.
+
 ### Security
 
 1. **Netty 4.2.22.Final and ClassGraph 4.8.201, for the field's Snyk gate on 4.12.33.** Snyk reported two high

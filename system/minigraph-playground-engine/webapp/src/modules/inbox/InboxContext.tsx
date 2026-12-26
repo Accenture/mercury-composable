@@ -88,6 +88,8 @@ interface Held {
   /** the highest change sequence that the stream has told; null before its first `ready` */
   cursor: number | null;
   seen: Seen | null;
+  /** true once the page holds what changed since the device's baseline */
+  caughtUp: boolean;
 }
 
 function parse(text: string): unknown {
@@ -103,11 +105,15 @@ function parse(text: string): unknown {
  * the configuration, then the stream, and a list only once the stream has said `ready` - so a
  * change between the list and the stream is told and never missed. After a break the stream
  * comes back with the cursor, and the dashboard first tells what changed meanwhile.
+ *
+ * A device that was here before also reads the replay from its baseline, once: a view reads the
+ * list it shows and no more, so without the replay what is unread would depend on the view that
+ * a reload opens.
  */
 export function InboxProvider({ shell, children }: { shell: Shell; children: ReactNode }) {
   const held = useRef<Held | null>(null);
   if (held.current === null) {
-    held.current = { name: loadName(), cursor: null, seen: loadSeen() };
+    held.current = { name: loadName(), cursor: null, seen: loadSeen(), caughtUp: false };
   }
 
   const [state, dispatch] = useReducer(reduce, EMPTY_STATE);
@@ -149,9 +155,35 @@ export function InboxProvider({ shell, children }: { shell: Shell; children: Rea
       return undefined;
     }
     const box = held.current!;
+    let left = false;
+    let catching = false;
     const told = (seq: unknown) => {
       if (typeof seq === 'number') {
         box.cursor = box.cursor === null ? seq : Math.max(box.cursor, seq);
+      }
+    };
+    // the rows that changed after the device's baseline, a page at a time; a replay that fails
+    // is read again when the stream is ready the next time
+    const catchUp = async (baseline: number) => {
+      catching = true;
+      try {
+        let since = baseline;
+        for (;;) {
+          const page = await client.replay(since);
+          if (left) {
+            return;
+          }
+          dispatch({ type: 'rows', rows: page.messages });
+          if (!page.more || page.next <= since) {
+            break;
+          }
+          since = page.next;
+        }
+        box.caughtUp = true;
+      } catch {
+        // the count stays what the page holds until the next `ready`
+      } finally {
+        catching = false;
       }
     };
     const stop = events(
@@ -166,6 +198,14 @@ export function InboxProvider({ shell, children }: { shell: Shell; children: Rea
             box.seen = markAllRead(seq);
             saveSeen(box.seen);
             setSeen(box.seen);
+            box.caughtUp = true;
+          } else if (box.seen !== null && !box.caughtUp && !catching) {
+            if (typeof seq === 'number' && seq <= box.seen.upTo) {
+              // nothing changed after the baseline
+              box.caughtUp = true;
+            } else {
+              void catchUp(box.seen.upTo);
+            }
           }
           setReady(true);
         } else if (event.event === 'message') {
@@ -185,10 +225,11 @@ export function InboxProvider({ shell, children }: { shell: Shell; children: Rea
       { headers: () => identityHeaders(box.name), onState: setStream },
     );
     return () => {
+      left = true;
       stop();
       setStream('idle');
     };
-  }, [follows, events]);
+  }, [follows, events, client]);
 
   const inbox = useMemo<Inbox>(() => ({
     ...state,

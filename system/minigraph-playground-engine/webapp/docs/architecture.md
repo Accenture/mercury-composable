@@ -130,6 +130,11 @@ src/modules/inbox/
   dashboard asks for a sign-in the page says so and shows nothing: the sign-in is a later step.
 - **Unread is the device's own state** (`unread.ts`, in `localStorage`): a baseline - the change
   sequence at the device's first visit - and the messages opened since. Nothing of it is sent.
+  A device that was here before reads the API's replay from its baseline once the stream is ready
+  (`client.replay`, a page at a time), so that what is unread is the same on every view after a
+  reload: a view reads the list it shows and no more. The replay's rows join the store, and a
+  view still shows no row below what its own list has read. A replay that fails is read again
+  when the stream is ready the next time.
 - **Tests.** The module's own tests cover the pure half and the client. The page as a whole - the
   shell with its two helpers, the registry and the module loaded as the shell loads it - is tested
   in `src/test/__tests__/inboxPage.test.tsx` on a stand-in for the dashboard

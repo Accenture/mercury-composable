@@ -96,6 +96,25 @@ describe('the calls', () => {
     await expect(client.message('a')).rejects.toMatchObject({ message: 'the inbox gave an answer that cannot be read' });
   });
 
+  it('reads the replay after a cursor: the rows and the cursor to continue from', async () => {
+    const dashboard = new StandIn();
+    const question = dashboard.ask({ summary: 'Clause 14 differs from the template' });
+    dashboard.commentArrives(question.id, { kind: 'ai', id: 'autopilot', via: 'simple-inbox' }, 'Legal agreed last year');
+    const client = makeClient(dashboard.request, () => ({}));
+
+    const whole = await client.replay(0);
+    expect(whole.messages.map(row => row.id)).toEqual([question.id]);
+    // the cursor is past the comment too, which the reply holds and the page does not read here
+    expect(whole).toEqual({ messages: whole.messages, next: dashboard.cursor, more: false });
+    expect(dashboard.calls.slice(-1)[0].path).toBe('/api/inbox/messages?since=0');
+
+    // nothing changed after the cursor: the same cursor comes back
+    expect(await client.replay(dashboard.cursor)).toEqual({ messages: [], next: dashboard.cursor, more: false });
+    // a reply without a cursor continues nowhere
+    expect(await makeClient(answering(200, { messages: [], more: true }), () => ({})).replay(7))
+      .toMatchObject({ next: 7, more: true });
+  });
+
   it('reads the configuration, with the title Inbox where the dashboard names none', async () => {
     expect(await makeClient(answering(200, { auth: 'oauth2', title: ' Decisions ' }), () => ({})).config())
       .toEqual({ auth: 'oauth2', title: 'Decisions' });

@@ -408,7 +408,8 @@ it found.
   no attention - and the messages opened since, at most 1,000 of them. It counts the questions that wait and the
   notifications, and shows in the *Inbox* tab and in the browser's title. A message is read when its page is
   opened, and what follows a question while its page is open is read as it is shown. The history has *Mark
-  everything as read*.
+  everything as read*. Since section 18.4 the count is over what the inbox holds after the baseline, and not
+  over what the page has read.
 - **Who is at the page under `none`** is a name typed into the module's header, sent as `X-Inbox-User` and kept in
   the browser. A character that a header cannot carry is left out of it. Without a name the dashboard takes the
   page for `anonymous`, and "assigned to me" is not offered.
@@ -543,13 +544,13 @@ and what it found.
   and the stream head's own `no-cache`. The stream head means its value as a default that a section's header
   replaces, and looks for the header in lower case, where the section's name is kept as it is written. The two
   values do not contradict each other. It is a defect of that engine's stream head and not of the relay, and it
-  is not changed here; the Java engine sends the section's header alone.
+  is not changed here; the Java engine sends the section's header alone. Section 18.4 closes it.
 - **With the switch off, an application that carries the entries writes eight lines at startup,** `Skip [GET]
   /api/inbox/config - Service relay.inbox.config not available` and seven more, as for any entry whose function
   is not registered.
 - **Of step 2, seen with the page served by an engine:** after a reload on a question's page the count of unread
   messages shows only once the inbox or the history has been read, since the count is over the rows that the
-  page holds. Not changed.
+  page holds. Not changed in this step; section 18.4 closes it.
 
 **Checked.**
 
@@ -589,3 +590,30 @@ and what it found.
 reading it, which the tests hold on a stand-in. A dashboard on another host, and one behind TLS. A reverse proxy
 before the engine. Two browsers on one question and several hundred messages through the relay. A real phone, and
 a browser other than the one of the development tool. They are step 5's drive.
+
+### 18.4 After step 3 - two findings closed (2026-12-26)
+
+On the maintainer's word, "a follow up small PR is good", for the two findings that step 3 left as they were.
+
+- **The Inbox page counts what is unread the same after a reload, on every view.** A view reads the list it
+  shows and no more, so the count was over the rows that the page happened to hold: none on a question's page
+  after a reload, and no notification on the inbox. A device that was here before now reads the API's replay,
+  `GET /api/inbox/messages?since=<baseline>`, once the stream is ready - a page at a time to its end - and the
+  rows join the page's one store. A view still shows no row below what its own list has read. A first visit has
+  no baseline and reads no replay; a reload after which nothing changed reads none either; a replay that fails
+  is read again when the stream is ready the next time. The page takes the replay's rows and leaves its
+  comments, since a question's comments are read with the question.
+- **Declared with it:** a device reads at each load what changed since its baseline, and the baseline moves
+  with *Mark everything as read* alone. On a device that never marks, the replay grows with the inbox.
+- **The Rust engine holds a header that a `rest.yaml` section adds under its lowercase name,** as the Java
+  engine does when it loads the file. A header name is case-insensitive, and the maps that a response is built
+  from hold lowercase names: a name written with capitals was a second key beside a header that was already
+  there. So the stream head's default `Cache-Control` now yields to a section's, and a header that a function
+  set is replaced by the section's and not doubled. One line in the loader; the Java engine does not change.
+
+**Checked.** The web application's suite, 75 files and 676 tests, of which 4 are new; five defects planted one at
+a time were each caught - the replay never read, the replay stopped after its first page, a replay that failed
+counted as read, a first visit not marked as caught up, and a reload reading the replay when nothing changed.
+The bundle: a fresh build equals the files deployed to both engines; the entry and the Playground's chunk are
+the earlier ones under new names, and the Inbox's chunk alone changed. The Rust engine: the loader's test and
+two tests of a streamed response, and the relay's test, which each fail with the name kept as written.

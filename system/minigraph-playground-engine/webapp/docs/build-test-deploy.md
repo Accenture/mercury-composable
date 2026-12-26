@@ -135,7 +135,7 @@ panel lists no `playground-` chunk and none of the libraries that only the Playg
 
 ## Testing
 
-`npm test` runs Vitest once (75 files, 672 tests as of 2026-12-26). Conventions:
+`npm test` runs Vitest once (75 files, 676 tests as of 2026-12-26). Conventions:
 
 - The default environment is `node` (`vitest.config.ts`); component and hook tests that need a DOM
   declare `// @vitest-environment happy-dom` at the top of the file.
