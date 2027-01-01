@@ -557,6 +557,26 @@ Each change merged to `main` after v4.12.33 is listed here; it moves under its r
    load what changed since its baseline, which moves with *Mark everything as read* alone. **Upgrade note:**
    none.
 
+6. **A REST endpoint ends a request at its timeout.** The edge kept no timer for a request. A housekeeper
+   looked at every open request once in ten seconds and ended those that were past their timeout, so the 408
+   of an endpoint with `timeout: 1s` came between 1.1 and 11.1 seconds after the request, and a function that
+   took longer than the timeout was answered with its 200 whenever it replied before the housekeeper's next
+   round: behind `timeout: 1s`, 13 of 16 calls to a function of three seconds and 3 of 16 to one of nine,
+   measured on a running engine. It was a limitation of the design, and the Rust engine and the two language
+   packs do not have it. Each request now has a timer of its own and is ended with the 408 one tenth of a
+   second after its timeout. That tenth is the grace the housekeeper had: a request is never ended early, and
+   a deadline of the same length inside the request - a flow takes the endpoint's timeout as its own -
+   answers first, in its own words. A stream's timeout is an idle allowance as before: a segment moves the
+   deadline, and the 408 is sent in-band. The housekeeper is gone, and with it the start-up line
+   `AsyncHttpContext housekeeper started`. In every release up to 4.12.33. `RestTimeoutTest` holds the
+   timing over HTTP: five requests sent 400 ms apart to an endpoint of one second are each answered 408 about
+   a second later, where the earlier code answered 200 after three. `AsyncContextDeadlineTest` holds the
+   deadline of a request context - a touch and a changed timeout move it, the close stops it - and the test
+   of a stalled stream now expects the 408 within five seconds, where the earlier code took six in the run.
+   **Upgrade note - READ:** a request that took longer than its endpoint's `timeout` and was answered all
+   the same is now answered with a 408. Where that happens the `timeout` was shorter than the work behind
+   the endpoint: set it to what the function or the flow needs.
+
 ### Security
 
 1. **Netty 4.2.22.Final and ClassGraph 4.8.201, for the field's Snyk gate on 4.12.33.** Snyk reported two high

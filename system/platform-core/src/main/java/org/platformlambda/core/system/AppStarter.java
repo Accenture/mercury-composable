@@ -33,7 +33,6 @@ import org.platformlambda.automation.models.AsyncContextHolder;
 import org.platformlambda.automation.services.EventStreamRenderer;
 import org.platformlambda.automation.services.HttpRouter;
 import org.platformlambda.automation.services.AsyncHttpResponse;
-import org.platformlambda.automation.util.SimpleHttpUtility;
 import org.platformlambda.core.annotations.BeforeApplication;
 import org.platformlambda.core.logging.LogContextConfig;
 import org.platformlambda.core.annotations.MainApplication;
@@ -59,7 +58,6 @@ public class AppStarter {
     private static final Logger log = LoggerFactory.getLogger(AppStarter.class);
     private static final ConcurrentMap<String, LambdaFunction> wsLambdas = new ConcurrentHashMap<>();
     private static final AtomicInteger compileCycle = new AtomicInteger(0);
-    private static final long HOUSEKEEPING_INTERVAL = 10 * 1000L;    // 10 seconds
     // shared by async.http.response and the streaming reply-lane pool (one lane per instance)
     private static final int RESPONSE_HANDLER_INSTANCES = 500;
     private static final String SKIP_OPTIONAL = "Skip optional {}";
@@ -587,11 +585,6 @@ public class AppStarter {
             platform.registerRoutePool(AsyncHttpClient.ASYNC_HTTP_RESPONSE_STREAM_POOL,
                             new AsyncHttpResponse(contexts), RESPONSE_HANDLER_INSTANCES)
                     .forEach(EventStreamRenderer::releaseLane);
-            // start timeout handler
-            Housekeeper housekeeper = new Housekeeper(contexts);
-            platform.getVertx().setPeriodic(HOUSEKEEPING_INTERVAL,
-                    t -> housekeeper.removeExpiredConnections());
-            log.info("AsyncHttpContext housekeeper started");
             log.info("Reactive HTTP server running on port-{}", service.actualPort());
             if (!wsLambdas.isEmpty()) {
                 log.info("Websocket server running on port-{}", service.actualPort());
@@ -804,55 +797,6 @@ public class AppStarter {
         PreLoadInfo(int instances, Set<String> routes) {
             this.instances = instances;
             this.routes = routes;
-        }
-    }
-
-    private record Housekeeper(ConcurrentMap<String, AsyncContextHolder> contexts) {
-
-        private void removeExpiredConnections() {
-            // check async context timeout
-            if (!contexts.isEmpty()) {
-                List<String> list = new ArrayList<>(contexts.keySet());
-                long now = System.currentTimeMillis();
-                for (String id : list) {
-                    AsyncContextHolder holder = contexts.get(id);
-                    if (holder != null) {
-                        /*
-                         * The housekeeper is checking every 10 seconds.
-                         * Therefore, HTTP timeout does not need to be very accurate.
-                         *
-                         * Adding 100 ms buffer to ensure it does not time out less than the user defined value.
-                         */
-                        long relaxedTimeout = holder.timeout + 100L;
-                        long t1 = holder.lastAccess;
-                        if (now - t1 > relaxedTimeout) {
-                            log.warn("Async HTTP Context {} timeout for {} ms", id, now - t1);
-                            abortExpiredRequest(id, holder);
-                        }
-                    }
-                }
-            }
-        }
-
-        private void abortExpiredRequest(String id, AsyncContextHolder holder) {
-            String message = "Timeout for " + (holder.timeout / 1000) + " seconds";
-            if (holder.eventStream != null && holder.streamLane != null) {
-                // a streaming response times out in-band through the SAME ordered
-                // lane as its segments, so the timeout cannot overtake them -
-                // the body is the exception contract's {status, message} shape
-                try {
-                    EventEmitter.getInstance().send(new EventEnvelope()
-                            .setTo(holder.streamLane)
-                            .setCorrelationId(id).setStatus(408)
-                            .setHeader(EventStreamWriter.X_EVENT_STREAM, EventStreamWriter.EXCEPTION)
-                            .setBody(Map.of("type", "error", "status", 408, "message", message)));
-                } catch (IllegalArgumentException e) {
-                    log.error("Unable to time out event stream {} - {}", id, e.getMessage());
-                }
-            } else {
-                SimpleHttpUtility httpUtil = SimpleHttpUtility.getInstance();
-                httpUtil.sendError(id, holder.request, 408, message);
-            }
         }
     }
 

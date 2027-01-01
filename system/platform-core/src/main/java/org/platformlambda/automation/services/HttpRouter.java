@@ -208,13 +208,50 @@ public class HttpRouter {
         // out for this request, so segment order is guaranteed end-to-end while different
         // requests stream concurrently through their own lanes
         AsyncContextHolder holder = contexts.get(requestId);
-        String lane = holder != null ? holder.streamLane : null;
+        String lane = holder != null ? holder.streamLane.get() : null;
         return (lane != null ? lane : AsyncHttpClient.ASYNC_HTTP_RESPONSE)
                 + "@" + Platform.getInstance().getOrigin();
     }
 
     public static void closeContext(String requestId) {
         closeContext(requestId, 0, null);
+    }
+
+    /**
+     * Start the deadline of a request context that has just been opened. The request is ended
+     * with a 408 when it has been idle for its timeout - the endpoint's, or the idle allowance
+     * of a stream - by a timer of its own, so the answer comes at the timeout.
+     *
+     * @param requestId the context id
+     * @param holder the context
+     */
+    public static void watchContext(String requestId, AsyncContextHolder holder) {
+        holder.watch(idle -> expireContext(requestId, holder, idle));
+    }
+
+    private static void expireContext(String requestId, AsyncContextHolder holder, long idle) {
+        if (contexts.get(requestId) != holder) {
+            return;
+        }
+        log.warn("Async HTTP Context {} timeout for {} ms", requestId, idle);
+        String message = "Timeout for " + (holder.timeout.get() / 1000) + " seconds";
+        String lane = holder.streamLane.get();
+        if (holder.eventStream != null && lane != null) {
+            // a streaming response times out in-band through the SAME ordered
+            // lane as its segments, so the timeout cannot overtake them -
+            // the body is the exception contract's {status, message} shape
+            try {
+                EventEmitter.getInstance().send(new EventEnvelope()
+                        .setTo(lane)
+                        .setCorrelationId(requestId).setStatus(408)
+                        .setHeader(EventStreamWriter.X_EVENT_STREAM, EventStreamWriter.EXCEPTION)
+                        .setBody(Map.of("type", "error", "status", 408, "message", message)));
+            } catch (IllegalArgumentException e) {
+                log.error("Unable to time out event stream {} - {}", requestId, e.getMessage());
+            }
+        } else {
+            httpUtil.sendError(requestId, holder.request, 408, message);
+        }
     }
 
     /**
@@ -230,6 +267,7 @@ public class HttpRouter {
     public static void closeContext(String requestId, int status, String error) {
         AsyncContextHolder holder = contexts.remove(requestId);
         if (holder != null) {
+            holder.unwatch();
             // the atomic claim in the holder guarantees the lane is released exactly once,
             // even against a concurrent dynamic lane binding (bindEnvelopeStream)
             String lane = holder.claimLaneRelease();
@@ -253,8 +291,9 @@ public class HttpRouter {
      * @return the HTTP-style status of the round trip
      */
     private static int roundTripStatus(AsyncContextHolder holder, int status) {
-        if (holder.errorStatus > 0) {
-            return holder.errorStatus;
+        int marked = holder.errorStatus.get();
+        if (marked > 0) {
+            return marked;
         }
         return status > 0 ? status : holder.request.response().getStatusCode();
     }
@@ -271,7 +310,9 @@ public class HttpRouter {
      * @param status the caller-supplied status, or 0
      */
     private static void recordRoundTrip(AsyncContextHolder holder, int status) {
-        if (holder.traceId == null || holder.spanId == null) {
+        String traceId = holder.traceId.get();
+        String spanId = holder.spanId.get();
+        if (traceId == null || spanId == null) {
             return;
         }
         EventEmitter po = EventEmitter.getInstance();
@@ -281,21 +322,23 @@ public class HttpRouter {
         int finalStatus = roundTripStatus(holder, status);
         Map<String, Object> metrics = new HashMap<>();
         metrics.put("origin", Platform.getInstance().getOrigin());
-        metrics.put("id", holder.traceId);
+        metrics.put("id", traceId);
         metrics.put("service", HTTP_REQUEST);
-        metrics.put("path", holder.tracePath);
+        metrics.put("path", holder.tracePath.get());
         metrics.put("start", util.date2str(new Date(holder.startTime)));
         metrics.put("exec_time", holder.elapsedMs());
         metrics.put("status", finalStatus);
         if (finalStatus >= 400) {
             metrics.put("success", false);
-            metrics.put("exception", holder.error == null ? "status=" + finalStatus : holder.error);
+            String error = holder.error.get();
+            metrics.put("exception", error == null ? "status=" + finalStatus : error);
         } else {
             metrics.put("success", true);
         }
-        metrics.put("span_id", holder.spanId);
-        if (holder.parentSpanId != null) {
-            metrics.put("parent_span_id", holder.parentSpanId);
+        metrics.put("span_id", spanId);
+        String parentSpanId = holder.parentSpanId.get();
+        if (parentSpanId != null) {
+            metrics.put("parent_span_id", parentSpanId);
         }
         Map<String, Object> payload = new HashMap<>();
         payload.put("trace", metrics);
@@ -323,14 +366,14 @@ public class HttpRouter {
         if (holder == null) {
             return null;
         }
-        if (holder.streamLane == null) {
+        if (holder.streamLane.get() == null) {
             String lane = EventStreamRenderer.checkoutLane();
             if (lane == null) {
                 return null;
             }
-            holder.streamLane = lane;
+            holder.streamLane.set(lane);
         }
-        holder.envelopeStreamFormat = format;
+        holder.envelopeStreamFormat.set(format);
         holder.setTimeout(timeoutMs);
         if (!contexts.containsKey(requestId)) {
             // the context closed while binding - undo through the atomic claim
@@ -340,7 +383,7 @@ public class HttpRouter {
             }
             return null;
         }
-        return holder.streamLane;
+        return holder.streamLane.get();
     }
 
     /**
@@ -647,7 +690,7 @@ public class HttpRouter {
             if (lane == null) {
                 throw new AppException(503, "Streaming response pool exhausted");
             }
-            holder.streamLane = lane;
+            holder.streamLane.set(lane);
         }
         String authService = getReachableAuthService(po, request, route);
         AsyncHttpRequest req = prepareHttpRequest(request, route, uri);

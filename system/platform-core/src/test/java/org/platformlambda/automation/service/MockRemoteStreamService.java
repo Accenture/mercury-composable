@@ -70,8 +70,8 @@ public class MockRemoteStreamService implements TypedLambdaFunction<EventEnvelop
             }
             case "error-first" -> out.fail(new AppException(503, "no backend"));
             case "stall" -> {
-                // one-second declared idle allowance, then silence - the server
-                // housekeeper or the consuming client must fail the stream in-band
+                // one-second declared idle allowance, then silence - the server's deadline
+                // for the request or the consuming client must fail the stream in-band
                 out.first(200, TEXT_EVENT_STREAM, 1);
                 out.write("one");
             }

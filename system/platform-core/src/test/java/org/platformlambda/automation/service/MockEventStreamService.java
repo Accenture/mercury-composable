@@ -98,7 +98,7 @@ public class MockEventStreamService implements LambdaFunction {
                 out.close();
             }
             case "stall" -> {
-                // one-second idle allowance, then silence - the housekeeper must fail it in-band
+                // one-second idle allowance, then silence - the request's deadline must fail it in-band
                 out.first(200, TEXT_EVENT_STREAM, 1);
                 out.write("one");
             }

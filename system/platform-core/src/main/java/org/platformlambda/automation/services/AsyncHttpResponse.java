@@ -93,7 +93,8 @@ public class AsyncHttpResponse implements TypedLambdaFunction<EventEnvelope, Voi
         if (streamSignal != null && !HEAD.equals(holder.method)) {
             trackStreamFrames(headers, instance, holder, streamSignal);
         }
-        if (holder.envelopeStreamFormat != null && !HEAD.equals(holder.method)) {
+        EventEnvelope.Format envelopeFormat = holder.envelopeStreamFormat.get();
+        if (envelopeFormat != null && !HEAD.equals(holder.method)) {
             // Event-over-HTTP streaming relay context (/api/event with an SSE-accepting
             // caller): stream events render as the envelope-mode wire dialect, while a
             // single-shot reply renders as the classic packed-envelope response so a
@@ -102,7 +103,7 @@ public class AsyncHttpResponse implements TypedLambdaFunction<EventEnvelope, Voi
                 EventStreamRenderer.handleEnvelopeMode(requestId, holder, event, streamSignal);
                 return null;
             }
-            event = packedSingleShot(event, holder.envelopeStreamFormat);
+            event = packedSingleShot(event, envelopeFormat);
         }
         if (streamSignal != null && !HEAD.equals(holder.method)) {
             EventStreamRenderer.handle(requestId, holder, event, streamSignal);
@@ -307,7 +308,7 @@ public class AsyncHttpResponse implements TypedLambdaFunction<EventEnvelope, Voi
         var mapContent = new AtomicBoolean(true);
         List<Map<?, ?>> listOfMap = new ArrayList<>();
         response.setChunked(true);
-        FluxConsumer<Object> flux = new FluxConsumer<>(md.streamId, getReadTimeout(md.streamTimeout, holder.timeout));
+        FluxConsumer<Object> flux = new FluxConsumer<>(md.streamId, getReadTimeout(md.streamTimeout, holder.timeout.get()));
         flux.consume(data -> {
             switch (data) {
                 case byte[] b when b.length > 0 -> {

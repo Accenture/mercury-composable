@@ -66,6 +66,7 @@ public class TestBase {
     protected static final String HELLO_MOCK = "hello.mock";
     protected static final String HELLO_LIST = "hello.list";
     protected static final String HELLO_SLEEPER = "hello.sleeper";
+    protected static final String HELLO_SLOW = "hello.slow";
     protected static final String CLOUD_CONNECTOR_HEALTH = "cloud.connector.health";
     protected static final String APP_ID = Utility.getInstance().getDateUuid()+"-"+System.getProperty("user.name");
     private static final String HTTPS_SERVICE_LOADED = "https.service.loaded";
@@ -124,6 +125,13 @@ public class TestBase {
                 return input;
             }, 5);
             platform.makePublic(HELLO_SLEEPER);
+            // a function behind a REST endpoint that takes as long as the "ms" query parameter
+            // says - the target of the endpoint timeout's tests (RestTimeoutTest)
+            platform.registerPrivate(HELLO_SLOW, (headers, input, instance) -> {
+                String ms = new AsyncHttpRequest(input).getQueryParameter("ms");
+                util.sleep(Math.min(5000, util.str2long(ms == null ? "3000" : ms)));
+                return Map.of("late", true);
+            }, 10);
             if (generatePrivateKeyAndCert()) {
                 System.setProperty("rest.server.ssl.cert", "file:%s".formatted(CERTIFICATE_PATH));
                 System.setProperty("rest.server.ssl.key", "file:%s".formatted(PRIVATE_KEY_PATH));
