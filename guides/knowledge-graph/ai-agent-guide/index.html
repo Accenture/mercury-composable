@@ -3685,8 +3685,7 @@ project changes — the same gate compiles the same JSON.</p>
 <li><strong>Later manifest wins.</strong> Only the ids the listed manifests name compile. When two manifests list
   the same graph id, the later manifest owns it: its copy replaces the earlier one, and if that copy
   is rejected by the gate the id answers 404 rather than silently serving the copy you meant to
-  replace. The startup log says so — <code>Graph {name} from file:/tmp/graph/deploy replaces the copy
-  from classpath:/graph</code>, then <code>Compiled graph {name}</code> or <code>Rejected graph {name} - {reason}</code>. A
+  replace. The startup log says so — <code>Graph {name} from file:/tmp/graph/deploy replaces the copy from classpath:/graph</code>, then <code>Compiled graph {name}</code> or <code>Rejected graph {name} - {reason}</code>. A
   manifest that cannot be loaded is skipped with a warning, so a typo in the external path never
   takes the bundled graphs down.</li>
 <li><strong>A deployment through a manifest is still a restart.</strong> <code>CompileGraph</code> runs once at startup (<code>@BeforeApplication</code>);
@@ -4010,9 +4009,7 @@ With it the engine validates every request at the root before anything runs, and
    malformed value is refused by the pre-run check and by the gate, naming the location
    (<code>node root - schema.body.properties.amount: unknown keyword 'min' - ...</code>).</li>
 <li><strong>Dry-run the refusal and the pass.</strong> <code>instantiate graph</code>, then <code>run</code> with no input: the console
-   prints <code>Graph traversal aborted: Input validation failed - input.body.amount: required; ... (node
-   root)</code>. Upload a body and the headers that satisfy the contract and <code>run</code> again: <code>Input validated
-   by graph.schema.validator in N ms</code>, then the walk. A dry run validates exactly as a deployed run
+   prints <code>Graph traversal aborted: Input validation failed - input.body.amount: required; ... (node root)</code>. Upload a body and the headers that satisfy the contract and <code>run</code> again: <code>Input validated by graph.schema.validator in N ms</code>, then the walk. A dry run validates exactly as a deployed run
    does.</li>
 <li><strong>Describe the response on the end node</strong> the same way (<code>schema.body</code>, <code>schema.header</code>); it is
    documentary and shapes the document's <code>200</code> response.</li>

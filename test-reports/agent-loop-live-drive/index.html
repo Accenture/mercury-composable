@@ -3117,8 +3117,7 @@ turn. This is the end-to-end test the RFC's promotion to an ADR was held on.</em
   decisions, or for the wrong turn, re-advised in under 20 ms without a model call.</li>
 <li><strong>Watched runs deliver the loop's events</strong> over server-sent events (11 events for a two-turn run) and over the
   WebSocket entry (closed with 1000 after the result), on both packs.</li>
-<li><strong>Negative control first.</strong> With a wrong key in the helper, the loop failed by name - <code>401 authentication_error:
-  invalid x-api-key</code> with the provider's request id - through the graph's handler, in 1.3 s. The success that followed
+<li><strong>Negative control first.</strong> With a wrong key in the helper, the loop failed by name - <code>401 authentication_error: invalid x-api-key</code> with the provider's request id - through the graph's handler, in 1.3 s. The success that followed
   therefore means something.</li>
 <li><strong>One defect found, in the example, fixed in the same round.</strong> A resume carrying a decision for an unknown call id
   made the loop refuse with 400 before any token was spent, which is right, but the suspension record had been consumed
@@ -3388,8 +3387,7 @@ run's outcome is read from the broker's console, and a shared session runs a dry
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>java<span class="w"> </span>-Dgraph.websocket.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>-Dllm.peer.port<span class="o">=</span><span class="m">8087</span><span class="w"> </span>-jar<span class="w"> </span>playground.jar
 </code></pre></div>
 <p>Then the protocol of <code>examples/minigraph-playground/src/main/resources/graph/README.md</code>: the question, the advice,
-the decisions on the advised turn. The token-free version is <code>OrderAssistantTest</code> (<code>mvn test -f
-examples/minigraph-playground/pom.xml</code>), on a scripted <code>llm.chat</code> and an embedded Redis.</p>
+the decisions on the advised turn. The token-free version is <code>OrderAssistantTest</code> (<code>mvn test -f examples/minigraph-playground/pom.xml</code>), on a scripted <code>llm.chat</code> and an embedded Redis.</p>
 
 
 

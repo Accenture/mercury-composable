@@ -3650,8 +3650,7 @@ the band the lookup chose:</p>
 <code>tier_to</code> is <code>25000</code> for gold and stays unset for platinum (<code>25000..</code> has no upper bound); <code>same_day_until</code>
 is the text <code>16:00</code>. On a miss — no spend in the request — <code>model.tier</code> is the default <code>unknown</code>, <code>loyalty-tiers.unknown</code>
 is nothing, and a null range answers null, never the default, so <code>tier_from</code> and <code>tier_to</code> stay unset and the run
-never aborts (an unknown tier never reads as "from 0"). A <code>graph.math</code> node reads a bound the same way (<code>MAPPING: f:maxRange(loyalty-tiers.{model.tier})
--&gt; model.tier_to</code>) and computes with it (<code>DECIMAL: to_next_tier -&gt; {model.tier_to} - {input.body.annual_spend}</code>).
+never aborts (an unknown tier never reads as "from 0"). A <code>graph.math</code> node reads a bound the same way (<code>MAPPING: f:maxRange(loyalty-tiers.{model.tier}) -&gt; model.tier_to</code>) and computes with it (<code>DECIMAL: to_next_tier -&gt; {model.tier_to} - {input.body.annual_spend}</code>).
 A range is refused exactly when <code>rangeLookup</code> would refuse the band — malformed (a quoted bound holding its own
 quote character included), a list, mixing kinds, or empty: <code>3..3</code> holds nothing, since the upper bound is excluded — and the lookup checks every
 band when it reads a table, whatever the value.</p>
@@ -3891,8 +3890,7 @@ by name, never silently accepted.</p>
 value:</p>
 <ul>
 <li><strong>A boolean is not a number.</strong> A boolean where arithmetic, a <code>&lt;</code>/<code>&gt;</code> comparison or a function
-  argument needs a number fails naming the selector (<code>Boolean operand: model.flag (true) in
-  '{model.flag} + 1' …</code>), and so does a <code>COMPUTE</code> whose whole result is a boolean variable. JSON
+  argument needs a number fails naming the selector (<code>Boolean operand: model.flag (true) in '{model.flag} + 1' …</code>), and so does a <code>COMPUTE</code> whose whole result is a boolean variable. JSON
   <code>true</code> in a numeric slot therefore never computes as <code>1</code>. Equality type-checks its two sides (a string that is a canonical number counts as a number).
   Assert a slot's type with <code>f:validate(input.body.x, text(x; Double; required; evaluate))</code> when the
   request is untrusted; store a decision with <code>CONDITION</code>.</li>
@@ -3902,8 +3900,7 @@ value:</p>
   computes its branch's value, a number, whatever comparison its test holds.</li>
 <li><strong>A misspelled or unsupported function fails by name</strong> (<code>Unknown function: mn</code>).</li>
 <li><strong>Arithmetic is IEEE double.</strong> An overflow to infinity, a division by zero and a NaN each fail
-  naming the operator (<code>Arithmetic overflow in '*' (result Infinity)</code>, <code>Division by zero or
-  arithmetic overflow in '/'</code>) instead of traveling on; integers beyond 2^53 lose precision, and
+  naming the operator (<code>Arithmetic overflow in '*' (result Infinity)</code>, <code>Division by zero or arithmetic overflow in '/'</code>) instead of traveling on; integers beyond 2^53 lose precision, and
   <code>round</code> is half up, away from zero (<code>round(-2.5)</code> is <code>-3</code>), the same as <code>f:round</code>. <code>COMPUTE</code> returns a double, so an
   integer result serializes as e.g. <code>8.0</code>. <strong>Money that needs exact decimal arithmetic or a stated
   rounding mode belongs in a <a href="#math-decimal"><code>DECIMAL</code></a> statement</strong>, the high-precision <code>COMPUTE</code>;
@@ -4301,8 +4298,7 @@ and the body auto-converts when the function declares a PoJo input. A <code>mode
 a <strong>state-machine variable</strong> instead of a body field, and later entries can reference it as a
 <strong>dynamic variable</strong> — <code>{model.person_id}</code> above resolves inside the <code>text(...)</code> constant, the
 same idiom as Event Script. The <code>${rest.server.port:8080}</code> reference is <strong>environment/config
-substitution</strong>, resolved when the model is loaded (at deployment compile, and at <code>instantiate
-graph</code> for a dry-run) while the authored and exported model keeps the placeholder. The result lands at
+substitution</strong>, resolved when the model is loaded (at deployment compile, and at <code>instantiate graph</code> for a dry-run) while the authored and exported model keeps the placeholder. The result lands at
 <code>{node}.result</code> and response headers at <code>{node}.header</code> — in <code>output[]</code> mappings, <strong><code>result</code>
 (bare) is the function's whole result</strong> and <code>result.{key}</code> a field of it (same rule as
 <code>graph.extension</code>). An <code>output[]</code> source is a constant, a simple-plugin call (<code>f:…</code>), <code>result</code>/<code>result.{key}</code>,
@@ -4368,8 +4364,7 @@ lists the value (compared as text, case-insensitively), or the optional third ar
 </code></pre></div>
 <p><strong>When the ruling needs more than a lookup — a composable function.</strong> One <code>input[]</code> entry hands the
 whole table to the function; the function stays generic by reading the rule names from <code>table.keys</code>
-and reconstructing the JSON-text lists (Java: <code>SimpleMapper.getInstance().getMapper().readValue(text,
-List.class)</code>; Rust: <code>serde_json::from_str</code>), ignoring any other property on the node (a <code>purpose</code>, a
+and reconstructing the JSON-text lists (Java: <code>SimpleMapper.getInstance().getMapper().readValue(text, List.class)</code>; Rust: <code>serde_json::from_str</code>), ignoring any other property on the node (a <code>purpose</code>, a
 <code>source</code>). In the field, even complex rulings generalize into a small number of such decision-table
 functions:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>create node select-rule

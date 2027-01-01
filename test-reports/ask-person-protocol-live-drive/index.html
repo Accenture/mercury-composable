@@ -3484,8 +3484,7 @@ name.</p>
 is the next step of the build.</p>
 <h3 id="an-ask-node-in-an-iteration">An ask node in an iteration<a class="headerlink" href="#an-ask-node-in-an-iteration" title="Permanent link">&para;</a></h3>
 <p><code>review-each</code>, with two clauses in the request, and <code>review-fanout</code>, with two elements, were each answered 400:
-<code>ask.person does not run in a for_each iteration (node 'ask') - one question for each suspension: put what must
-be answered into the items of one question</code>. Three seconds later the end offset of <code>ask-person</code> and the number of
+<code>ask.person does not run in a for_each iteration (node 'ask') - one question for each suspension: put what must be answered into the items of one question</code>. Three seconds later the end offset of <code>ask-person</code> and the number of
 files in the folder were as before. <code>ask-only</code> run by itself answered 200, its question was on the topic and in
 the folder, and it expired there 30 seconds later, since nothing waits for it.</p>
 <h3 id="the-two-assistants-with-a-model">The two assistants, with a model<a class="headerlink" href="#the-two-assistants-with-a-model" title="Permanent link">&para;</a></h3>
@@ -3538,8 +3537,7 @@ question, so the graph asked one <code>choice</code> item whose prompt and optio
 of the eight questions - with the screening <code>both</code>, and the file held one command for each option. The agent
 answered with the second option's command and <code>"kind":"ai"</code>: it was accepted, the answer message held that
 option's value, the call's status was <code>answered</code>, and the model wrote the plan on turn 2. For the second task a
-person sent a value that is no option through the dashboard - the engine's 400, <code>takes the value of one of its
-options</code>, as the call's outcome, with the row open again - and then picked the first option, which was accepted
+person sent a value that is no option through the dashboard - the engine's 400, <code>takes the value of one of its options</code>, as the call's outcome, with the row open again - and then picked the first option, which was accepted
 the same way.</p>
 <p><strong>The logs.</strong> No log of this part held a token, a person's or the agent's id, or the API key; the tokens and the
 ids were found in the folders. The helpers' own lines count 13 model calls in each combination - the probe, four

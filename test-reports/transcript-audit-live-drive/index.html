@@ -3156,8 +3156,7 @@ id, a 378-character system prompt and the three tools - and two turn rows under 
 the refund issued, the model's answer naming it. Three seconds later the Redis key was gone, and the conversation row
 read <code>done</code>, three turns, <code>ended_at 09:16:08.810</code>, totals 3,936 and 353 tokens, <code>expires_at</code> 365 days after the start.
 The third turn's <code>request</code> is the one <code>tool_result</code> message with the refund's JSON, its <code>response</code> the answer's text
-block. The helper's log shows the write after each turn (<code>written=1</code>) and the closing check (<code>turn=3 written=0
-check=True released=True</code>), each <code>transcript.audit</code> execution inside the trace of the turn that sent it.</p>
+block. The helper's log shows the write after each turn (<code>written=1</code>) and the closing check (<code>turn=3 written=0 check=True released=True</code>), each <code>transcript.audit</code> execution inside the trace of the turn that sent it.</p>
 <h2 id="scenario-b-a-paused-database-python-helper">Scenario B — A paused database (Python helper)<a class="headerlink" href="#scenario-b-a-paused-database-python-helper" title="Permanent link">&para;</a></h2>
 <p><code>docker pause mercury-transcripts</code>, then the question for ORD-1004 under <code>audit-drive-py-2</code>: the advice came back in
 4.0 s, Redis showed <code>turn 2</code> with no <code>audited</code> field, and the helper logged nothing for 17 s. A paused container

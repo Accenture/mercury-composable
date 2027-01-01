@@ -4395,12 +4395,10 @@ the broker only notices the dead member when its session expires — 45 seconds 
 KIP-848 consumer protocol — and every partition it held sits unread for that long, which on a rolling
 deploy is a pause of the same length for the pod's share of the traffic. The shared producer is closed
 after the consumers, waiting up to the same ten seconds for its buffered records to be acknowledged; when the
-grace ends first, the records still unacknowledged are failed and the log names how many (<code>Kafka producer
-closed after 10 s grace - N message(s) undelivered</code>) — a stopping pod must not wait on a dead broker past its
+grace ends first, the records still unacknowledged are failed and the log names how many (<code>Kafka producer closed after 10 s grace - N message(s) undelivered</code>) — a stopping pod must not wait on a dead broker past its
 termination grace. The whole sequence is <code>KafkaRuntime.shutdown()</code>,
 registered on the platform's shutdown lifecycle (<code>Platform.onShutdown</code>) when the clients open; it is
-idempotent and safe when nothing was started. The log confirms each step — <code>Kafka flow consumer for
-&lt;topic&gt; closed - left group &lt;group&gt;</code>, then <code>Kafka producer closed - buffered records delivered</code> — and the
+idempotent and safe when nothing was started. The log confirms each step — <code>Kafka flow consumer for &lt;topic&gt; closed - left group &lt;group&gt;</code>, then <code>Kafka producer closed - buffered records delivered</code> — and the
 broker's own log shows the
 member leaving instead of being fenced. A consumer mid-flow is given ten seconds to finish its current
 record before the close is forced, so a stuck flow cannot hold the shutdown hostage. The Rust port shuts
@@ -4912,8 +4910,7 @@ AWS), or explicit driver credentials if you don't:</p>
 deserializer's Confluent config map (decrypt is symmetric, so both directions need the same driver
 credentials). It is a generic pass-through — a KMS driver's own config keys (AWS's <code>access.key.id</code>/
 <code>secret.access.key</code>/<code>profile</code>/<code>role.arn</code>, or Azure's/GCP's equivalents) flow through with no code change here.</p>
-<p><strong>4. Wire format and consumer are unchanged.</strong> The frame is still <code>[magic 0x00][4-byte global schema id]
-[payload]</code> — CSFLE only changes the <em>value</em> of the tagged fields inside that payload to ciphertext (with
+<p><strong>4. Wire format and consumer are unchanged.</strong> The frame is still <code>[magic 0x00][4-byte global schema id] [payload]</code> — CSFLE only changes the <em>value</em> of the tagged fields inside that payload to ciphertext (with
 embedded DEK metadata Confluent's deserializer reads to decrypt). DLQ handling, tracing, and the
 <code>schema.enabled</code> consumer binding are unaffected.</p>
 <p><strong>5. Not covered by the standalone mock.</strong> <a href="../schema-registry-mock/"><code>schema-registry-standalone</code></a> is a

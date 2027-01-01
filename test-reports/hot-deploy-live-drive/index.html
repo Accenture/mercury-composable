@@ -3050,8 +3050,7 @@ promotion to an ADR was held on.</em></p>
   with the owner named, a set not named after its main graph 400, a truncated or non-package body 400 with the codec's
   reason, a wrong digest 400 with the body's digest, an empty body 400, an undeploy of a set the folder lacks 404, a bad
   set name 400 — and no refusal left a file. But <strong>a switch that is off answers 404, not 503</strong>: the function does not
-  register, REST automation skips the entry at startup (<code>Skip [POST] /api/graph-set/deploy - Service deploy.graph.set
-  not available</code>), and the URL answers <code>Resource not found</code> as any unknown path does. The 503 the design promised is the
+  register, REST automation skips the entry at startup (<code>Skip [POST] /api/graph-set/deploy - Service deploy.graph.set not available</code>), and the URL answers <code>Resource not found</code> as any unknown path does. The 503 the design promised is the
   answer when a switch is <strong>on</strong> and the engine turned hot deployment off for the run because its folder is refused
   (finding 1). The Deploy view already treated both as "off"; the scripts and five pages said 503 only, corrected in
   this change.</li>
@@ -3385,8 +3384,7 @@ offset 1200 (inside the provider URL of the subgraph), and version 1 cut 100 byt
 <ol>
 <li><strong>The on-demand reconcile is silent on a deploy or a replace.</strong> When an instance registers a set another instance
    deployed (T1 at startup logs <code>1 set</code>; T2, T3, T5 at a lookup log nothing), an operator reading that instance's log
-   cannot tell which version it serves; the undeploy side does log (<code>Set hot-demo undeployed elsewhere - its record is
-   gone</code>, T6). One INFO line per on-demand registration, naming the set, the version and the digest, in both engines.</li>
+   cannot tell which version it serves; the undeploy side does log (<code>Set hot-demo undeployed elsewhere - its record is gone</code>, T6). One INFO line per on-demand registration, naming the set, the version and the digest, in both engines.</li>
 <li><strong>The list entry under "off for this run".</strong> With a switch on and the folder refused, <code>GET /api/graph-set/deployed</code>
    answers 200 with an empty list and the <em>default</em> location (N8), while the two POST entries answer 503. The list
    should answer 503 with the same reason, or name the refused folder.</li>

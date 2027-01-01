@@ -3620,8 +3620,7 @@ was the one the platform assigns to a client-library exception that carries none
 <code>RedisCommandTimeoutException</code> on Java, the redis crate's I/O and timeout errors on Rust. Layer 1 read
 408 only because its own RPC timer won a race against Lettuce's command timeout by a few milliseconds.
 So the classification moved to where the failure is known: <code>v1.cache.redis</code> now maps a command timeout
-to <strong>408</strong> (Java keeps Lettuce's <code>Command timed out after N second(s)</code>; Rust <code>Redis request timed out
-after N ms</code>), a refused, dropped or unreachable connection — including a connect failure on the lazy
+to <strong>408</strong> (Java keeps Lettuce's <code>Command timed out after N second(s)</code>; Rust <code>Redis request timed out after N ms</code>), a refused, dropped or unreachable connection — including a connect failure on the lazy
 build — to <strong>503</strong> <code>Redis unavailable - …</code>, the vocabulary of <code>redis.health</code>, and leaves anything the
 server answered (a wrong type, an unknown command) on the default 500. The classifier lives in the shared <code>redis-connection</code> foundation (<code>RedisFailure</code>) and is applied by <code>RedisCache</code>; the Rust engine classifies in its foundation's command path, so the two engines fail alike. The
 <a href="#validation-run-after-the-cache-failure-classification-2026-09-20">second validation run</a> below shows

@@ -3455,8 +3455,7 @@ experiment E0 across them: a Playground edge on each engine renders <strong>real
 progressively</strong> out its HTTP edge, the tokens produced by the <code>llm.stream</code> AI node on a wrapper host,
 and every application forwards its spans under its own service name — one trace per request across
 an engine and a polyglot function host.</p>
-<p><strong>Set-up.</strong> Java Playground 4.12.14 (<code>POST /api/llm/stream</code> → <code>llm.stream.relay</code>, <code>POST
-/api/graph/support-triage</code> → the E0 graph; this module added to the example's dependencies for the
+<p><strong>Set-up.</strong> Java Playground 4.12.14 (<code>POST /api/llm/stream</code> → <code>llm.stream.relay</code>, <code>POST /api/graph/support-triage</code> → the E0 graph; this module added to the example's dependencies for the
 drive only), the Rust Playground with its E0 twin ported that day (mercury #314: the same graph
 verbatim, <code>LlmStreamRelay</code> on the <code>hello.remote.relay</code> pattern; the forwarder linked for the drive
 only), the Python host (<code>mercury-serve examples/demo_app.py</code>, forwarder from #33, <code>llm.stream</code> since
@@ -3539,8 +3538,7 @@ the <a href="../agent-loop-trace-lineage/">agent loop's trace lineage report</a>
 </blockquote>
 <p><strong>Observations.</strong> (1) The provider, not the pipeline, decided which calls succeeded: Gemini answered
 <code>503 This model is currently experiencing high demand</code> on roughly half the calls across the drives,
-<code>429 RESOURCE_EXHAUSTED</code> once, and <code>gemini-2.5-flash</code> proved retired (<code>no longer available to new
-users</code> — the 404 text recommending <code>gemini-3.6-flash</code>, which then answered); the alias
+<code>429 RESOURCE_EXHAUSTED</code> once, and <code>gemini-2.5-flash</code> proved retired (<code>no longer available to new users</code> — the 404 text recommending <code>gemini-3.6-flash</code>, which then answered); the alias
 <code>gemini-flash-latest</code> was the one under demand, so the drives pinned <code>gemini-3.6-flash</code> with
 <code>-Dllm.model</code>. Every failure was itself a trace: the hosts rendered the provider's status through the
 portable error contract, the edges returned it, and all four forwarders exported those spans too.
@@ -3735,8 +3733,7 @@ with <code>llm.stream.relay</code> under the root, <code>async.http.request</cod
 two <code>async.http.response.stream.0</code> records under the host's span — the terminal carrying <code>annotation.frames: 8</code>
 (kind Internal, scope <code>org.platformlambda.opentelemetry-forwarder 4.12.14</code> on the Java edge,
 <code>mercury-opentelemetry-forwarder 4.12.14</code> on the Rust edge). The two graph traces render the eight-record tree from
-the edge (23.7 ms and 5.99 ms) through <code>http.flow.adapter</code>, <code>task.executor</code>, the graph nodes (<code>annotation.node:
-file-bug</code> on the mapper) down to <code>async.http.response</code>. Scenario 9 is closed end to end: connected trees confirmed
+the edge (23.7 ms and 5.99 ms) through <code>http.flow.adapter</code>, <code>task.executor</code>, the graph nodes (<code>annotation.node: file-bug</code> on the mapper) down to <code>async.http.response</code>. Scenario 9 is closed end to end: connected trees confirmed
 on error traces (drive 8) and on token streams (drive 9).</p>
 <h2 id="what-remains">What remains<a class="headerlink" href="#what-remains" title="Permanent link">&para;</a></h2>
 <p><strong>Nothing for Scenario 9.</strong> Its backend view is CONFIRMED twice over — on the drive-8 error traces and on the drive-9

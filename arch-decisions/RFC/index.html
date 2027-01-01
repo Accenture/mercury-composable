@@ -4745,8 +4745,7 @@ application property, e.g. <code>${ENV_NAME:prod}</code>, default <code>prod</co
 <code>prod</code> until an operator sets another, so an unconfigured installation behaves as before. Not <code>app.env</code>, which already selects the
 Playground's dev mode (<code>@OptionalService("app.env=dev")</code>, 18 services): a Layer 3 application that also schedules jobs could not be
 in dev mode and count as Production at once. <strong>(2) Standby skips at execution, not at scheduling.</strong> Quartz keeps firing; the job
-executor compares the two values before anything runs and logs one line (<code>Standby: job demo-task skipped - the active environment
-is prod, this instance is DR</code>), so a switch takes effect at the next trigger with no restart. An operator's manual run is explicit
+executor compares the two values before anything runs and logs one line (<code>Standby: job demo-task skipped - the active environment is prod, this instance is DR</code>), so a switch takes effect at the next trigger with no restart. An operator's manual run is explicit
 and is honoured on a standby instance, with a log line saying so. <strong>(3) The value is persisted through a function the application
 implements</strong> (Eric, 2026-10-09: Kubernetes restarts a pod without notice, so an in-memory value would reset): the route named by
 <code>scheduler.environment.store</code> (default <code>v1.environment.store</code>), the contract <code>type=get</code> → the persisted name as text, <code>type=set</code> +
@@ -4756,8 +4755,7 @@ sample <code>StateResolver</code>, to be replaced by a database such as PostgreS
 every scheduled point, before a job runs, so one call moves every instance of every site; the last value read is kept only as the
 fallback for a store that fails to answer; without a registered store the value lives in memory only and the scheduler warns at
 startup. <strong>(4) The switch is the application's REST endpoint</strong>, per the
-rest.yaml rule: the module exposes <code>ActiveEnvironment</code> (status, activate) and the example wires <code>GET</code>/<code>POST
-/api/scheduler/environment</code> (<code>{"active": "DR", "operator": "..."}</code>) through <code>v1.environment.admin</code>; the operations dashboard calls it
+rest.yaml rule: the module exposes <code>ActiveEnvironment</code> (status, activate) and the example wires <code>GET</code>/<code>POST /api/scheduler/environment</code> (<code>{"active": "DR", "operator": "..."}</code>) through <code>v1.environment.admin</code>; the operations dashboard calls it
 before and after a Production maintenance window. A decision would commit the module to the two properties and their defaults, the
 skip-at-execution semantics, the store as the source of truth read at every scheduled point, its contract and the honoured manual run.</p>
 <p><strong>Options.</strong> <em>(a) Declared environment, skip at execution, persisted through an application function</em> - <strong>recommended</strong>: the
@@ -4815,8 +4813,7 @@ mercury-composable #531 and mercury #369), so a dry run can satisfy a header req
 step is <strong>assumed</strong> by the engine, nothing is written into the node (Eric, 2026-10-08: assumed properties leave no room for a
 typo): the
 engine invokes the built-in function <code>graph.schema.validator</code> through the task skill's own request and response machinery with
-<code>{body, header, schema}</code>; 200 passes, 400 carries every violation up to a cap in one message (<code>Input validation failed -
-input.body.a: expected number; input.body.b: required; input.header.x-api-key: required</code>), which the standard task error path turns into the run's abort status, the root's
+<code>{body, header, schema}</code>; 200 passes, 400 carries every violation up to a cap in one message (<code>Input validation failed - input.body.a: expected number; input.body.b: required; input.header.x-api-key: required</code>), which the standard task error path turns into the run's abort status, the root's
 <code>exception=</code> handler, or the console line of a dry run; the application property <code>graph.schema.validator</code> names a substitute
 function with the same contract. The vocabulary is a <strong>closed subset of OpenAPI 3.0 keywords by their OpenAPI names</strong> - <code>type</code>
 (object, array, string, number, integer, boolean), <code>properties</code>, <code>required</code>, <code>items</code>, <code>enum</code>, <code>minimum</code>, <code>maximum</code>,

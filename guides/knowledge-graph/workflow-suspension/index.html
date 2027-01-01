@@ -3527,8 +3527,7 @@ own subgraph and let a parent graph orchestrate:</p>
 <li>Each subgraph is a <strong>complete resumable workflow on its own</strong>: a <code>resume</code> node after
   root, checkpoints or decisions where it must wait, records scoped to that subgraph.
   Parent and subgraphs never collide, because every graph has its own record.</li>
-<li><strong>A suspended subgraph replies like any suspended graph</strong> — <code>{"type": "suspended",
-  "cid": ...}</code> (or whatever output it staged) — and that reply lands in the parent
+<li><strong>A suspended subgraph replies like any suspended graph</strong> — <code>{"type": "suspended", "cid": ...}</code> (or whatever output it staged) — and that reply lands in the parent
   extension node's <code>result</code>, so the parent can route on it with a decision. Probe the
   possibly-absent key with the <code>=</code> guard (a completed path's reply has no <code>type</code>):</li>
 </ul>

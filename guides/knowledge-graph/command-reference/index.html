@@ -3754,9 +3754,7 @@ positions stay stable); an <code>output.*</code> or node-alias target is <strong
 exists with a null value propagates the null). The rule holds for <code>mapping[]</code> entries, <code>for_each</code>
 entries and the output mapping of <code>graph.task</code>, <code>graph.extension</code> and <code>graph.api.fetcher</code>; a fetcher
 or extension <code>input[]</code> parameter mapped from a null source is simply not supplied. A default for a
-model variable therefore comes from the <strong>source</strong> side: <code>f:defaultValue(input.body.flag,
-boolean(false)) -&gt; model.flag</code>, or a plugin's own default such as <code>f:lookup(table, value,
-text(unknown))</code> or <code>f:rangeLookup(table, value, text(unknown))</code>, or <code>f:minRange(range, int(0))</code> for the open end of a range. Do not write a default into <code>model.*</code> first and overlay it with a possibly-null
+model variable therefore comes from the <strong>source</strong> side: <code>f:defaultValue(input.body.flag, boolean(false)) -&gt; model.flag</code>, or a plugin's own default such as <code>f:lookup(table, value, text(unknown))</code> or <code>f:rangeLookup(table, value, text(unknown))</code>, or <code>f:minRange(range, int(0))</code> for the open end of a range. Do not write a default into <code>model.*</code> first and overlay it with a possibly-null
 source — the overlay removes the default.</p>
 <h3 id="dynamic-keys">Dynamic keys and values in a source<a class="headerlink" href="#dynamic-keys" title="Permanent link">&para;</a></h3>
 <p>A <code>{namespace.key}</code> reference inside a mapping source resolves before the source is read, and its
@@ -3916,8 +3914,7 @@ structured outcome comes back in the response's <code>result</code> field.)</p>
 </blockquote>
 <p><strong>Run deadline:</strong> a dry-run traversal is bounded by <code>model.ttl</code> (default 30 s) — the same
 deadline its deployed twin gets from the flow timer, so dev and production time out alike. A
-hung or overlong run ends with the canonical terminal carrying its reason, <code>Graph traversal
-aborted: timed out after N ms</code> (every abort names its reason — a node's error, a pre-run gate
+hung or overlong run ends with the canonical terminal carrying its reason, <code>Graph traversal aborted: timed out after N ms</code> (every abort names its reason — a node's error, a pre-run gate
 rule, the deadline — and the console and the synchronous companion endpoint always receive an
 end-of-transmission line). Seed a different budget at the instantiate edge: <code>long(60000) -&gt; model.ttl</code>.</p>
 <h3 id="describe">describe / list / seen<a class="headerlink" href="#describe" title="Permanent link">&para;</a></h3>
@@ -3952,8 +3949,7 @@ derivation as JSON) — see <a href="../graph-contract/#discovery">the graph con
 <ul>
 <li><code>export</code> is <strong>idempotent</strong>: when the file already holds byte-identical content the physical
   write is skipped, so <strong>the file's mtime is not a write indicator</strong> — verify by content, or by
-  the <code>Described in ...</code> link in the reply. A genuine I/O failure reports <code>ERROR: unable to
-  write ...</code>. In a rehearsal loop this means a "successful" export that changed nothing is
+  the <code>Described in ...</code> link in the reply. A genuine I/O failure reports <code>ERROR: unable to write ...</code>. In a rehearsal loop this means a "successful" export that changed nothing is
   telling you <strong>the saved file already matches your graph</strong> — you re-exported the version
   already saved, not a modified working copy.</li>
 <li><strong>Overwriting an existing file</strong> validates the root <code>name</code> only when one is declared: a

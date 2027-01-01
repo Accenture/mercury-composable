@@ -3507,8 +3507,7 @@ applied by the development setup at the container's first start.</p>
 </code></pre></div>
 <h2 id="write-semantics">Write semantics<a class="headerlink" href="#write-semantics" title="Permanent link">&para;</a></h2>
 <p><strong>Idempotent writes.</strong> A repeated write, or a check that re-sends a row, cannot duplicate it: the turn
-row is <code>INSERT ... ON CONFLICT (conversation, turn) DO NOTHING</code>; the conversation row is <code>INSERT ... ON
-CONFLICT (conversation) DO UPDATE</code> of <code>status</code>, <code>turns</code>, <code>updated_at</code> and <code>ended_at</code>, and its token totals
+row is <code>INSERT ... ON CONFLICT (conversation, turn) DO NOTHING</code>; the conversation row is <code>INSERT ... ON CONFLICT (conversation) DO UPDATE</code> of <code>status</code>, <code>turns</code>, <code>updated_at</code> and <code>ended_at</code>, and its token totals
 are then recomputed from the turn rows by one <code>UPDATE</code>, never added blindly, so a replayed write stays
 exact. The three statements run in one transaction per event, and JSON travels as text cast to <code>jsonb</code>,
 UTC stamps as ISO-8601 text cast to <code>timestamptz</code>, so every pack runs the same statements.</p>

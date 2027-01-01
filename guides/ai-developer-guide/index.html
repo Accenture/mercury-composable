@@ -3543,8 +3543,7 @@ without touching its code — the wiring is the only change.</p>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'my-flow.yml'</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">location</span><span class="p">:</span><span class="w"> </span><span class="s">'classpath:/flows/'</span>
 </code></pre></div>
-<p>Wire to <code>rest.yaml</code> through the flow adapter. A flow binding needs <strong>both</strong> keys — <code>service:
-'http.flow.adapter'</code> selects the adapter and <code>flow:</code> selects the flow; an entry with <code>flow:</code>
+<p>Wire to <code>rest.yaml</code> through the flow adapter. A flow binding needs <strong>both</strong> keys — <code>service: 'http.flow.adapter'</code> selects the adapter and <code>flow:</code> selects the flow; an entry with <code>flow:</code>
 alone has no service and is skipped as invalid at startup. The canonical worked example below
 also shows the function and HTTP-relay binding forms, and this exact file is loaded through the
 production REST router in a platform-core test so it cannot drift from the parser:</p>

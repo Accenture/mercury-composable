@@ -3361,8 +3361,7 @@ writes are approved under the node's mode like any other tool's.</p>
    pack's process, or <code>http</code>, a streamable HTTP endpoint), the command or the URL, and every credential as a <code>${NAME}</code>
    reference resolved from the pack's environment at boot and never logged. <code>${NAME:default}</code> carries a default.</li>
 <li><strong><code>describe</code></strong> connects to a server, lists its tools and prints, for each, the SHA-256 of its input schema in
-   canonical JSON, the <code>bind</code> line to paste and a catalog row to review: <code>python extensions/mcp-binding/mcp_binding.py
-   describe git</code> in mercury-python, <code>node extensions/mcp-binding/mcp-binding.mjs describe git</code> in mercury-nodejs.</li>
+   canonical JSON, the <code>bind</code> line to paste and a catalog row to review: <code>python extensions/mcp-binding/mcp_binding.py describe git</code> in mercury-python, <code>node extensions/mcp-binding/mcp-binding.mjs describe git</code> in mercury-nodejs.</li>
 <li><strong>A function that binds the tool.</strong> <code>bind(server, tool, digest)</code> returns the tool as an async callable; an ordinary
    <code>preload</code> function on a route of your choosing calls it, shaping the arguments on the way. The route names the
    capability (<code>repo.log</code>), never the transport, so the same route may later be served another way.</li>
@@ -3710,9 +3709,7 @@ offers - the recipe's default, <code>repos,issues,pull_requests</code>, lists th
 others - and <code>X-MCP-Readonly: true</code> hides the seventeen that write, leaving the 22 reads. The listing needs the
 credential: these digests were read on 2026-11-18 with a maintainer's fine-grained token through both packs'
 <code>describe</code>, identical, and the packs' test checks them whenever <code>GITHUB_MCP_TOKEN</code> is set, in both modes. A
-self-hosted alternative is the vendor's container image over stdio (<code>command: docker</code>, <code>args: ['run', '-i', '--rm',
-'-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'ghcr.io/github/github-mcp-server']</code>, <code>env: { GITHUB_PERSONAL_ACCESS_TOKEN:
-'${GITHUB_MCP_TOKEN}' }</code>), with <code>--toolsets</code> and <code>--read-only</code> as arguments.</p>
+self-hosted alternative is the vendor's container image over stdio (<code>command: docker</code>, <code>args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'ghcr.io/github/github-mcp-server']</code>, <code>env: { GITHUB_PERSONAL_ACCESS_TOKEN: '${GITHUB_MCP_TOKEN}' }</code>), with <code>--toolsets</code> and <code>--read-only</code> as arguments.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">github</span><span class="p">:</span>
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">transport</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http</span>
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="s">'https://api.githubcopilot.com/mcp/'</span>

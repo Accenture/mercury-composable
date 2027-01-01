@@ -3154,8 +3154,7 @@ delivery would show all segments arriving together.</p>
 <li><strong>Explicit degradation, observed live</strong> — a missing token produced the engine's
   401 and a private target its 403, both delivered as clean envelopes through the
   buffered fallback; a caller without the <code>accept: text/event-stream</code> opt-in receives
-  the pinned <code>406 Streaming function requires a caller that accepts
-  text/event-stream</code>.</li>
+  the pinned <code>406 Streaming function requires a caller that accepts text/event-stream</code>.</li>
 </ul>
 <h2 id="engine-engine-and-per-runtime-coverage">Engine ⇄ engine and per-runtime coverage<a class="headerlink" href="#engine-engine-and-per-runtime-coverage" title="Permanent link">&para;</a></h2>
 <p>Because the protocol signatures are identical across the four runtimes, each
@@ -3250,8 +3249,7 @@ Live results:</p>
   <code>apply_current_trace</code> always stamps trace and business correlation-id from
   the ambient context.</li>
 <li><strong>Python → Node.js and Node.js → Python</strong> (wrapper ⇄ wrapper): a caller-side
-  context (<code>trace_context(..., my_correlation_id=...)</code> / <code>runWithTrace({...,
-  myCorrelationId})</code>) produced <code>biz-w2w-002</code> / <code>biz-w2w-003</code> echoes from the
+  context (<code>trace_context(..., my_correlation_id=...)</code> / <code>runWithTrace({..., myCorrelationId})</code>) produced <code>biz-w2w-002</code> / <code>biz-w2w-003</code> echoes from the
   opposite wrapper - the tag crossed the hop and the receiving host injected
   the view.</li>
 <li><strong>Wrapper → engine</strong>: the wrappers stamp the identical tag bytes (the same
@@ -3308,12 +3306,10 @@ any release:</p>
   <code>hello.sse</code> streams paced test messages. Consume from a wrapper with
   <code>PostOffice.stream("hello.sse", …, endpoint="http://host:port/api/event")</code> and the
   demo <code>authorization: demo</code> header.</li>
-<li><strong>Engine as consumer</strong>: run a wrapper demo app (python <code>mercury-serve
-  examples/demo_app.py</code>, port 8086; node demo, 8087), then the engine demo with its
+<li><strong>Engine as consumer</strong>: run a wrapper demo app (python <code>mercury-serve examples/demo_app.py</code>, port 8086; node demo, 8087), then the engine demo with its
   routing map (Java: <code>-Dyaml.event.over.http=classpath:/event-over-http.yaml</code>; Rust:
   ships enabled) and <code>-Dpeer.demo.port</code> as needed, and watch
-  <code>curl -N -H 'accept: text/event-stream'
-  'http://127.0.0.1:8085/api/hello/remote?delay=300&amp;count=3'</code> render the wrapper's
+  <code>curl -N -H 'accept: text/event-stream' 'http://127.0.0.1:8085/api/hello/remote?delay=300&amp;count=3'</code> render the wrapper's
   tokens progressively out the engine's edge.</li>
 <li><strong>Wrapper ⇄ wrapper</strong>: point either wrapper's <code>stream()</code> at the other demo's
   <code>/api/event</code>.</li>

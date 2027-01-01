@@ -6447,8 +6447,7 @@ a skill-less node's properties:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-68-1" name="__codelineno-68-1" href="#__codelineno-68-1"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'classpath(json:/decision/state-rules.json)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">model.rules'</span>
 <a id="__codelineno-68-2" name="__codelineno-68-2" href="#__codelineno-68-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'f:lookup(model.rules,</span><span class="nv"> </span><span class="s">input.body.state,</span><span class="nv"> </span><span class="s">text(unknown))</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">output.body.rule'</span>
 </code></pre></div>
-<p>with <code>state-rules.json</code> as <code>{"keys": ["community-property", "separate-property"],
-"community-property": ["CA", "TX"], "separate-property": ["NY"]}</code>.</p>
+<p>with <code>state-rules.json</code> as <code>{"keys": ["community-property", "separate-property"], "community-property": ["CA", "TX"], "separate-property": ["NY"]}</code>.</p>
 <p><em>Range table lookup</em></p>
 <p>When a rule is a band rather than a list of values — an eligibility threshold, a tier by amount, a
 time window — <code>f:rangeLookup(table, value, default)</code> returns the first band whose range contains the
@@ -6474,10 +6473,8 @@ timestamp — and with one UTC offset and one precision throughout, UTC by prefe
 <a id="__codelineno-69-3" name="__codelineno-69-3" href="#__codelineno-69-3"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'classpath(json:/decision/cut-off.json)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">model.cut_off'</span>
 <a id="__codelineno-69-4" name="__codelineno-69-4" href="#__codelineno-69-4"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'f:rangeLookup(model.cut_off,</span><span class="nv"> </span><span class="s">input.body.instructed_at)</span><span class="nv"> </span><span class="s">-&gt;</span><span class="nv"> </span><span class="s">output.body.processing'</span>
 </code></pre></div>
-<p>with <code>loyalty-tiers.json</code> as <code>{"keys": ["platinum", "gold", "silver", "standard"], "platinum": "25000..",
-"gold": "10000..25000", "silver": "2500..10000", "standard": "..2500"}</code> — <code>9999.99</code> is silver and <code>10000</code>
-is gold — and <code>cut-off.json</code> as <code>{"keys": ["same_day", "next_day"], "same_day": "00:00..16:00",
-"next_day": "16:00.."}</code>, a same-day processing window compared as text, <code>16:00</code> itself being next day.
+<p>with <code>loyalty-tiers.json</code> as <code>{"keys": ["platinum", "gold", "silver", "standard"], "platinum": "25000..", "gold": "10000..25000", "silver": "2500..10000", "standard": "..2500"}</code> — <code>9999.99</code> is silver and <code>10000</code>
+is gold — and <code>cut-off.json</code> as <code>{"keys": ["same_day", "next_day"], "same_day": "00:00..16:00", "next_day": "16:00.."}</code>, a same-day processing window compared as text, <code>16:00</code> itself being next day.
 A credit score band reads <code>"poor": "300..580", "fair": "580..670", ..., "excellent": "800.."</code>. A null
 value, or a miss, takes the default, so an absent request field never aborts the flow; a non-numeric
 value against numeric bands does, by name.</p>

@@ -3270,8 +3270,7 @@ runs inside one state store. Neither spans two sites with two Kafka clusters, so
   database or distributed cache; the scheduler example's file-backed <code>EnvironmentStore</code> is the template, in the shape of its sample
   <code>StateResolver</code>. <code>scheduler.environment.store</code> names another route.</li>
 <li><strong>Standby skips at execution, not at scheduling.</strong> Quartz keeps firing; the job executor reads the store, compares, and either
-  runs the job's normal path (leader election or the state resolver, then the job) or skips it with one log line (<code>Standby: job
-  demo-task skipped - the active environment is prod, this instance is DR</code>). A switch takes effect at the next trigger with no
+  runs the job's normal path (leader election or the state resolver, then the job) or skips it with one log line (<code>Standby: job demo-task skipped - the active environment is prod, this instance is DR</code>). A switch takes effect at the next trigger with no
   restart, and the trace shows the skipped firing.</li>
 <li><strong>An operator's manual run is honoured on a standby instance,</strong> because it is explicit; the log says it ran on a standby instance.</li>
 <li><strong>The switch is the application's REST endpoint.</strong> The module exposes <code>ActiveEnvironment</code> (status, refresh, activate); the

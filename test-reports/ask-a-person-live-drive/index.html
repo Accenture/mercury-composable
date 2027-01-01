@@ -3286,8 +3286,7 @@ outcome advices with <code>0 of 0 channel(s) took it</code>.</p>
 The question for ORD-1004 (<code>s1-chat-link</code>) returned in 3.57 s with <code>link: http://127.0.0.1:8091/ask/v1.eyJj…</code>,
 <code>expires_at</code> two days out and <code>delivered: []</code>. Opening the link (<code>GET</code>) returned the page in one request: <em>Approval -
 order-assistant</em>, the correlation id and the turn, the <code>issue_refund</code> call with its arguments, approve/refuse and a note
-field, the submit button posting to <code>/ask/reply</code>. Behind it the engine's log shows the re-advice: <code>resume → decide →
-advise → suspend → end</code> in 8 ms, no <code>notify</code>, the record re-persisted for a fresh 172,800 s. The submit (the page's own
+field, the submit button posting to <code>/ask/reply</code>. Behind it the engine's log shows the re-advice: <code>resume → decide → advise → suspend → end</code> in 8 ms, no <code>notify</code>, the record re-persisted for a fresh 172,800 s. The submit (the page's own
 <code>{ticket, decisions}</code> POST) resumed the graph in 2.17 s: <code>type: answer</code>, the refund issued, the acknowledgement and the
 outcome advices sent to no channel. The Redis record was gone. The same ticket presented again: the POST got the gate's
 410 <code>nothing-waiting</code>; the GET showed <strong>the first defect</strong> - <em>The graph refused</em> with the engine's
@@ -3468,10 +3467,8 @@ at <code>mercury-python</code> with its virtual environment active, Colima or Do
    <code>POSTGRES_PASSWORD=&lt;any throwaway&gt; extensions/llm-helper/dev/postgres-up.sh</code> and
    <code>extensions/agent-question/dev/schema-apply.sh</code> from the pack's root. Export <code>ANTHROPIC_API_KEY</code>, the same
    <code>POSTGRES_PASSWORD</code> and a random <code>ASK_TICKET_KEY</code> in every pack terminal.</li>
-<li><strong>The LLM helper</strong> (terminal 1): <code>mercury-serve extensions/llm-helper/llm_helper.py -Dllm.model=claude-haiku-4-5
-   -Dllm.transcript.store=redis -Dllm.transcript.audit=postgres -Dllm.transcript.audit.postgres.ssl=false</code>.</li>
-<li><strong>The agent-question app</strong> (terminal 2): <code>mercury-serve extensions/agent-question/agent_question.py
-   -Dquestion.inbox=postgres -Dquestion.inbox.postgres.ssl=false</code>. Open http://127.0.0.1:8092/questions/app, type a
+<li><strong>The LLM helper</strong> (terminal 1): <code>mercury-serve extensions/llm-helper/llm_helper.py -Dllm.model=claude-haiku-4-5 -Dllm.transcript.store=redis -Dllm.transcript.audit=postgres -Dllm.transcript.audit.postgres.ssl=false</code>.</li>
+<li><strong>The agent-question app</strong> (terminal 2): <code>mercury-serve extensions/agent-question/agent_question.py -Dquestion.inbox=postgres -Dquestion.inbox.postgres.ssl=false</code>. Open http://127.0.0.1:8092/questions/app, type a
    name in the header (it travels as <code>decided_by</code>); the header reads <em>connected</em>.</li>
 <li><strong>The main flow</strong> (terminal 3): the <code>mercury-serve extensions/ask-person/ask_person.py</code> command of the setup block
    above, with <code>-Dask.channels=agent.question.inbox</code> and the endpoint of the app.</li>
@@ -3479,8 +3476,7 @@ at <code>mercury-python</code> with its virtual environment active, Colima or Do
    after <code>mvn clean package -DskipTests -f examples/minigraph-playground/pom.xml</code>; wait for the health at
    http://127.0.0.1:8085/health.</li>
 <li><strong>Device online.</strong> Post the question with a fresh correlation id:
-   <code>curl -s -X POST http://127.0.0.1:8085/api/graph/order-assistant -H 'content-type: application/json'
-   -H 'x-correlation-id: case-1' -d '{"question": "My order ORD-1002 never arrived. Can you help?"}'</code> - the reply carries
+   <code>curl -s -X POST http://127.0.0.1:8085/api/graph/order-assistant -H 'content-type: application/json' -H 'x-correlation-id: case-1' -d '{"question": "My order ORD-1002 never arrived. Can you help?"}'</code> - the reply carries
    <code>link</code> and <code>delivered</code>. The card appears under <em>Waiting for you</em> without a reload - the refund call with its
    arguments, the badge and the tab's title reading 1. Approve with a note and send: the card turns <em>answered ·
    decided by <your name></em>, and two advices appear under the same case - the acknowledgement, then the outcome with the
@@ -3501,9 +3497,7 @@ at <code>mercury-python</code> with its virtual environment active, Colima or Do
     Decide the same card from both as close together as you can: one browser shows <em>answered · decided by</em> its name
     and the other the 410 outcome; after a moment both show the row answered by the first. A third attempt is refused
     by the app: <em>row N is answered - decided by …</em>.</li>
-<li><strong>Evidence.</strong> pgweb at http://127.0.0.1:8081: <code>select correlation_id, kind, state, answered_by, outcome-&gt;&gt;'status'
-    from question_inbox order by id</code> for the cards, and <code>select correlation_id, turn, status, left(request::text, 200)
-    from transcript_turn order by conversation, turn</code> for the turns - the refusal's <code>[name at time]</code> stamp is in the
+<li><strong>Evidence.</strong> pgweb at http://127.0.0.1:8081: <code>select correlation_id, kind, state, answered_by, outcome-&gt;&gt;'status' from question_inbox order by id</code> for the cards, and <code>select correlation_id, turn, status, left(request::text, 200) from transcript_turn order by conversation, turn</code> for the turns - the refusal's <code>[name at time]</code> stamp is in the
     request of the turn that followed it.</li>
 </ol>
 <h2 id="before-promotion">Before promotion<a class="headerlink" href="#before-promotion" title="Permanent link">&para;</a></h2>

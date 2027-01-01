@@ -3263,8 +3263,7 @@ two advices arrived on the stream under the same case - <em>The supervisor's dec
 continues</em> (turn 2) and <em>The order assistant answered the customer</em> (turn 3) - so the badge read 3: one open card and
 two advices not yet seen. The case, with no open card left, offered <em>Seen</em>; the click moved it into <em>History</em>, the badge
 fell to 1, and the device's state read <code>{"upTo":1,"ids":[3,4]}</code> in local storage: the baseline (the first page's highest
-sequence when this device first loaded) and the advices it has seen. The record: row 1 <code>answered</code>, <code>answered_by
-operator-ui</code>, outcome status 200, the note stamped <code>[operator-ui at 2026-11-20T09:53:44Z]</code>.</p>
+sequence when this device first loaded) and the advices it has seen. The record: row 1 <code>answered</code>, <code>answered_by operator-ui</code>, outcome status 200, the note stamped <code>[operator-ui at 2026-11-20T09:53:44Z]</code>.</p>
 <p>The one visual fault of the drive showed here: the answered wait sat <em>below</em> its two advices, because the answer had
 moved the wait's sequence past theirs and a case's cards were ordered by sequence. Fixed in the UI the same day: a
 case's cards are ordered by the time they were recorded, so a wait stays above what follows it.</p>
@@ -3342,8 +3341,7 @@ password were typed into the form and <em>Sign in</em> clicked; Keycloak sent th
 with the code, the UI completed the callback (PKCE verifier from session storage), cleaned the address and rendered
 signed in: the header read <em>operator</em> (the token's <code>preferred_username</code>) with <em>Sign out</em>, no name field, the status
 <em>connected</em> - the stream carried the bearer - and the first page had loaded with 200. A fourth case was posted and
-decided from the signed-in tab: <em>answered · decided by operator</em>, the backend logging <code>Row 130 decided by operator via
-oauth2 - 200 -&gt; answered</code>, the record's note stamped <code>[operator at 2026-11-20T10:11:01Z]</code>.</p>
+decided from the signed-in tab: <em>answered · decided by operator</em>, the backend logging <code>Row 130 decided by operator via oauth2 - 200 -&gt; answered</code>, the record's note stamped <code>[operator at 2026-11-20T10:11:01Z]</code>.</p>
 <p><strong>The Node.js backend, the issuer's session.</strong> The second tab opened <code>http://127.0.0.1:8093/</code> and was sent to the
 issuer, which answered <em>Invalid parameter: redirect_uri</em> - the drive runs the Node.js backend on a port the committed
 realm file does not list (it lists the dev server, 8092 and 8091). The client's redirect URIs were extended through
@@ -3383,13 +3381,10 @@ realm file now says so.</p>
 <p>The same chain in a visible browser. Infrastructure as the previous report's manual regression test (Redis, PostgreSQL
 with both schemas, the helper, the Python main flow with the channel to the Python backend, the Playground), then:</p>
 <ol>
-<li><strong>The backend and the UI.</strong> <code>mercury-serve extensions/agent-question/agent_question.py -Dquestion.store=postgres
-   -Dquestion.store.postgres.ssl=false</code>; open http://127.0.0.1:8092/ - the React UI, served from <code>resources/public</code>;
-   type a name in the header. For the Node.js backend, <code>node dist/src/cli.js extensions/agent-question/agent-question.mjs
-   -Dquestion.store=postgres -Dquestion.store.postgres.ssl=false</code> on its default port 8092 instead, or another port with
+<li><strong>The backend and the UI.</strong> <code>mercury-serve extensions/agent-question/agent_question.py -Dquestion.store=postgres -Dquestion.store.postgres.ssl=false</code>; open http://127.0.0.1:8092/ - the React UI, served from <code>resources/public</code>;
+   type a name in the header. For the Node.js backend, <code>node dist/src/cli.js extensions/agent-question/agent-question.mjs -Dquestion.store=postgres -Dquestion.store.postgres.ssl=false</code> on its default port 8092 instead, or another port with
    <code>-Drest.server.port</code>.</li>
-<li><strong>A case.</strong> <code>curl -s -X POST http://127.0.0.1:8085/api/graph/order-assistant -H 'content-type: application/json'
-   -H 'x-correlation-id: case-1' -d '{"question": "My order ORD-1002 never arrived. Can you help?"}'</code>. The card appears
+<li><strong>A case.</strong> <code>curl -s -X POST http://127.0.0.1:8085/api/graph/order-assistant -H 'content-type: application/json' -H 'x-correlation-id: case-1' -d '{"question": "My order ORD-1002 never arrived. Can you help?"}'</code>. The card appears
    under <em>Waiting for you</em> without a reload; approve with a note and send; the two advices follow; <em>Seen</em> moves the case
    to <em>History</em>. Click the case's <em>transcripts</em> link: the conversation and its turns. Open <em>Actuator</em>: the five
    endpoints.</li>

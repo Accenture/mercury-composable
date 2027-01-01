@@ -3183,8 +3183,7 @@ engine ever read a record it wrote itself:</p>
 <p>6/6 record handoffs crossed the engine boundary; the workflow state (model key-values
 and the join-relevant traversal bookkeeping) survived every crossing byte-faithfully.</p>
 <p>The rejection probes matched exactly on both engines: HTTP-404 with
-<code>{"type": "rejected", "message": "Transaction not found. Submit the order first",
-"run": "fresh"}</code> — the <code>run</code> flag telling the caller <em>why</em> (no record: never submitted,
+<code>{"type": "rejected", "message": "Transaction not found. Submit the order first", "run": "fresh"}</code> — the <code>run</code> flag telling the caller <em>why</em> (no record: never submitted,
 or expired) on Java and Rust alike.</p>
 <h2 id="observability-evidence">Observability evidence<a class="headerlink" href="#observability-evidence" title="Permanent link">&para;</a></h2>
 <p>Presentation parity held across the fleet — the polyglot-operations requirement that a

@@ -3653,8 +3653,7 @@ nothing in an engine, which reaches the helper by route, and the Java engine's t
    hop that holds batches back.</li>
 <li><strong>Thinking tokens count against <code>max_tokens</code>, and the helper's rule caught it live.</strong> Opus 5.5 thinks before it answers.
    Twice, unprovoked, in the first Rust drives, a stream with a 120-token budget spent all of it on thinking and produced no
-   text; both helpers answered <code>422 LLM reply is empty - stop_reason=max_tokens, output_tokens=120 (raise params.max_tokens
-   or lower params.effort)</code> instead of an empty 200 stream — the same trap the Gemini drives hit with a 200-token budget, now an
+   text; both helpers answered <code>422 LLM reply is empty - stop_reason=max_tokens, output_tokens=120 (raise params.max_tokens or lower params.effort)</code> instead of an empty 200 stream — the same trap the Gemini drives hit with a 200-token budget, now an
    explicit error with its remedy. It is stochastic, so it is pinned deterministically by the vectors, not scripted live; the
    concurrency scenario's budget was raised to 400 tokens afterwards and the final drives ran clean. The demos now ship
    generous budgets for the same reason: the <code>support-triage</code> graph and the Layer 1 stream example ask for 2000 tokens (they
@@ -3740,8 +3739,7 @@ and its concurrency scenario used a budget small enough to meet Finding 2.</p>
 <p><strong><code>graphs.yaml</code></strong> and <strong><code>flows.yaml</code></strong> each list one id and carry their own <code>location</code> (a <code>file:</code> folder). <strong><code>llm-chat-probe</code></strong>
 is six nodes: <code>root</code> → <code>ask</code> (a <code>graph.task</code> on <code>llm.chat</code> with <code>exception=failed</code>; <code>input[]</code> maps <code>input.body.prompt</code>,
 <code>messages</code>, <code>system</code>, <code>schema</code> and <code>params</code> to the same names, and a null source is simply not supplied, so one graph serves a
-prompt, a conversation and a structured request; <code>output[]</code> is <code>result -&gt; model.reply</code>) → <code>answer</code> (<code>model.reply -&gt;
-output.body</code>) → <code>end</code>; and <code>root</code> → <code>island</code> (<code>graph.island</code>) → <code>failed</code> (a mapper: <code>error.code -&gt; output.status</code>,
+prompt, a conversation and a structured request; <code>output[]</code> is <code>result -&gt; model.reply</code>) → <code>answer</code> (<code>model.reply -&gt; output.body</code>) → <code>end</code>; and <code>root</code> → <code>island</code> (<code>graph.island</code>) → <code>failed</code> (a mapper: <code>error.code -&gt; output.status</code>,
 <code>error.source</code>, <code>error.code</code> and <code>error.message</code> into <code>output.body</code>) → <code>end</code>.</p>
 <p><strong><code>flows/llm-chat.yml</code></strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">flow</span><span class="p">:</span>
