@@ -27,6 +27,11 @@
     before a write can fail; a loss in the window after the call is logged. The connection's keys stay. A
     PostgreSQL store for the engine is a follow-up sprint: [[engine-stores-postgres]].
   - **Left:** the build in the order of the spec's section 12.
+  - **Carried into the build from mercury-python #106 (closed on 2027-01-01 with that explanation, on the
+    maintainer's word):** the helper reads `transcript_schema` when it starts and does not start on an earlier
+    version than it writes, by name, as the Inbox dashboard does with `inbox_schema`; and the transcript
+    schema's guide gains a *From version 1* section. The spec's section 3.6 has neither: it says that the
+    column is applied before the new release starts. In both packs.
   → proposal: RFC-0023
   → serves: vision-mercury-composable
   <!-- id: transcript-single-store | created: 2026-12-22 | last_used: 2026-12-23 | uses: 2 | tier: working | origin: 2026-12-22-200822 -->

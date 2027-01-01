@@ -482,6 +482,24 @@
   its two contract pages at schema version 2 since #775. (ADR-0043)
   <!-- id: ask-person-engine-asks-gateways-deliver | created: 2026-12-25 | last_used: 2026-12-26 | uses: 6 | tier: active | supersedes: ask-person-engine-waits-pack-delivers | origin: 2026-12-25-191027 -->
 
+- **A REST endpoint ends a request by a timer of the request itself, never by a periodic check (the
+  maintainer, 2027-01-01: "it was a design limitation. Please fix with a pre-request timer so it has the same
+  behavior as Rust, Python and Node").** Up to 4.12.33 a housekeeper looked at every open request once in ten
+  seconds: a 408 came up to ten seconds after the timeout, and a function that replied before the next round
+  was answered with its 200. `AsyncContextHolder` now owns the deadline (`watch`, `unwatch`): `HttpRouter`
+  starts it when the context opens and ends the request when it passes. It is one timer, which a touch moves
+  without setting it again - a timer that fires before the deadline is set again for what is left - and which
+  a changed timeout moves. The 100 ms of grace that the housekeeper had stay, so that a deadline of the same
+  length inside the request answers first: a flow takes the endpoint's timeout as its own (`HttpToFlow`). The
+  class holds what two threads share in atomic types and has no `volatile` (the maintainer, the same day:
+  "avoid the use of "volatile" keyword and replace it with "AtomicReference" in AsyncContextHolder").
+  **How to apply:** what bounds one thing is a timer of that thing; a timeout is measured on a running engine
+  with calls staggered over more than ten seconds, since one call cannot show a periodic check; a field of a
+  request context that two threads share is an `AtomicReference`, or an `AtomicLong` or `AtomicInteger` for a
+  number. Left as it is: the message is `Timeout for N seconds` here and `Timeout for N ms` in the Rust engine
+  and the packs. #781, squash `ec858c1c2`, MERGED 2027-01-01.
+  <!-- id: rest-edge-request-deadline-timer | created: 2027-01-01 | last_used: 2027-01-01 | uses: 1 | tier: working | origin: 2027-01-01-212102 -->
+
 ## Conventions
 
 - **Glance at GitHub's pre-filled squash-dialog title before confirming a squash-merge, and hand the title over so
