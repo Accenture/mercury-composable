@@ -129,6 +129,9 @@ When content length is not given, the system will render payload as a stream of 
 
 The "timeout" value is the maximum time that REST endpoint will wait for a response from your function.
 If there is no response within the specified time interval, the user will receive an HTTP-408 timeout exception.
+Each request has a timer of its own, so the 408 is sent at the timeout: a function that takes longer is not
+answered, however soon after the timeout it replies. For a streaming endpoint the timeout is an idle allowance,
+counted from the last segment.
 
 The "authentication" parameter is optional. If configured, the route name given in the authentication parameter
 will be used. The input event will be delivered to the authentication function with the route name. In this example,

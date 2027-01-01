@@ -157,6 +157,18 @@ rest:
     cors: cors_1
     headers: header_1
 
+  # the deadline of a request is a timer of its own: a function that takes longer than the
+  # endpoint's timeout is answered with a 408 at the timeout (RestTimeoutTest)
+  - service: "hello.slow"
+    methods: ['GET']
+    url: "/api/hello/slow"
+    timeout: 1s
+
+  - service: "hello.slow"
+    methods: ['GET']
+    url: "/api/hello/slow/two"
+    timeout: 2s
+
   - service: "hello.bytes"
     methods: ['GET']
     url: "/api/hello/bytes"

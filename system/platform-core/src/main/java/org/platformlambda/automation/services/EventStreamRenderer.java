@@ -308,8 +308,8 @@ public class EventStreamRenderer {
         // server-internal addressing never leaks to the wire - the consuming relay
         // rewrites addressing to the original caller anyway
         EventEnvelope wire = event.copy().setTo(null).setReplyTo(null);
-        EventEnvelope.Format format = holder.envelopeStreamFormat == null ?
-                EventEnvelope.Format.STANDARD : holder.envelopeStreamFormat;
+        EventEnvelope.Format declared = holder.envelopeStreamFormat.get();
+        EventEnvelope.Format format = declared == null ? EventEnvelope.Format.STANDARD : declared;
         return sseFrame(ENVELOPE, util.bytesToBase64(wire.toBytes(format)));
     }
 

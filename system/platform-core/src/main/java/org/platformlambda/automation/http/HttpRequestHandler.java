@@ -89,6 +89,7 @@ public class HttpRequestHandler implements Handler<HttpServerRequest> {
                 }
             }
         }
+        HttpRouter.watchContext(requestId, holder);
         router.handleEvent(route, requestId, status, error);
     }
 

@@ -327,7 +327,8 @@ class EventStreamResponseTest extends TestBase {
     @Test
     void stalledProducerTimesOutInBand() throws IOException, InterruptedException {
         // the producer declares a one-second idle allowance (x-ttl) and then goes silent.
-        // the context housekeeper (10s sweep) must fail the stream in-band
+        // the context's deadline - a timer of the request itself - must fail the stream in-band,
+        // at the allowance and not at the next round of a periodic check
         long started = System.currentTimeMillis();
         var response = get("/api/hello/stream?mode=stall", "text/event-stream");
         List<String> body = plain(collect(response));
@@ -336,7 +337,7 @@ class EventStreamResponseTest extends TestBase {
         int error = body.indexOf("event: error");
         assertTrue(error >= 0, "in-band timeout expected: " + body);
         assertTrue(body.get(error + 1).contains("Timeout for 1 seconds"), body.toString());
-        assertTrue(elapsed < 15000, "the housekeeper should fail the stream within one sweep, took "
+        assertTrue(elapsed < 5000, "the stream should fail at its idle allowance of one second, took "
                 + elapsed + " ms");
         Utility.getInstance().sleep(100);
     }

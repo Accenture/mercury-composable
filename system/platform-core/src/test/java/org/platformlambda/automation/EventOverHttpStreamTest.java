@@ -333,8 +333,8 @@ class EventOverHttpStreamTest extends TestBase {
 
     @Test
     void idleStallFailsInBand408() throws InterruptedException {
-        // the target declares a one-second idle allowance and goes silent - the server
-        // housekeeper (10s sweep) or the client's own idle timer must fail it in-band, and
+        // the target declares a one-second idle allowance and goes silent - the server's
+        // deadline for the request or the client's own idle timer must fail it in-band, and
         // both produce the pinned 408 wording
         long started = System.currentTimeMillis();
         var events = sendStreaming(STREAMING_TARGET, "stall", "5000", 2);
@@ -347,7 +347,7 @@ class EventOverHttpStreamTest extends TestBase {
         assertEquals("error", body.get("type"));
         String message = String.valueOf(body.get("message"));
         assertTrue(message.startsWith("Timeout for "), message);
-        assertTrue(elapsed < 15000, "in-band timeout expected within one sweep, took " + elapsed + " ms");
+        assertTrue(elapsed < 8000, "in-band timeout expected at an idle allowance, took " + elapsed + " ms");
     }
 
     @Test
