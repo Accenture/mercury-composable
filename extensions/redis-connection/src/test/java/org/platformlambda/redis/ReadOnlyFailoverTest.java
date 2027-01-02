@@ -56,6 +56,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Two embedded servers are the primary and its replica. The backend's opener follows a switch, which stands
  * for a managed primary endpoint: a new connection goes where the endpoint points, an open one stays where
  * it is.
+ * <p>
+ * The two servers replicate from the role swap on and not before it: the first one then takes over the
+ * second one's data in the background. Each test therefore starts with the same value on both, as a primary
+ * and its replica hold it, so that what a read on the first server returns does not depend on when that
+ * sync ends.
  */
 class ReadOnlyFailoverTest extends RedisTestBase {
     // a fixed high port beside the fixtures of this module (16381), the cache (16383) and the stores (16385)
@@ -122,6 +127,10 @@ class ReadOnlyFailoverTest extends RedisTestBase {
         endpointMoved.set(false);
         backend = new EndpointBackend(redisClient, secondClient, endpointMoved);
         backend.commands().set("failover-test", "before");
+        // a replica holds its primary's data. The role swap starts a full sync in the background, which ends
+        // some milliseconds to a tenth of a second later: with the same value on both servers, a read on the
+        // old primary returns it before that sync has ended and after
+        second.sync().set("failover-test", "before");
         // a connection that is refused right after it was opened is kept: let this one grow past the window
         Utility.getInstance().sleep(ResettableRedisBackend.READ_ONLY_RESET_HOLD_MS + 100);
     }
