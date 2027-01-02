@@ -445,7 +445,11 @@
   what a server answers, not on what a test double does: a plain write is refused with `READONLY`; a script
   is refused at its first write, with `READONLY` from Redis 7 on and inside `ERR Error running script` on
   an older server (#759, squash `144f067cf`, MERGED 2026-12-18); a write queued in `MULTI` is refused and the block is discarded at `EXEC`. In
-  each case nothing was written, which is why the refused operation may be sent once more. The rollout is
+  each case nothing was written, which is why the refused operation may be sent once more. A test that
+  swaps the roles of two embedded servers starts with the same data on both: `REPLICAOF` returns at once
+  and the old primary takes over the new primary's data 4 to 105 ms later, so a read there of what was
+  written to it alone holds only until that sync ends (`ReadOnlyFailoverTest` failed a build that way, as
+  1 of 150 replays did; the fix is #782, squash `e19f389b2`, MERGED 2027-01-02). The rollout is
   complete: the four modules are on `main` since 2026-12-18 - #757 here, mercury #469, mercury-python #119
   and mercury-nodejs #173 - and the closed thread is [[redis-clients-both-topologies]].
   Each pack declares the client it is run with, on the maintainer's word of 2026-12-18 ("update these
